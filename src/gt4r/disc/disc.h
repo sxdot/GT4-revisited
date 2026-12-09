@@ -16,8 +16,9 @@
 namespace gt4r {
 
 enum class Game : u8 {
-    GT4,      // Gran Turismo 4
-    Prologue, // Gran Turismo 4 Prologue
+    GT4,            // Gran Turismo 4
+    Prologue,       // Gran Turismo 4 Prologue
+    TouristTrophy,  // Tourist Trophy: Gran Turismo 4's volume and file formats, its program encrypted (CORE.TT)
 };
 const char* game_name(Game g);
 
@@ -66,7 +67,7 @@ public:
     const std::vector<VolumeInfo>& volumes() const { return volumes_; }
     // A file by its path; null when the disc has none.
     const ImageFile* file(const std::string& path) const;
-    // The disc's packed game program (CORE.GT4). Reference data: the engine never executes it.
+    // The disc's packed game program (CORE.GT4; CORE.TT decrypted). Reference data: the engine never executes it.
     Bytes read_program();
     // The same unpacked: worked out once, at the first call or by prepare_program()'s thread. Throws as decoding does.
     std::shared_ptr<const gt3r::CoreImage> program_image();
@@ -88,6 +89,7 @@ private:
     std::vector<VolumeInfo> volumes_;
     std::unordered_map<std::string, size_t> by_path_;
     DiscInfo info_;
+    Bytes decrypted_program_; // CORE.TT's packed program, decrypted as the disc opens
     std::mutex program_mutex_;
     std::shared_future<std::shared_ptr<const gt3r::CoreImage>> program_;
 };

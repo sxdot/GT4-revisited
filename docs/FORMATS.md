@@ -23,6 +23,25 @@ dual-layer Gran Turismo Concept disc).
 
 Prologue is a single layer with one `GT4.VOL` (2,592 files).
 
+### Tourist Trophy ✅ (`src/gt4r/disc/program_cipher.*`)
+
+Tourist Trophy `SCUS-97502` v1.00 (NTSC-U/C) is a single layer: `SYSTEM.CNF` (`BOOT2 =
+cdrom0:\SCUS_975.02;1`), the boot ELF `SCUS_975.02`, the program `CORE.TT`, and one volume `TT.VOL`
+(2.76 GB, 7,088 files, 6,405 of them packed) with the paged index below, read as Gran Turismo 4's.
+
+`CORE.TT` is the packed program (the layout of `CORE.GT4`, header u16 0x0101) encrypted:
+
+```
+0x00      u8[8] nonce
+0x08      the packed program, XOR the Salsa20/20 key stream of a 16-byte key and the nonce (block counter from 0)
+end - 4   u32 check value
+```
+
+The key is 16 bytes of the boot ELF (`SCUS_975.02` file offset 0x40850), every byte XOR 0x55. The
+disc layer finds it by trying each 4-aligned 16 bytes of the boot ELF until the first block decrypts
+to a packed program's header and the whole program unpacks. The unpacked program loads at 0x100000 with
+entry 0x100008: code to 0x578CB8, data 0x578D00 to 0x61B5FC.
+
 ## Volumes ✅ (`src/gt4r/disc/archive_index.*`)
 
 A volume starts with a table of contents in Gran Turismo 3's layout (magic `0xACB990AD`,

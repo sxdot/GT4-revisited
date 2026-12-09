@@ -117,7 +117,7 @@ int cmd_info(Disc& disc, const Args&) {
     std::printf("  total    %zu files (%zu packed), %.2f GB on the disc, %.2f GB unpacked\n", disc.files().size(), packed,
                 double(stored) / 1e9, double(bytes) / 1e9);
     const gt3r::CoreImage core = gt3r::CoreImage::decode(disc.read_program());
-    std::printf("  program  CORE.GT4: load 0x%08X, entry 0x%08X, %u bytes\n", core.load_address, core.entry_point, core.image_size);
+    std::printf("  program  %s: load 0x%08X, entry 0x%08X, %u bytes\n", i.game == Game::TouristTrophy ? "CORE.TT" : "CORE.GT4", core.load_address, core.entry_point, core.image_size);
     return 0;
 }
 

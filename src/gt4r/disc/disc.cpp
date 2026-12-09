@@ -7,6 +7,7 @@
 #include "disc/chd_image.h"
 #include "disc/disc.h"
 #include "gt4r/disc/archive_index.h"
+#include "gt4r/disc/program_cipher.h"
 
 #include <algorithm>
 #include <set>
@@ -34,11 +35,18 @@ constexpr KnownDisc kKnownDiscs[] = {
     {"SCKA_300.01", "1.00", Game::GT4, "Gran Turismo 4 (Korea)", "e399cfcfafd7431d"},
     {"SCCS_600.02", "1.00", Game::GT4, "Gran Turismo 4 (China, Simplified Chinese)", "facdb710614fab34"},
     {"SCAJ_300.07", "1.01", Game::GT4, "Gran Turismo 4 (Asia, Traditional Chinese)", "75a1eb8db010e435"},
+    {"SCUS_975.02", "1.00", Game::TouristTrophy, "Tourist Trophy (NTSC-U/C)", "cf6041316ba7d97a"},
 };
 
 } // namespace
 
-const char* game_name(Game g) { return g == Game::Prologue ? "Gran Turismo 4 Prologue" : "Gran Turismo 4"; }
+const char* game_name(Game g) {
+    switch (g) {
+    case Game::Prologue: return "Gran Turismo 4 Prologue";
+    case Game::TouristTrophy: return "Tourist Trophy";
+    default: return "Gran Turismo 4";
+    }
+}
 
 namespace {
 
@@ -103,10 +111,25 @@ std::unique_ptr<Disc> Disc::open_image(const std::string& path, std::string& pro
         info.video = doc.get("", "VMODE").value_or("");
     }
 
-    // The volumes: every *.VOL in the layers' roots with the volume magic, in layer order.
-    const auto core = disc->find_file("CORE.GT4");
+    // The volumes: every *.VOL in the layers' roots with the volume magic, in layer order. The program is CORE.GT4, or
+    // CORE.TT (encrypted, its key in the boot program: program_cipher.h).
+    const auto gt4_core = disc->find_file("CORE.GT4");
+    const auto tt_core = gt4_core ? decltype(gt4_core){} : disc->find_file("CORE.TT");
+    const auto core = gt4_core ? gt4_core : tt_core;
     gt3r::Sha256 hash;
-    if (core) hash.update(core->first->read(core->second));
+    if (core) {
+        const Bytes stored = core->first->read(core->second);
+        hash.update(stored);
+        if (tt_core) {
+            const auto boot = disc->find_file(info.serial);
+            const auto key = boot ? find_program_key(boot->first->read(boot->second), stored) : std::nullopt;
+            if (!key) {
+                LOG_WARN("%s: CORE.TT's key is not in the boot program (%s)", path.c_str(), info.serial.c_str());
+                throw DiscMessage(kUnreadable);
+            }
+            disc->decrypted_program_ = decrypt_program(stored, *key);
+        }
+    }
     std::vector<ImageFile> files;
     std::set<std::string> seen;
     for (gt3r::Iso9660* fs : disc->file_systems())
@@ -144,7 +167,7 @@ std::unique_ptr<Disc> Disc::open_image(const std::string& path, std::string& pro
             disc->volumes_.push_back(std::move(v));
         }
     if (!core || disc->volumes_.empty()) {
-        LOG_WARN("%s: no CORE.GT4 and GT4.VOL (%s)", path.c_str(), info.serial.empty() ? "no SYSTEM.CNF" : info.serial.c_str());
+        LOG_WARN("%s: no CORE.GT4 or CORE.TT and a volume (%s)", path.c_str(), info.serial.empty() ? "no SYSTEM.CNF" : info.serial.c_str());
         throw DiscMessage(disc->find_file("CORE.GT3") ? kGt3Disc : kOtherGame);
     }
     {
@@ -153,8 +176,9 @@ std::unique_ptr<Disc> Disc::open_image(const std::string& path, std::string& pro
         for (size_t i = 0; i < 8; ++i) info.digest += kHex[d[i] >> 4], info.digest += kHex[d[i] & 15];
     }
 
-    // The game: Gran Turismo 4's volumes have a paged index, Prologue's are read from their front table.
-    info.game = disc->volumes_[0].paged ? Game::GT4 : Game::Prologue;
+    // The game: Tourist Trophy's program is CORE.TT; Gran Turismo 4's volumes have a paged index, Prologue's are read
+    // from their front table.
+    info.game = tt_core ? Game::TouristTrophy : disc->volumes_[0].paged ? Game::GT4 : Game::Prologue;
     info.description = std::string("Unverified ") + game_name(info.game) + " disc";
     for (const KnownDisc& k : kKnownDiscs)
         if (info.serial == k.serial && info.version == k.version) {
@@ -196,6 +220,7 @@ const ImageFile* Disc::file(const std::string& path) const {
 }
 
 Bytes Disc::read_program() {
+    if (info_.game == Game::TouristTrophy) return decrypted_program_;
     const auto core = find_file("CORE.GT4");
     if (!core) throw FormatError("CORE.GT4 missing");
     return core->first->read(core->second);
