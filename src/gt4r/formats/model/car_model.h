@@ -6,6 +6,7 @@
 #include "gt4r/base/types.h"
 #include "gt4r/formats/model/mdls.h"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -47,6 +48,23 @@ struct TireTops {
     float top[2] = {};
 };
 TireTops tire_tops(ByteSpan file, const CarFile& c);
+
+// A bike's geometry (Tourist Trophy's bike files: info +0x60 -> 24 floats; docs/formats/model.md
+// "Bike geometry"), in the model's frame (y up, the front at -z), metres. The steering axis runs
+// through `head` and `axis`; both tires stand on one ground, the rear one under `rear_axle`.
+struct BikeGeometry {
+    float head[2] = {};      // +0x08: y, z of a point at the steering axis's top
+    float axis[2] = {};      // +0x14: y, z of a lower point on the steering axis
+    float rear_axle[2] = {}; // +0x38: y, z
+    float rim_radius[2] = {}, tire_radius[2] = {}, half_width[2] = {}; // +0x48: front, then rear
+    // The ground's height: under the rear tire.
+    float ground() const { return rear_axle[0] - tire_radius[1]; }
+    // The front axle's y, z: its tire on the ground, `wheelbase` ahead of the rear axle (0: where
+    // the steering axis is at that height).
+    void front_axle(float wheelbase, float out[2]) const;
+};
+// Nothing for a file without one (every car's).
+std::optional<BikeGeometry> bike_geometry(ByteSpan file, const CarFile& c);
 
 // "Pat0": a car's paints as patches of its model set. Header: +0x10 s16 paints, +0x12 s16
 // patches per paint; +0x20 u32 offsets[paints x patches], each -> u32 target (from the model

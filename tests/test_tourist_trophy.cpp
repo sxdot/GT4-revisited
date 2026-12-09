@@ -145,8 +145,52 @@ TEST(tourist_trophy_bike_wheels) {
     CHECK(std::abs(r1.tire_width[0] - 0.120f) < 1e-4f && std::abs(r1.tire_width[1] - 0.190f) < 1e-4f);
 }
 
-// A showroom bike (car/menu/<model>): the body with one wheel and tire on each axle, on the middle line, the wheels
-// as far apart as the wheelbase.
+// Every bike file's geometry (car_model.h BikeGeometry): a steering axis leaning back 20 to 32 degrees, the rear axle
+// behind the head, 17-inch rims on most. The Yamaha YZF-R1 '05 (ttya0001): 25.3 degrees, the rear axle 0.580 behind
+// the origin and 0.101 below it.
+TEST(tourist_trophy_bike_geometry) {
+    const auto disc = tt_disc();
+    if (!disc) SKIP("GT4R_TT_DISC not set");
+    int bikes = 0;
+    for (const char* folder : {"car/menu", "car/open"})
+        for (const std::string& name : disc->volume().list_dir(folder)) {
+            if (name.empty() || name.back() == '/' || name.find('.') != std::string::npos) continue;
+            const std::optional<Bytes> file = read_file(*disc, std::string(folder) + "/" + name);
+            CHECK(file && car::CarFile::is_car(*file));
+            if (!file) continue;
+            const std::optional<car::BikeGeometry> g = car::bike_geometry(*file, car::CarFile::parse(*file));
+            CHECK(g.has_value());
+            if (!g) continue;
+            ++bikes;
+            const float rake = std::atan2(g->head[1] - g->axis[1], g->head[0] - g->axis[0]) * 57.2958f;
+            CHECK(rake > 20 && rake < 32);
+            CHECK(g->rear_axle[1] > 0 && g->head[1] < 0);
+        }
+    CHECK(bikes == 2 * 132);
+    const std::optional<Bytes> r1 = read_file(*disc, "car/menu/ttya0001");
+    CHECK(r1.has_value());
+    if (!r1) return;
+    const std::optional<car::BikeGeometry> g = car::bike_geometry(*r1, car::CarFile::parse(*r1));
+    CHECK(g && std::abs(g->rear_axle[1] - 0.580f) < 1e-3f && std::abs(g->rear_axle[0] + 0.101f) < 1e-3f);
+    CHECK(g && std::abs(std::atan2(g->head[1] - g->axis[1], g->head[0] - g->axis[0]) * 57.2958f - 25.3f) < 0.1f);
+}
+
+// No car of Gran Turismo 4 or Prologue has a bike's geometry.
+TEST(cars_have_no_bike_geometry) {
+    int cars = 0;
+    for (Disc* disc : test::reference_discs())
+        for (const std::string& name : disc->volume().list_dir("car/lod")) {
+            if (name.empty() || name.back() == '/' || name.find('.') != std::string::npos) continue;
+            const std::optional<Bytes> file = read_file(*disc, "car/lod/" + name);
+            if (!file || !car::CarFile::is_car(*file)) continue;
+            ++cars;
+            CHECK(!car::bike_geometry(*file, car::CarFile::parse(*file)));
+        }
+    if (!cars) SKIP("GT4R_DISC not set");
+}
+
+// A showroom bike (car/menu/<model>): the body with one wheel and tire on each axle, on the middle line, both tires
+// on the ground under the rear one, the front axle the database's wheelbase ahead of the rear one.
 TEST(tourist_trophy_showroom_bike) {
     const auto disc = tt_disc();
     if (!disc) SKIP("GT4R_TT_DISC not set");
@@ -159,21 +203,31 @@ TEST(tourist_trophy_showroom_bike) {
     const std::optional<Bytes> file = read_file(*disc, "car/menu/ttap0001");
     CHECK(file && car::CarFile::is_car(*file));
     if (!file) return;
+    const std::optional<car::BikeGeometry> g = car::bike_geometry(*file, car::CarFile::parse(*file));
+    CHECK(g.has_value());
+    if (!g) return;
     car::Options o;
     o.textures = false;
     const gt3r::scene::Model m = car::build_car(*file, {}, &w, o, "ttap0001");
-    float z0 = 1e9f, z1 = -1e9f, x0 = 1e9f, x1 = -1e9f;
+    // The two tires: in front of the head's point and behind it.
+    float z0 = 1e9f, z1 = -1e9f, x0 = 1e9f, x1 = -1e9f, low[2] = {1e9f, 1e9f};
     int tires = 0;
     for (const gt3r::scene::Mesh& mesh : m.meshes) {
         if (mesh.name != "tire") continue;
         ++tires;
-        for (const gt3r::scene::Vertex& v : mesh.vertices)
+        for (const gt3r::scene::Vertex& v : mesh.vertices) {
             z0 = std::min(z0, v.pos[2]), z1 = std::max(z1, v.pos[2]), x0 = std::min(x0, v.pos[0]), x1 = std::max(x1, v.pos[0]);
+            float& lo = low[v.pos[2] < g->head[1] ? 0 : 1];
+            lo = std::min(lo, v.pos[1]);
+        }
     }
     CHECK(tires > 0);
-    // The tires reach from the rear one's back to the front one's front: the wheelbase and the two radii.
-    CHECK(std::abs((z1 - z0) - (w.wheelbase + 0.5f * (w.tire_diameter[0] + w.tire_diameter[1]))) < 0.01f);
+    // Both tires stand on the ground.
+    CHECK(std::abs(low[0] - g->ground()) < 0.01f && std::abs(low[1] - g->ground()) < 0.01f);
+    // From the front tire's front to the rear tire's back: the wheelbase and the two radii.
+    CHECK(std::abs((z1 - z0) - (w.wheelbase + g->tire_radius[0] + g->tire_radius[1])) < 0.01f);
+    CHECK(std::abs(z1 - (g->rear_axle[1] + g->tire_radius[1])) < 0.01f);
     // Across: no wider than the wider tire, about the middle line.
-    CHECK(x1 - x0 < std::max(w.tire_width[0], w.tire_width[1]) + 0.01f);
+    CHECK(x1 - x0 < 2 * std::max(g->half_width[0], g->half_width[1]) + 0.01f);
     CHECK(std::abs(x0 + x1) < 0.01f);
 }

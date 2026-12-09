@@ -293,7 +293,37 @@ to two cars when the open top is chosen. Offsets from the file's start:
   file `<model>.pat` beside it), with the wheel and tire sets. `car/lod/<model>` has no body (+0x18 is 0): only the
   wheel set and the two tire sets. No bike file has a wing or a driver. `ttap0001`'s showroom body is 0.75 m wide,
   1.10 m high and 1.85 m long without its wheels. The wheel set's four models are kept; a bike draws model 0 in front
-  and model 2 behind, one wheel on each axle on the middle line ([database.md](database.md) "Tourist Trophy's set").
+  and model 2 behind, one wheel on each axle on the middle line, where its [geometry](#bike-geometry) puts them.
+
+### Bike geometry
+
+Code: `car_model.*` (`bike_geometry`, `build_car`). A bike file's info block has one more offset,
+**+0x60 -> 24 floats**, in the model's frame (y up, the front at -z, metres). The same numbers are
+the bike's `CHASSIS` row's floats in another order ([database.md](database.md) "Tourist Trophy's
+set"). Checked on all 264 `car/menu` and `car/open` files; no Gran Turismo 4 car has the offset's
+block.
+
+```
++0x00 f32 x3  0, y, z: the steering axis's top     (R1 ttya0001: 0.523, -0.492)
++0x10 f32 x3  0, y, z: a lower point of that axis  (-0.105, -0.789)
++0x1C f32 x2  y, z ❓                               (0.042, 0.723)
++0x24 f32 x2  a range ❓                            (-0.06, 0.06)
++0x2C f32 x2  a range, radians ❓                   (-0.367, 0.367)
++0x34 f32 x3  0, y, z: the rear axle                (-0.101, 0.580)
++0x40 f32 x2  a range, radians ❓                   (-0.131, 0.105)
++0x48 f32 x3  front wheel: rim radius, tire radius, half the tire's width (0.216, 0.300, 0.060)
++0x54 f32 x3  rear wheel: the same                  (0.216, 0.311, 0.095)
+```
+
+- The axis through the two points leans back by the bike's rake: 25.3 degrees on the R1, 29.0 on
+  the BMW K1200S, 20 to 32 on every bike.
+- Both tires stand on one ground, the rear axle's height less the rear tire's radius (the R1's at
+  y = -0.412). The front axle is at its own tire's radius above that ground. It is the `CHASSIS`
+  wheelbase ahead of the rear axle; without one (five bikes), where the steering axis is at that
+  height, which falls short of the wheelbase by the fork's offset (the R1: 1.372 m on the axis,
+  1.395 m from the database).
+- The rim radius is the rim's size (0.216 m: 17 inches); the tire sets are scaled to the tire's
+  radius and width.
 
 ### Car info (+0x10)
 

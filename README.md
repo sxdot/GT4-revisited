@@ -37,10 +37,8 @@ The key for `CORE.TT` is found in the disc's own boot program each time the disc
 - **Bike database**: the 132 bikes with their names, paints and specs. Each bike's chassis row is read in GT4's
   layout, so a bike's wheelbase and tires come out as a car's do.
 - **Showroom bikes**: Developer tools → Cars lists all 132 bikes by name and draws each one from
-  `car/menu/<bike>`: the body with one wheel and tire on each axle, on the middle line. The wheels are not in their
-  final places yet: they sit too high and too far back under the front fairing, because where the bike's own data
-  puts its axles has not been read. Five bikes (the Suzuka 8 Hours team bikes) have no wheelbase in their rows and
-  draw without wheels.
+  `car/menu/<bike>`: the body with its two wheels and tires at the bike's own axles, read from the bike file's
+  geometry (the steering axis, the rear axle and each wheel's size), both tires on the ground.
 
 ## Roadmap
 

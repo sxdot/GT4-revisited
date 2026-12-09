@@ -46,6 +46,38 @@ TireTops tire_tops(ByteSpan d, const CarFile& c) {
     return t;
 }
 
+std::optional<BikeGeometry> bike_geometry(ByteSpan d, const CarFile& c) {
+    if (!c.info || u64(c.info) + 0x64 > d.size()) return std::nullopt;
+    const u32 at = rd32(d, c.info + 0x60);
+    if (!at || u64(at) + 0x60 > d.size() || at < c.info + 0x64) return std::nullopt;
+    float f[24];
+    std::memcpy(f, d.data() + at, sizeof f);
+    for (float v : f)
+        if (!std::isfinite(v) || std::abs(v) > 10) return std::nullopt;
+    // The x of each point is 0 (the middle line): +0x00 the head's, +0x10 the axis point's, +0x34
+    // the rear axle's.
+    if (f[0] != 0 || f[1] != 0 || f[4] != 0 || f[13] != 0) return std::nullopt;
+    BikeGeometry g;
+    g.head[0] = f[2], g.head[1] = f[3], g.axis[0] = f[5], g.axis[1] = f[6], g.rear_axle[0] = f[14], g.rear_axle[1] = f[15];
+    for (int axle = 0; axle < 2; ++axle) {
+        g.rim_radius[axle] = f[18 + 3 * axle], g.tire_radius[axle] = f[19 + 3 * axle], g.half_width[axle] = f[20 + 3 * axle];
+        if (g.tire_radius[axle] <= 0.1f || g.tire_radius[axle] > 0.6f || g.rim_radius[axle] >= g.tire_radius[axle] || g.half_width[axle] <= 0)
+            return std::nullopt;
+    }
+    // The steering axis leans back from the head; the rear axle is behind the head.
+    if (g.head[0] <= g.axis[0] || g.rear_axle[1] <= g.head[1]) return std::nullopt;
+    return g;
+}
+
+void BikeGeometry::front_axle(float wheelbase, float out[2]) const {
+    out[0] = ground() + tire_radius[0];
+    if (wheelbase > 0) {
+        out[1] = rear_axle[1] - wheelbase;
+        return;
+    }
+    out[1] = head[1] + (out[0] - head[0]) * (head[1] - axis[1]) / (head[0] - axis[0]);
+}
+
 u32 paint_count(ByteSpan pat) { return pat.size() >= 0x20 && gt3r::has_magic(pat, "Pat0") ? rd16(pat, 0x10) : 0; }
 
 Bytes apply_paint(ByteSpan set, ByteSpan pat, u32 paint) {
@@ -96,6 +128,37 @@ void place(gt3r::scene::Model& m, float sx, float sr, bool right, float x, float
     }
 }
 
+// A bike's two wheels (bike_geometry()): one on each axle on the middle line, the set's left
+// models (0 front, 2 rear) and the front and rear tire sets, each scaled to its tire's radius and
+// width and centered across.
+void add_bike_wheels(gt3r::scene::Model& model, ByteSpan file, const CarFile& c, const BikeGeometry& g, float wheelbase, const mdls::Options& mo) {
+    float hub[2][2];
+    g.front_axle(wheelbase, hub[0]);
+    hub[1][0] = g.rear_axle[0], hub[1][1] = g.rear_axle[1];
+    for (int axle = 0; axle < 2; ++axle) {
+        const u32 tire_at = c.tire[axle] ? c.tire[axle] : c.tire[0];
+        if (!tire_at) continue;
+        mdls::Options to = mo;
+        to.model = 0;
+        gt3r::scene::Model tire = mdls::build_model(file.subspan(tire_at), to, "tire");
+        const Extent te = extent(tire);
+        if (te.radius <= 0 || te.x1 <= te.x0) continue;
+        const float sr = g.tire_radius[axle] / te.radius, sx = 2.0f * g.half_width[axle] / (te.x1 - te.x0);
+        const float x = -0.5f * (te.x0 + te.x1) * sx;
+        place(tire, sx, sr, false, x, hub[axle][0], hub[axle][1]);
+        for (gt3r::scene::Mesh& mesh : tire.meshes) mesh.name = "tire";
+        gt3r::course::append_model(model, std::move(tire));
+        mdls::Options wo = mo;
+        wo.model = axle * 2;
+        wo.scene.outside_sets[mdls::kWheelFaceSlot] = mdls::kWheelFaceSet;
+        wo.scene.wheel_face = 0;
+        gt3r::scene::Model w = mdls::build_model(file.subspan(c.wheel), wo, "wheel");
+        place(w, sx, sr, false, x, hub[axle][0], hub[axle][1]);
+        for (gt3r::scene::Mesh& mesh : w.meshes) mesh.name = "wheel";
+        gt3r::course::append_model(model, std::move(w));
+    }
+}
+
 } // namespace
 
 gt3r::scene::Model build_car(ByteSpan file, ByteSpan pat, const Wheels* wheels, const Options& opt, const std::string& name) {
@@ -110,6 +173,12 @@ gt3r::scene::Model build_car(ByteSpan file, ByteSpan pat, const Wheels* wheels, 
     if (paint_count(pat)) model = mdls::build_model(apply_paint(file.subspan(c.body), pat, opt.paint), mo, name);
     else model = mdls::build_model(file.subspan(c.body), mo, name);
     model.name = name;
+    if (opt.wheels && c.wheel)
+        if (const std::optional<BikeGeometry> bike = bike_geometry(file, c)) {
+            add_bike_wheels(model, file, c, *bike, wheels ? wheels->wheelbase : 0, mo);
+            model.compute_bounds();
+            return model;
+        }
     if (!opt.wheels || !wheels || !wheels->valid() || !c.wheel) {
         model.compute_bounds();
         return model;
@@ -117,8 +186,7 @@ gt3r::scene::Model build_car(ByteSpan file, ByteSpan pat, const Wheels* wheels, 
     // The wheel and tire sets are in units of their own: the tire one unit wide from its outer
     // face at x = 0, the rim's radius 0.8 where the tire's outer radius is about 1.3. Both are
     // scaled across by the tire's radius over the tire model's, and along by the tire's width.
-    // A set's models are a left wheel; the right side's is turned half round. No width across an
-    // axle's tires (a bike) is one wheel on the middle line: the set's left model, centered.
+    // A set's models are a left wheel; the right side's is turned half round.
     for (int axle = 0; axle < 2; ++axle) {
         const u32 tire_at = c.tire[axle] ? c.tire[axle] : c.tire[0];
         if (!tire_at) continue;
@@ -130,9 +198,8 @@ gt3r::scene::Model build_car(ByteSpan file, ByteSpan pat, const Wheels* wheels, 
         const float radius = wheels->tire_diameter[axle] * 0.5f, width = wheels->tire_width[axle];
         const float sr = radius / te.radius, sx = width / (te.x1 - te.x0);
         const float z = (axle == 0 ? 0.5f : -0.5f) * wheels->wheelbase; // the front is +z
-        const bool single = wheels->outer_width[axle] <= 0;
-        for (int side = 0; side < (single ? 1 : 2); ++side) {
-            const float x = single ? -0.5f * (te.x0 + te.x1) * sx : (side == 0 ? -0.5f : 0.5f) * wheels->outer_width[axle];
+        for (int side = 0; side < 2; ++side) {
+            const float x = (side == 0 ? -0.5f : 0.5f) * wheels->outer_width[axle];
             gt3r::scene::Model t = tire;
             place(t, sx, sr, side == 1, x, radius, z);
             for (gt3r::scene::Mesh& mesh : t.meshes) mesh.name = "tire";
