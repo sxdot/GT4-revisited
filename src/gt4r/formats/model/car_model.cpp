@@ -1,6 +1,7 @@
 #include "gt4r/formats/model/car_model.h"
 
 #include "formats/course/course_model.h"
+#include "formats/model/gtm1.h"
 
 #include <algorithm>
 #include <cmath>
@@ -128,6 +129,20 @@ void place(gt3r::scene::Model& m, float sx, float sr, bool right, float x, float
     }
 }
 
+// A part of a bike built with its draw program's alpha test and culling, as a race car's are
+// (race/car_visual.cpp car_options()): the brake discs', sprockets' and chain's pictures are
+// cut-outs (texel alpha 0 or 255), drawn whole without the test as dark squares.
+gt3r::scene::Model build_bike_part(ByteSpan set, const mdls::Options& mo, const std::string& name) {
+    gt3r::gtm1::Options o;
+    o.node = mo.model;
+    o.run.lod = mo.lod;
+    o.run.texture_lod = mo.texture_list;
+    o.textures = mo.textures;
+    o.program_alpha_test = true;
+    o.program_cull = true;
+    return mdls::build_model(set, o, mo.scene, name);
+}
+
 // A bike's tire set reshaped to its size: the set is in units of the rim's radius (the tire from
 // about 0.84 to 1.30, its inside within the rim), so the part inside the rim is scaled by the rim's
 // radius and the rest stretched to reach the tire's; across, the set's width becomes the tire's,
@@ -156,7 +171,7 @@ void add_bike_wheels(gt3r::scene::Model& model, ByteSpan file, const CarFile& c,
         if (tire_at) {
             mdls::Options to = mo;
             to.model = 0;
-            gt3r::scene::Model tire = mdls::build_model(file.subspan(tire_at), to, "tire");
+            gt3r::scene::Model tire = build_bike_part(file.subspan(tire_at), to, "tire");
             const Extent te = extent(tire);
             if (te.radius > 0 && te.x1 > te.x0) {
                 place_bike_tire(tire, te, g.rim_radius[axle], g.tire_radius[axle], g.half_width[axle], hub[axle][0], hub[axle][1]);
@@ -168,7 +183,7 @@ void add_bike_wheels(gt3r::scene::Model& model, ByteSpan file, const CarFile& c,
         wo.model = axle * 2;
         wo.scene.outside_sets[mdls::kWheelFaceSlot] = mdls::kWheelFaceSet;
         wo.scene.wheel_face = 0;
-        gt3r::scene::Model w = mdls::build_model(file.subspan(c.wheel), wo, "wheel");
+        gt3r::scene::Model w = build_bike_part(file.subspan(c.wheel), wo, "wheel");
         const float rim = g.rim_radius[axle];
         place(w, rim, rim, false, 0, hub[axle][0], hub[axle][1]);
         for (gt3r::scene::Mesh& mesh : w.meshes) mesh.name = "wheel";
@@ -186,16 +201,16 @@ gt3r::scene::Model build_car(ByteSpan file, ByteSpan pat, const Wheels* wheels, 
     // The body's models: 0 the body, 1 its light shadow, 2 its contact shadow, 3 the exhaust flame.
     mo.model = 0;
     if (c.body_paint && c.body_paint < file.size()) pat = file.subspan(c.body_paint);
-    gt3r::scene::Model model;
-    if (paint_count(pat)) model = mdls::build_model(apply_paint(file.subspan(c.body), pat, opt.paint), mo, name);
-    else model = mdls::build_model(file.subspan(c.body), mo, name);
+    const std::optional<BikeGeometry> bike = bike_geometry(file, c);
+    const Bytes painted = paint_count(pat) ? apply_paint(file.subspan(c.body), pat, opt.paint) : Bytes{};
+    const ByteSpan body = painted.empty() ? file.subspan(c.body) : ByteSpan(painted);
+    gt3r::scene::Model model = bike ? build_bike_part(body, mo, name) : mdls::build_model(body, mo, name);
     model.name = name;
-    if (opt.wheels && c.wheel)
-        if (const std::optional<BikeGeometry> bike = bike_geometry(file, c)) {
-            add_bike_wheels(model, file, c, *bike, wheels ? wheels->wheelbase : 0, mo);
-            model.compute_bounds();
-            return model;
-        }
+    if (bike) {
+        if (opt.wheels && c.wheel) add_bike_wheels(model, file, c, *bike, wheels ? wheels->wheelbase : 0, mo);
+        model.compute_bounds();
+        return model;
+    }
     if (!opt.wheels || !wheels || !wheels->valid() || !c.wheel) {
         model.compute_bounds();
         return model;

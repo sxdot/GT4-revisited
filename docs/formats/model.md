@@ -328,6 +328,9 @@ block.
   is drawn scaled by the rim radius (0.216 m: 17 inches); the tire's part inside the rim the same,
   the rest stretched to the tire's radius, and its width made the tire's. Scaled by the tire's
   radius alone the rims come out a fifth too large and their lip covers most of the tire.
+- The brake discs', sprockets' and chain's pictures are cut-outs (texel alpha 0 or 255) that the
+  bike's draw programs alpha-test; a bike's body, wheels and tires are built with the program's
+  test and culling, as a race car's are, so their clear texels leave holes.
 
 ### Car info (+0x10)
 
