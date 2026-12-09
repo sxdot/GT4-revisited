@@ -322,8 +322,12 @@ block.
   wheelbase ahead of the rear axle; without one (five bikes), where the steering axis is at that
   height, which falls short of the wheelbase by the fork's offset (the R1: 1.372 m on the axis,
   1.395 m from the database).
-- The rim radius is the rim's size (0.216 m: 17 inches); the tire sets are scaled to the tire's
-  radius and width.
+- The wheel and tire sets are in units of the rim's radius, as a car's are. A bike's wheel models
+  reach to about 1.11 (the rim's lip), front and rear their own shapes (model 2's wider, with the
+  sprocket); the tire sets are one shape on every bike, 0.843 to 1.304, about 0.77 wide. The wheel
+  is drawn scaled by the rim radius (0.216 m: 17 inches); the tire's part inside the rim the same,
+  the rest stretched to the tire's radius, and its width made the tire's. Scaled by the tire's
+  radius alone the rims come out a fifth too large and their lip covers most of the tire.
 
 ### Car info (+0x10)
 
