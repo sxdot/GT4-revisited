@@ -1,96 +1,61 @@
-# GT4 Revisited
+# TT-Revisited
 
-A reimplementation of Gran Turismo 4 for modern platforms, built on
-[GT3 Revisited](https://github.com/matt-pulsipher/GT3-revisited)'s engine. It contains no game
-code, data or assets: everything is read at runtime from your own disc image.
+Tourist Trophy running on [GT4 Revisited](https://github.com/matt-pulsipher/GT4-revisited)'s engine, which is
+itself built on [GT3 Revisited](https://github.com/matt-pulsipher/GT3-revisited)'s. Tourist Trophy shares its
+codebase with Gran Turismo 4: the same volume format, the same program container and nearly all the same file
+formats. So this fork adds Tourist Trophy as one more kind of disc next to Gran Turismo 4 and Prologue. It
+contains no game code, data or assets: everything is read at runtime from your own disc image.
 
-**Status: the whole game runs, with gaps.** From power on to the title, Arcade, Gran Turismo mode
-with its licenses, events, championships, missions, the garage, shops and saves, 2 Player Battle,
-the Replay Theater, Photo Travel and Prologue's School Mode, on macOS. The race step, the
-computer drivers and the race rules are the game's own, checked step by step against its program
-and against the disc's demonstration runs recorded on a real console. What still differs from the
-original is listed in [docs/PLAYING.md](docs/PLAYING.md) "Known problems" and in each area's
-"What runs where" in the docs; what comes next in [docs/ROADMAP.md](docs/ROADMAP.md).
+**Status: early. The disc and its files read; nothing plays yet.** The app recognizes the disc, decrypts its
+program and reads every file in its volume. The courses, bikes, wheels, tires, riders, menus' pictures and sounds
+open in the asset browser and in `gt4tool`. What comes next is below, under [Roadmap](#roadmap).
 
-## What it adds
+Everything GT4 Revisited does with a Gran Turismo 4 or Prologue disc still works here the same way
+([docs/PLAYING.md](docs/PLAYING.md)).
 
-All of it is optional.
+## Disc
 
-- Any resolution and aspect ratio, high refresh rates, anti-aliasing (Settings).
-- Saved games are files: several games side by side, saved by themselves, no memory card
-  questions; export to and import from PlayStation 2 memory card images; a save editor.
-- Controllers, wheels with force feedback, rumble made for modern controllers, remappable controls.
-- Online races in Arcade's Multi-LAN Race, on one network or with a session code.
-- Mods layered over the disc's files, and texture packs.
-- Replay effects and extra views as options.
+Tourist Trophy `SCUS-97502` v1.00 (NTSC-U/C). It is the only release checked so far, and the app shows it as a
+verified release. Other releases may read but are not recognized by name yet.
 
-## Discs
+| | Tourist Trophy | Gran Turismo 4 |
+|---|---|---|
+| Program | `CORE.TT`, encrypted, then GT4's container | `CORE.GT4` |
+| Volume | `TT.VOL` (one layer, 7,088 files) | `GT4.VOL` + `GT4L1.VOL` |
+| Database | `specdb/TT_US2630/`: GT4's tables plus rider tables | `specdb/GT4_US2560/` |
 
-Gran Turismo 4 `SCUS-97328` v1.01 and v2.00 (NTSC-U/C), `SCES-51719` v1.00 (PAL: English, French, German,
-Italian and Spanish, chosen at each start as on the console), `SCPS-17001` v1.05 (NTSC-J), `SCKA-30001` v1.00
-(Korea), `SCCS-60002` v1.00 (China, Simplified Chinese) and `SCAJ-30007` v1.01 (Asia, Traditional Chinese), and Gran Turismo 4 Prologue `SCPS-15055` v1.01 (NTSC-J) and `SCAJ-20066` v1.00 (Asia, Traditional Chinese). Every disc races at 60 frames a second, the PAL one too. Each release keeps its own
-saved games. The Japanese release's own driving rules are still being added (it races on the US release's for now).
+The key for `CORE.TT` is found in the disc's own boot program each time the disc is opened; none is stored here.
+[docs/FORMATS.md](docs/FORMATS.md) "Tourist Trophy" has the layout.
 
-## Installing
+## What works
 
-Download the package for your computer or phone from the [Releases](../../releases) page. Each
-release lists `SHA256SUMS`, and every file carries a build attestation: `gh attestation verify
-<file> --repo <owner>/<repository>` checks that it was built by this repository's workflow from the
-tagged source. The packages are not signed with a developer certificate, so the first launch
-needs one extra step:
+- **The disc**: recognized, verified, its program decrypted and unpacked (`gt4tool info`).
+- **Files**: every file of `TT.VOL` lists and reads (`gt4tool ls`, `survey`, `extract`).
+- **Models**: all 5,136 model sets decode with their textures. That covers the 42 course layouts and 132 bikes,
+  plus wheels, tires, rider helmets and suits, menu models and race models (`gt4tool model-survey`).
+- **Courses**: all 42 roads read, with checkpoints, start grids, pits and walls (`gt4tool runway-survey crs/`).
+- **Bike database**: the 132 bikes with their names, paints and specs. Each bike's chassis row is read in GT4's
+  layout, so a bike's wheelbase and tires come out as a car's do.
+- **Showroom bikes**: Developer tools → Cars lists all 132 bikes by name and draws each one from
+  `car/menu/<bike>`: the body with one wheel and tire on each axle, on the middle line. The wheels are not in their
+  final places yet: they sit too high and too far back under the front fairing, because where the bike's own data
+  puts its axles has not been read. Five bikes (the Suzuka 8 Hours team bikes) have no wheelbase in their rows and
+  draw without wheels.
 
-- **macOS** (Apple Silicon, macOS 12 or later): `gt4r-macos-arm64.zip`. Unzip it and move
-  `gt4r.app` to Applications. On the first launch macOS says it cannot verify the app; open
-  **System Settings → Privacy & Security**, scroll down and choose **Open Anyway** next to GT4
-  Revisited. Later launches open normally.
-- **Windows** (x64): `gt4r-windows-x64.zip`. Unzip it and run `gt4r.exe`. If SmartScreen says
-  "Windows protected your PC", choose **More info → Run anyway**.
-- **Linux** (x86_64): `gt4r-linux-x86_64.tar.gz`. Extract it and run `bin/gt4r`. 3D needs a
-  Vulkan driver (Mesa's `mesa-vulkan-drivers` on AMD and Intel, or your GPU maker's), or on
-  older GPUs OpenGL ES 3.0.
-- **Android** (7.0 or later, arm64 or x86_64, with Vulkan): `gt4r-android.apk`. Open it on the
-  phone or tablet (from the browser's downloads or the Files app) and allow installing apps from
-  that source when Android asks. Where Android requires verified developers for apps installed
-  this way, use its install flow for unverified apps (in Developer options), or install it from a
-  computer with `adb install gt4r-android.apk`. Copy your disc image to the device (or an SD card
-  or USB drive), start GT4 Revisited, tap **Choose a disc image** and pick the image in Android's
-  file picker; it is remembered. A newer release's APK installs over this one and keeps your saves
-  and settings. A copy you built yourself is signed with another key: Android won't update it
-  with the release's APK, so uninstall it first, which deletes its storage (move the saves out
-  through the Files app, "GT4 Revisited", before).
-- **Meta Quest** (Quest 2, 3, 3S and Pro): `gt4r-quest.apk`, the game in the headset: the menus on a large screen in
-  front of you, races in 3D from the car's seat ([docs/VR.md](docs/VR.md)). Install it with `adb install gt4r-quest.apk`
-  from a computer (the headset in developer mode) or with a sideloading app, copy your disc image to the headset, and
-  choose it in the file picker as on Android. It has the Android app's identity, so a headset holds one or the other.
-- **PC VR** (Windows x64, a headset through Quest Link, SteamVR or another OpenXR runtime): `gt4r-windows-x64-vr.zip`.
-  Unzip it and run `gt4r.exe` with the headset's software running; without a headset it opens its window as the
-  Windows package does.
-- **iPhone and iPad** (iOS 16 or later): there is no package, because an iOS app has to be signed for the device it
-  runs on. Build it on a Mac and install it with Xcode and your own Apple ID; a free account is enough
-  ([docs/BUILDING.md](docs/BUILDING.md#ios)). With a free account the installed app stops opening after 7 days:
-  installing it again renews it, and your saves and settings stay. Tap **Choose a disc image** and pick the image in
-  the Files app's picker: it can be anywhere the Files app reaches (On My iPhone, iCloud Drive, a USB drive, another
-  app's folder) and is read where it is, never copied; it is remembered.
+## Roadmap
 
-On a computer, the first start asks for your disc image: press Enter (or Cross) and choose your
-Gran Turismo 4 image (`.iso` or `.chd`, made from your own disc), or drop the file on the window.
-It is remembered, and later launches go straight to the game. Your saved games and settings are
-kept in the app's data folder, not beside the program, so a new version replaces the old one
-without touching them. [docs/PLAYING.md](docs/PLAYING.md) has the controls and what works.
+| Step | What | State |
+|---|---|---|
+| 1 | The disc: recognized, program decrypted, files and models read | done |
+| 2 | Course and bike viewer: courses, bikes with their two wheels, the rider as rigid parts | in progress |
+| 3 | A bike on the rails: a bike driven around a course on a fixed line with the race view, camera and engine sound | |
+| 4 | Menus: the menu scripts' newer version, Tourist Trophy's own menu classes, the race display | |
+| 5 | The rider: bones, skinning and the riding posture | |
+| 6 | Bike physics: lean, countersteer, two contact patches, wheelies and stoppies, crashes, the rider's weight | |
+| 7 | Computer riders, race rules, Tourist Trophy mode, licenses, replays, saves | |
 
-`gt4tool`, next to the app, is a command-line tool for the disc's files (texture names for
-texture packs, and checks); playing needs only the app. On macOS its first run from a download is
-blocked the same way: choose **Allow Anyway** for it in **System Settings → Privacy & Security**,
-then run it again.
-
-**Nightly builds**: the [nightly](../../releases/tag/nightly) prerelease holds the newest
-`master` that passed its tests, rebuilt each day it changes, for trying fixes before they are
-released. It may have bugs the releases don't. It plays online with the releases of its x.y, uses
-the same settings and saves, and tells you when a newer release is out, but not about newer
-nightlies. On Android, going back from a nightly to an older release means uninstalling first.
-
-Or build it yourself ([Building](#building)); a build from source needs none of the steps
-above.
+Steps 1 to 3 reuse the engine almost as it is. Step 6 is new code with no counterpart in the car simulation,
+and it is what decides whether it rides like the original.
 
 ## Building
 
@@ -101,47 +66,54 @@ git clone --recurse-submodules <this repository>
 cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
 ```
 ```bash
-cmake --build build -j
+cmake --build build -j4
 ```
 
-Needs CMake 3.21+, a C++20 compiler and SDL 3.4+ (found on the system, else built from
-source). The shared engine is the `engine/gt3r` submodule; run
-`git submodule update --init` if it is empty. Linux (on the machine or in Docker) and the other
-platforms: [docs/BUILDING.md](docs/BUILDING.md). Android phones and tablets:
-[android/README.md](android/README.md) (an APK built with Gradle). iPhone and iPad (on a Mac with Xcode, signed with
-your own Apple ID): [docs/BUILDING.md](docs/BUILDING.md#ios).
+Needs CMake 3.21+, a C++20 compiler and SDL 3.4+ (found on the system, else built from source). The shared
+engine is the `engine/gt3r` submodule; run `git submodule update --init` if it is empty. On Linux the image
+`tools/linux/Dockerfile` builds has every dependency (it runs under Docker or Podman). Other platforms:
+[docs/BUILDING.md](docs/BUILDING.md).
 
-VR headsets (the Meta Quest APK, a desktop build with OpenXR): [docs/VR.md](docs/VR.md).
-
-A release package (`gt4r-macos-arm64.zip` or `gt4r-linux-<arch>.tar.gz` with `SHA256SUMS`, built
-from a clean build folder as CI builds it): `tools/release/package.sh`. The app icon is drawn by
-`packaging/make_icon.py` (Pillow).
+There are no release packages for TT-Revisited: build it from source.
 
 ## Running
 
 ```bash
-build/gt4r "/path/to/your/Gran Turismo 4.iso"
+build/gt4r "/path/to/Tourist Trophy.iso"
 ```
 
-Without a path the app asks for the image (or drop it on the window); it remembers the last one.
-[docs/PLAYING.md](docs/PLAYING.md) says how to play, the controls, and what works.
+Without a path the app asks for the image (or drop it on the window); it remembers the last one. With a Tourist
+Trophy disc open, **Developer tools** has the bikes and courses in the 3D viewer, and the asset browser opens any
+file of the disc:
 
-Tests: `build/gt4r_tests` runs without a disc; set `GT4R_DISC` to one or more images
-(separated by `;`) to also run the tests that read game data.
+```bash
+build/gt4r "/path/to/Tourist Trophy.iso" --browse car/menu
+```
+
+`gt4tool` reads the disc from the command line:
+
+```bash
+build/gt4tool info "/path/to/Tourist Trophy.iso"
+```
+
+Tests: `build/gt4r_tests` runs without a disc. Set `GT4R_TT_DISC` to the Tourist Trophy image to also run the
+tests that read it, and `GT4R_DISC` to Gran Turismo 4 or Prologue images (separated by `;`) for theirs. A name
+after the program runs only the tests whose names contain it:
+
+```bash
+GT4R_TT_DISC="/path/to/Tourist Trophy.iso" build/gt4r_tests tourist_trophy
+```
 
 ## Documents
 
-- [docs/PLAYING.md](docs/PLAYING.md): starting, controls, what works, known problems
-- [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md): what this release has
-- [docs/BUILDING.md](docs/BUILDING.md): building on each platform
+- [docs/FORMATS.md](docs/FORMATS.md): the disc's layout and file formats, Tourist Trophy's included
+- [docs/formats/database.md](docs/formats/database.md): the car and bike database
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how this sits on the shared engine
-- [docs/FORMATS.md](docs/FORMATS.md): the disc's layout and file formats
-- [docs/specs/](docs/specs/): the race step, the computer drivers, online play
+- [docs/BUILDING.md](docs/BUILDING.md): building on each platform
 - [docs/REVERSE_ENGINEERING.md](docs/REVERSE_ENGINEERING.md): ground rules and workflow
-- [docs/ROADMAP.md](docs/ROADMAP.md): what is done and what comes next
+- [docs/PLAYING.md](docs/PLAYING.md): playing Gran Turismo 4 and Prologue on this engine
 
 ## License
 
-GT4 Revisited's own code is released under the [MIT License](LICENSE). The engine and the
-third-party components it includes keep their own licenses:
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which every package carries.
+The code is released under the [MIT License](LICENSE), as GT4 Revisited's is. The engine and the third-party
+components it includes keep their own licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

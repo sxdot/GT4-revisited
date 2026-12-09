@@ -221,6 +221,24 @@ Labels name the event's series and the car (`gt4tgs_rr_civic_sir2_91`). A car's
 `ARCADEINFO_NORMAL` row's entries 6 and 7 are `ENEMY_CARS` rows (table 0x26), not events (✔ the
 Ford Ka '01's: rows 3627 and 4164, its six event entries -1).
 
+## Tourist Trophy's set
+
+Code: `src/gt4r/formats/db/specdb_tourist_trophy.*`. Tourist Trophy's `specdb/TT_US2630/` has Gran Turismo 4's
+files, table numbers and labels (bikes like `yamaha_yzf_r1_05`, parts like `ch_yamaha_yzf_r1_05_a`), 55 tables and
+5,583 rows. It adds `RIDER_SET` (33 x 28), `RIDER_SET_ASSIGN` (26 x 24) and `RIDER_EQUIPMENT<language>` (214 x 16).
+`GENERIC_CAR` (27), `SUSPENSION` (115), `GEAR` (49) and `RACE` (154) have rows of other sizes than Gran Turismo 4's;
+their columns are not read yet. 132 bikes.
+
+- **`CHASSIS`** (117): u8[8] (0 on every bike), f32[18] of the bike's geometry ❓, then Gran Turismo 4's 37 columns
+  from +0x50. Checked on the Yamaha YZF-R1 '05 (length 2,065, height 1,105, wheelbase 1,395 mm, 172 kg) and the
+  Honda CBR1000RR '05 (2,025, 1,120, 1,410 mm, 179 kg). The width across the tires (+0x12 / +0x14) is 0 on every
+  bike, and the wheel tops (+0x16 / +0x18) are 1,000. The set is read with the geometry taken off and +0x16 /
+  +0x18 made the tire's diameter from the bike's `FRONTTIRE` / `REARTIRE` and `TIRESIZE` rows, as Prologue's are
+  (R1: 120/70 and 190/50 on 17-inch rims, 600 and 622 mm).
+- A width of 0 across an axle's tires is one wheel on the middle line (`car_model.cpp`).
+- Five bikes' rows have a wheelbase of 0: the Suzuka 8 Hours team bikes `honda_7honda_05`, `moriwaki_motul_tiger_05`,
+  `kawasaki_trickstar_05`, `yoshimura_suzuki_jomo_05` and `yamaha_ysp_presto_05`. They draw without wheels for now.
+
 ## Mod cars
 
 Code: `mod_cars.*` (the files: docs/PLAYING.md "Mod cars"; the menus' lists: `src/gt4r/menu/mod_car_lists.cpp`; online:

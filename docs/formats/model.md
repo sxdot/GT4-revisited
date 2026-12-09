@@ -288,6 +288,13 @@ to two cars when the open top is chosen. Offsets from the file's start:
   wheel shop shows a wheel tried on by setting the car face's `wheel` to its label.
 - **Driver**: +0x34, on 801 of the 807 race cars.
 
+- **Bikes** (Tourist Trophy's disc, 132 in each folder): the same `CAR4` layout. `car/menu/<model>` is the
+  showroom bike: body, paint, wheel set, front and rear tire sets. `car/open/<model>` is the race body (its paint the
+  file `<model>.pat` beside it), with the wheel and tire sets. `car/lod/<model>` has no body (+0x18 is 0): only the
+  wheel set and the two tire sets. No bike file has a wing or a driver. `ttap0001`'s showroom body is 0.75 m wide,
+  1.10 m high and 1.85 m long without its wheels. The wheel set's four models are kept; a bike draws model 0 in front
+  and model 2 behind, one wheel on each axle on the middle line ([database.md](database.md) "Tourist Trophy's set").
+
 ### Car info (+0x10)
 
 Offsets inside the block are from the block's start; the offsets it holds are from the

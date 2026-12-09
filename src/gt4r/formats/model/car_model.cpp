@@ -117,7 +117,8 @@ gt3r::scene::Model build_car(ByteSpan file, ByteSpan pat, const Wheels* wheels, 
     // The wheel and tire sets are in units of their own: the tire one unit wide from its outer
     // face at x = 0, the rim's radius 0.8 where the tire's outer radius is about 1.3. Both are
     // scaled across by the tire's radius over the tire model's, and along by the tire's width.
-    // A set's models are a left wheel; the right side's is turned half round.
+    // A set's models are a left wheel; the right side's is turned half round. No width across an
+    // axle's tires (a bike) is one wheel on the middle line: the set's left model, centered.
     for (int axle = 0; axle < 2; ++axle) {
         const u32 tire_at = c.tire[axle] ? c.tire[axle] : c.tire[0];
         if (!tire_at) continue;
@@ -129,8 +130,9 @@ gt3r::scene::Model build_car(ByteSpan file, ByteSpan pat, const Wheels* wheels, 
         const float radius = wheels->tire_diameter[axle] * 0.5f, width = wheels->tire_width[axle];
         const float sr = radius / te.radius, sx = width / (te.x1 - te.x0);
         const float z = (axle == 0 ? 0.5f : -0.5f) * wheels->wheelbase; // the front is +z
-        for (int side = 0; side < 2; ++side) {
-            const float x = (side == 0 ? -0.5f : 0.5f) * wheels->outer_width[axle];
+        const bool single = wheels->outer_width[axle] <= 0;
+        for (int side = 0; side < (single ? 1 : 2); ++side) {
+            const float x = single ? -0.5f * (te.x0 + te.x1) * sx : (side == 0 ? -0.5f : 0.5f) * wheels->outer_width[axle];
             gt3r::scene::Model t = tire;
             place(t, sx, sr, side == 1, x, radius, z);
             for (gt3r::scene::Mesh& mesh : t.meshes) mesh.name = "tire";

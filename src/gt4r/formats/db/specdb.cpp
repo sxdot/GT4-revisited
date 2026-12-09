@@ -4,6 +4,7 @@
 #include "gt4r/formats/db/mod_makers.h"
 #include "gt4r/formats/db/mod_wheels.h"
 #include "gt4r/formats/db/specdb_prologue.h"
+#include "gt4r/formats/db/specdb_tourist_trophy.h"
 
 #include "base/log.h"
 
@@ -226,6 +227,7 @@ SpecDb::SpecDb(Reader read, const Lister& list, std::string language) : read_(st
         if (has("specdb", own) && has("narration", "tw/") && !has("narration", "jp/")) folder_ = "specdb/" + own;
     }
     prologue_ = prologue::is_prologue_folder(folder_);
+    tourist_trophy_ = tourist_trophy::is_tourist_trophy_folder(folder_);
     for (const std::string& name : list(folder_))
         if (name.size() > 4 && name.compare(name.size() - 4, 4, ".dbt") == 0) names_.push_back(name.substr(0, name.size() - 4));
 }
@@ -398,6 +400,7 @@ const Table* SpecDb::table(const std::string& name) {
         const std::string file_name = prologue_ ? prologue::file_name(name) : name;
         if (const std::optional<Bytes> file = read_(folder_ + file_name + ".dbt")) t = Table::parse(*file);
         if (t && prologue_) t = prologue::to_gt4(name, *t, *this);
+        if (t && tourist_trophy_) t = tourist_trophy::to_gt4(name, *t, *this);
         if (t && mods_) mods_->extend(name, *t);
         if (t && wheels_) wheels_->extend(name, *t);
         it = tables_.emplace(name, std::move(t)).first;

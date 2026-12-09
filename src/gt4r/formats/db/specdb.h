@@ -103,6 +103,8 @@ public:
     const std::string& folder() const { return folder_; } // "specdb/GT4_US2560/"
     // Gran Turismo 4 Prologue's set, read in Gran Turismo 4's layout (specdb_prologue.h).
     bool prologue() const { return prologue_; }
+    // Tourist Trophy's set, read in Gran Turismo 4's layout (specdb_tourist_trophy.h).
+    bool tourist_trophy() const { return tourist_trophy_; }
     std::vector<std::string> table_names() const { return names_; }
     // A table, its labels, a pool; null when the set has none by that name.
     const Table* table(const std::string& name);
@@ -165,6 +167,7 @@ private:
     Reader read_;
     std::string folder_, language_;
     bool prologue_ = false;
+    bool tourist_trophy_ = false;
     std::vector<std::string> names_;
     std::map<std::string, std::optional<Table>> tables_;
     std::map<std::string, std::optional<Labels>> labels_;

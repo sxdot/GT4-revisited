@@ -1,14 +1,22 @@
 // Tourist Trophy's encrypted program (program_cipher.h): the cipher against a published Salsa20 test vector, the key
-// search on a made-up boot program and program (no game data), then the disc named by GT4R_TT_DISC.
+// search on a made-up boot program and program (no game data), then the disc named by GT4R_TT_DISC: the disc, the bike
+// database's wheel layouts and the showroom bikes with their two wheels.
 
 #include "test_framework.h"
 
 #include "disc/core_image.h"
+#include "gt4r/disc/disc.h"
 #include "gt4r/disc/program_cipher.h"
+#include "gt4r/formats/db/specdb.h"
+#include "gt4r/formats/model/car_model.h"
 
 #include <zlib.h>
 
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <cstring>
+#include <memory>
 
 using namespace gt4r;
 
@@ -80,4 +88,92 @@ TEST(tourist_trophy_disc) {
     const gt3r::CoreImage core = gt3r::CoreImage::decode(disc->read_program());
     CHECK(core.load_address == 0x100000 && core.entry_point == 0x100008 && core.image_size == 0x51B5FC);
     CHECK(disc->file("crs/tt_tsukuba") && disc->file("rider/lod/agv_0001") && disc->file("car/lod/ttap0001"));
+}
+
+namespace {
+
+std::unique_ptr<Disc> tt_disc() {
+    const char* path = std::getenv("GT4R_TT_DISC");
+    return path && *path ? Disc::open(path) : nullptr;
+}
+
+db::SpecDb open_db(Disc& disc) {
+    gt3r::Volume* vol = &disc.volume();
+    return db::SpecDb(
+        [vol](const std::string& path) -> std::optional<Bytes> {
+            const gt3r::Volume::Entry* e = vol->find(path);
+            return e ? std::optional<Bytes>(vol->read(*e)) : std::nullopt;
+        },
+        [vol](const std::string& dir) { return vol->list_dir(dir); }, "american");
+}
+
+std::optional<Bytes> read_file(Disc& disc, const std::string& path) {
+    const gt3r::Volume::Entry* e = disc.volume().find(path);
+    return e ? std::optional<Bytes>(disc.volume().read(*e)) : std::nullopt;
+}
+
+} // namespace
+
+// Every bike's wheels from its CHASSIS and tire rows (but five): a wheelbase, no width across an axle (one wheel on the middle
+// line), and tires of a bike's size. The Yamaha YZF-R1 '05: 1,395 mm, 120/70 and 190/50 on 17-inch rims.
+TEST(tourist_trophy_bike_wheels) {
+    const auto disc = tt_disc();
+    if (!disc) SKIP("GT4R_TT_DISC not set");
+    db::SpecDb db = open_db(*disc);
+    CHECK(db.tourist_trophy() && !db.prologue());
+    const std::vector<db::CarEntry> bikes = db.cars();
+    CHECK(bikes.size() == 132);
+    int read = 0;
+    for (const db::CarEntry& b : bikes) {
+        db::SpecDb::WheelLayout l;
+        if (!db.car_wheels(b.label, l)) continue;
+        ++read;
+        CHECK(l.wheelbase > 1.1f && l.wheelbase < 1.7f);
+        for (int axle = 0; axle < 2; ++axle) {
+            CHECK(l.outer_width[axle] == 0);
+            CHECK(l.tire_diameter[axle] > 0.45f && l.tire_diameter[axle] < 0.75f);
+            CHECK(l.tire_width[axle] > 0.05f && l.tire_width[axle] < 0.25f);
+        }
+    }
+    // The five Suzuka 8 Hours team bikes' rows have no wheelbase (honda_7honda_05, moriwaki_motul_tiger_05,
+    // kawasaki_trickstar_05, yoshimura_suzuki_jomo_05, yamaha_ysp_presto_05).
+    CHECK(read == int(bikes.size()) - 5);
+    db::SpecDb::WheelLayout r1;
+    CHECK(db.car_wheels("yamaha_yzf_r1_05", r1));
+    CHECK(std::abs(r1.wheelbase - 1.395f) < 1e-4f);
+    CHECK(std::abs(r1.tire_diameter[0] - 0.600f) < 1e-3f && std::abs(r1.tire_diameter[1] - 0.622f) < 1e-3f);
+    CHECK(std::abs(r1.tire_width[0] - 0.120f) < 1e-4f && std::abs(r1.tire_width[1] - 0.190f) < 1e-4f);
+}
+
+// A showroom bike (car/menu/<model>): the body with one wheel and tire on each axle, on the middle line, the wheels
+// as far apart as the wheelbase.
+TEST(tourist_trophy_showroom_bike) {
+    const auto disc = tt_disc();
+    if (!disc) SKIP("GT4R_TT_DISC not set");
+    db::SpecDb db = open_db(*disc);
+    db::SpecDb::WheelLayout l;
+    CHECK(db.car_wheels("aprilia_rsv1000r_05", l));
+    car::Wheels w;
+    w.wheelbase = l.wheelbase;
+    for (int k = 0; k < 2; ++k) w.outer_width[k] = l.outer_width[k], w.tire_diameter[k] = l.tire_diameter[k], w.tire_width[k] = l.tire_width[k];
+    const std::optional<Bytes> file = read_file(*disc, "car/menu/ttap0001");
+    CHECK(file && car::CarFile::is_car(*file));
+    if (!file) return;
+    car::Options o;
+    o.textures = false;
+    const gt3r::scene::Model m = car::build_car(*file, {}, &w, o, "ttap0001");
+    float z0 = 1e9f, z1 = -1e9f, x0 = 1e9f, x1 = -1e9f;
+    int tires = 0;
+    for (const gt3r::scene::Mesh& mesh : m.meshes) {
+        if (mesh.name != "tire") continue;
+        ++tires;
+        for (const gt3r::scene::Vertex& v : mesh.vertices)
+            z0 = std::min(z0, v.pos[2]), z1 = std::max(z1, v.pos[2]), x0 = std::min(x0, v.pos[0]), x1 = std::max(x1, v.pos[0]);
+    }
+    CHECK(tires > 0);
+    // The tires reach from the rear one's back to the front one's front: the wheelbase and the two radii.
+    CHECK(std::abs((z1 - z0) - (w.wheelbase + 0.5f * (w.tire_diameter[0] + w.tire_diameter[1]))) < 0.01f);
+    // Across: no wider than the wider tire, about the middle line.
+    CHECK(x1 - x0 < std::max(w.tire_width[0], w.tire_width[1]) + 0.01f);
+    CHECK(std::abs(x0 + x1) < 0.01f);
 }
