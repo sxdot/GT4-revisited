@@ -301,7 +301,9 @@ private:
     std::array<std::array<std::unique_ptr<render::GpuModel>, 2>, 4> spin_masks_;
     // Their rims' discs (in the wheel's frame): where rim_hidden looks for a sight line.
     std::array<gt3r::race::RimDisc, 4> rim_discs_;
-    gt3r::race::Occluder rim_cover_; // body_cover: what may hide them
+    gt3r::race::Occluder rim_cover_; // body_cover: what may hide them (when distinct from occluder_)
+    bool has_rim_cover_ = false;
+    void build_rim_cover(const gt3r::scene::Model& body);
     // The body's shape thrown flat along the light (model 1) and the shadow under the car (model 2):
     // as read, to recolor, and as drawn.
     // ... and the headlamps' light on the road (model 3), drawn when the course asks for it.
