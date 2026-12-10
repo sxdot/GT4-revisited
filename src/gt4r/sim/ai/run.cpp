@@ -36,13 +36,18 @@ FieldRun run_field(Disc& disc, const std::string& course, const std::vector<std:
 }
 
 FieldRun run_field(Disc& disc, const std::string& course, const std::vector<FieldCar>& field_cars, int laps, const Pace& pace, double limit,
-                   const std::function<void(const Session&, const Field&)>& on_step, const std::function<void(Session&, Field&)>& control) {
+                   const std::function<void(const Session&, const Field&)>& on_step, const std::function<void(Session&, Field&)>& control,
+                   const Field::Reader& read) {
     db::SpecDb db = open_specdb(disc);
     const Program program = Program::load(disc);
     gt3r::Volume* vol = &disc.volume();
-    const gt3r::Volume::Entry* file = vol->find("crs/" + course);
-    if (!file) throw std::runtime_error("run: no course " + course);
-    const Bytes data = vol->read(*file);
+    const Field::Reader read_file = read ? read : Field::Reader([vol](const std::string& path) -> std::optional<Bytes> {
+        const gt3r::Volume::Entry* e = vol->find(path);
+        return e ? std::optional<Bytes>(vol->read(*e)) : std::nullopt;
+    });
+    const std::optional<Bytes> found = read_file("crs/" + course);
+    if (!found) throw std::runtime_error("run: no course " + course);
+    const Bytes& data = *found;
     if (!course::CourseFile::looks_like_course(data)) throw std::runtime_error("run: " + course + " is not a course");
     const course::CourseFile parsed = course::CourseFile::parse(data);
     std::optional<course::Runway> road = course::course_road(parsed, data); // (RNW4, or Prologue's GTRW)
@@ -63,7 +68,7 @@ FieldRun run_field(Disc& disc, const std::string& course, const std::vector<Fiel
     for (const Entry& e : entries) rolling = rolling || e.start_speed > 0;
     Pace p = pace;
     if (rolling) p.standing_start = false;
-    std::unique_ptr<Field> field = Field::open(disc, course, *session, computer, p);
+    std::unique_ptr<Field> field = Field::open(read_file, disc, course, *session, computer, p);
     field->apply_start_delays(*session);
     for (size_t car : computer) session->set_driver_aids(car, field->params(car).aids, field->params(car).grip); // (their aids, 0x3F7828)
     FieldRun out;

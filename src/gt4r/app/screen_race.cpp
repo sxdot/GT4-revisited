@@ -764,6 +764,15 @@ void playlist_to(const audio::RacePlaylist& p, menu::GameState::PlayList& list) 
     for (size_t i = 0; i < p.rows().size() && i < list.row.size(); ++i) list.row[i].played = p.rows()[i].played ? 1 : 0;
 }
 
+std::function<std::optional<Bytes>(const std::string&)> ai_reader(App& app) {
+    if (gt3r::Vfs* vfs = app.vfs()) return [vfs](const std::string& path) { return vfs->read(path); };
+    Disc* disc = app.disc();
+    return [disc](const std::string& path) -> std::optional<Bytes> {
+        const gt3r::Volume::Entry* e = disc ? disc->volume().find(path) : nullptr;
+        return e ? std::optional<Bytes>(disc->volume().read(*e)) : std::nullopt;
+    };
+}
+
 // The play list of the races' music a new game has: the configuration script's (init_raceplaylist),
 // from menus booted for it (null when they cannot be).
 std::shared_ptr<audio::RacePlaylist> new_game_playlist(App& app) {
@@ -911,7 +920,7 @@ public:
                     const sim::Program program = sim::Program::load(*app.disc());
                     const auto real = [&](u32 at) { return std::bit_cast<float>(program.w(at)); };
                     if (is_license(setup.sequence)) // (the judge's pit zone, 0x42A670)
-                        if (const std::optional<course::AiData> data = sim::ai::Field::read(*app.disc(), setup.course)) {
+                        if (const std::optional<course::AiData> data = sim::ai::Field::read(ai_reader(app), setup.course)) {
                             const sim::RoadGround ground(r);
                             pit_zone_ = race::prologue::pit_zone(sim::ai::CourseLines(*data, ground, sim::ai::Tables::load(program)));
                         }
@@ -1731,7 +1740,7 @@ public:
         if (!lap.seed || !(r.car = lap.seed->solo(0)) || !lap.given.empty() || !disc_) return r;
         try {
             const std::vector<size_t> one{0};
-            r.planner = sim::ai::Field::open(*disc_, setup_.course, *r.car, one);
+            r.planner = sim::ai::Field::open(ai_reader(*app_), *disc_, setup_.course, *r.car, one);
             r.planner->set_shadow(0);
             r.planner->load_plan(0, lap.record);
         } catch (const std::exception& e) {

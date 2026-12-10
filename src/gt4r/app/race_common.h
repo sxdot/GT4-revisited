@@ -7,7 +7,9 @@
 #include "gt4r/menu/game.h"
 #include "gt4r/race/picture_settings.h"
 
+#include <functional>
 #include <map>
+#include <optional>
 #include <memory>
 #include <string>
 
@@ -23,6 +25,10 @@ std::shared_ptr<audio::RacePlaylist> playlist_from(const menu::GameState::PlayLi
 void playlist_to(const audio::RacePlaylist& p, menu::GameState::PlayList& list);
 // The play list of the races' music a new game has (null when the menus cannot be booted).
 std::shared_ptr<audio::RacePlaylist> new_game_playlist(App& app);
+
+// The game's files as a race reads them: a mod's over the disc's, so a course a mod replaces comes with the mod's drivers' file
+// (crs/<course>.ad) or the lines in its course file.
+std::function<std::optional<Bytes>(const std::string&)> ai_reader(App& app);
 
 // The two-player battle (screen_split.cpp): from the menus, or scripted (GT4R_RACE with players=2).
 std::unique_ptr<Screen> make_split_screen(App& app, const RaceStart* chosen);

@@ -40,9 +40,10 @@ struct FieldCar {
 FieldRun run_field(Disc& disc, const std::string& course, const std::vector<std::string>& cars, int laps, const Pace& pace = {},
                    double limit = 0, const std::function<void(const Session&, const Field&)>& on_step = {});
 // `control`, when given, is called before each step's drivers (for checks that command them: B-spec, the pits, the end).
+// `read`, when given, reads the course and its drivers' file (a mods folder over the disc); else the disc.
 FieldRun run_field(Disc& disc, const std::string& course, const std::vector<FieldCar>& cars, int laps, const Pace& pace = {},
                    double limit = 0, const std::function<void(const Session&, const Field&)>& on_step = {},
-                   const std::function<void(Session&, Field&)>& control = {});
+                   const std::function<void(Session&, Field&)>& control = {}, const Field::Reader& read = {});
 
 // A disc's car database (the American names) and the program, for building entries.
 db::SpecDb open_specdb(Disc& disc);

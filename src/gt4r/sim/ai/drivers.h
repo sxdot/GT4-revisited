@@ -19,6 +19,7 @@
 #include "gt4r/sim/session.h"
 
 #include <array>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -191,11 +192,18 @@ public:
     // The same over any cars (kept by the caller while the field lives).
     Field(const Cars& cars, const course::AiData& data, const Program& program, std::span<const size_t> computer, const Pace& pace = {});
     ~Field();
+    // A file of the game's data by its path: the disc's, or the disc's with the mods' files over it (the app's Vfs).
+    using Reader = std::function<std::optional<Bytes>(const std::string&)>;
     // With the course's driver file read from the disc (crs/<course>.ad). Throws std::runtime_error without one.
     static std::unique_ptr<Field> open(Disc& disc, const std::string& course, const Session& session, std::span<const size_t> computer,
                                        const Pace& pace = {});
+    // The same with the file read by `read` (a mod's crs/<course>.ad or course file over the disc's).
+    static std::unique_ptr<Field> open(const Reader& read, Disc& disc, const std::string& course, const Session& session,
+                                       std::span<const size_t> computer, const Pace& pace = {});
     // The file of a course (crs/<course>.ad), nullopt when the disc has none.
     static std::optional<course::AiData> read(Disc& disc, const std::string& course);
+    // The same read by `read`.
+    static std::optional<course::AiData> read(const Reader& read, const std::string& course);
 
     // The inputs during a start's countdown: the engines held around their shift speed.
     void hold(std::span<race::CarInput> inputs);
