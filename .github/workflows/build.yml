@@ -83,7 +83,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platforms == 'windows' && '["windows-2022"]' || inputs.platforms == 'macos' && '["macos-15"]' || inputs.platforms == 'linux' && '["ubuntu-24.04"]' || '["ubuntu-24.04", "windows-2022", "macos-15"]') }}
+        os: [ubuntu-24.04, windows-2022] # fork: no macOS
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -156,7 +156,7 @@ jobs:
   # iPhone and iPad (docs/BUILDING.md "iOS"): the app built unsigned with the Xcode generator, as a check that it builds. No
   # artifact: an unsigned app installs nowhere, and each player builds and signs their own.
   ios:
-    if: github.event_name != 'schedule' && !inputs.nightly && github.event.action != 'closed' && !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) && (github.event_name != 'push' || !github.event.repository.private) && (github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'macos')
+    if: false # fork: not built
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -304,7 +304,9 @@ jobs:
         # macos-15 / macos-arm64, windows-2022 / windows-x64, ubuntu-22.04 / linux-x86_64 (older glibc: runs on more
         # distributions), and PC VR (docs/VR.md): windows-2022 / windows-x64-vr, the Windows build with GT3R_XR (SDL's
         # development branch, the OpenXR loader beside gt4r.exe); a manual run may take one platform.
-        include: ${{ fromJSON(!inputs.nightly && inputs.platforms == 'windows' && '[{"os":"windows-2022","name":"windows-x64"},{"os":"windows-2022","name":"windows-x64-vr","cmake":"-DGT3R_XR=ON"}]' || !inputs.nightly && inputs.platforms == 'macos' && '[{"os":"macos-15","name":"macos-arm64"}]' || !inputs.nightly && inputs.platforms == 'linux' && '[{"os":"ubuntu-22.04","name":"linux-x86_64"}]' || '[{"os":"macos-15","name":"macos-arm64"},{"os":"windows-2022","name":"windows-x64"},{"os":"windows-2022","name":"windows-x64-vr","cmake":"-DGT3R_XR=ON"},{"os":"ubuntu-22.04","name":"linux-x86_64"}]') }}
+        include: # fork: Windows and Linux only
+          - {os: windows-2022, name: windows-x64}
+          - {os: ubuntu-22.04, name: linux-x86_64}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write     # upload to the draft release
@@ -569,10 +571,7 @@ jobs:
   # package-android does.
   package-quest:
     needs: [nightly, draft]
-    if: >-
-      !cancelled() && (needs.draft.result == 'success' || needs.draft.result == 'skipped') && needs.nightly.result != 'failure' &&
-      (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && !inputs.nightly && (inputs.platforms == 'all' || inputs.platforms == 'android')) ||
-       needs.nightly.outputs.build == 'true')
+    if: false # fork: not built
     runs-on: ubuntu-24.04
     permissions:
       contents: write     # upload to the draft release
