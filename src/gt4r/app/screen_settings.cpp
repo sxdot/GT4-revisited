@@ -359,6 +359,15 @@ private:
             if (audio::AppSound* sound = a->sound()) sound->menu().play("ok");
         });
         rows_.choice("Sounds behind you", {"Plain stereo", "As the console sends them, for a surround decoder"}, s.rear_cue, [set](size_t i) { set([&](auto& n) { n.rear_cue = i == 1; }); });
+        rows_.choice("Sample interpolation", {"PS2 (Gaussian)", "Cubic", "Sinc (clearest)"}, size_t(std::clamp(s.interpolation, 0, 2)),
+                     [set](size_t i) { set([&](auto& n) { n.interpolation = int(i); }); });
+        {
+            static constexpr int kLimits[] = {gt3r::VoiceMixer::kVoices, 64, 96, gt3r::VoiceMixer::kMaxVoices};
+            size_t li = 0;
+            for (size_t k = 0; k < 4; ++k)
+                if (kLimits[k] <= s.voices) li = k;
+            rows_.choice("Sounds at once", {"46 (PS2)", "64", "96", "128"}, li, [set](size_t i) { set([&](auto& n) { n.voices = kLimits[i]; }); });
+        }
         your_music(app);
     }
 

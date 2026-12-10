@@ -73,7 +73,7 @@ s32 SoundDriver::next_serial() {
     return s == 0x7FFFFFFF ? 0 : s;
 }
 
-bool SoundDriver::has_free() const { return !free_.empty() && mixer_.active_voices() < gt3r::VoiceMixer::kVoices; }
+bool SoundDriver::has_free() const { return !free_.empty() && mixer_.active_voices() < mixer_.voice_limit(); }
 
 // A free record (0x55C758: the head of the free list), else one by the claim's rule, its voice cut
 // (0x55D028); the record takes a new serial either way.

@@ -144,6 +144,8 @@ public:
         std::string device; // empty: the system's
         float music = 1.0f, effects = 1.0f;
         bool rear_cue = true;
+        int interpolation = 0;                       // gt3r::VoiceMixer::Interpolation: 0 the console's Gaussian, 1 cubic, 2 sinc
+        int voices = gt3r::VoiceMixer::kVoices; // sounds at once: 46 as on the console, up to kMaxVoices
     };
     const Sound& sound_settings() const { return sound_settings_; }
     void set_sound(const Sound& s);

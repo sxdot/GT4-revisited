@@ -50,6 +50,12 @@ void App::load_settings() {
     sound_settings_.music = level_of(config_, "music_volume", sound_settings_.music);
     sound_settings_.effects = level_of(config_, "effects_volume", sound_settings_.effects);
     sound_settings_.rear_cue = gt3r::to_lower(config_.get("audio", "rear_cue").value_or("on")) != "off";
+    {
+        const std::string i = gt3r::to_lower(config_.get("audio", "interpolation").value_or(""));
+        sound_settings_.interpolation = i == "sinc" ? 2 : i == "cubic" ? 1 : 0;
+        const int v = std::atoi(config_.get("audio", "voices").value_or("").c_str());
+        sound_settings_.voices = std::clamp(v, gt3r::VoiceMixer::kVoices, gt3r::VoiceMixer::kMaxVoices);
+    }
     // The player's music.
     SDL_CreateDirectory(default_music_dir().c_str());
     music_.set_files(data_dir_);
@@ -359,6 +365,9 @@ void App::set_sound(const Sound& s) {
     config_.set("audio", "music_volume", two_digits(s.music));
     config_.set("audio", "effects_volume", two_digits(s.effects));
     config_.set("audio", "rear_cue", s.rear_cue ? "on" : "off");
+    static const char* kInterp[] = {"gaussian", "cubic", "sinc"};
+    config_.set("audio", "interpolation", kInterp[std::clamp(s.interpolation, 0, 2)]);
+    config_.set("audio", "voices", std::to_string(s.voices));
     save_config();
     apply_sound();
 }
@@ -369,6 +378,8 @@ void App::apply_sound() {
     audio_->set_music_volume(recorder_ ? 0.0f : sound_settings_.music); // (a recording has no music: video_recorder.h)
     audio_->set_sfx_volume(sound_settings_.effects);
     if (sound_) audio_->voices().set_surround_cue(sound_settings_.rear_cue); // (AppSound puts the game's on)
+    audio_->voices().set_interpolation(gt3r::VoiceMixer::Interpolation(std::clamp(sound_settings_.interpolation, 0, 2)));
+    audio_->voices().set_voice_limit(sound_settings_.voices);
 }
 
 // --- discs ---
