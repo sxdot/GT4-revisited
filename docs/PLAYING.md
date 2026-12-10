@@ -168,7 +168,10 @@ Every change is applied at once and kept in `config.ini`; the 3D renderer is tak
 - *Disc & saves*: the disc in use, whether its files are a tested release's own and whether the image is complete; the
   disc images opened before (Cross opens one, Square takes it off the list); the folder the games, replays and photos
   are kept in (a new one gets a copy of what it does not have; nothing is written over); the server of the races over the
-  internet (`gt3r.gameversions.com` until you choose another, or none); what opens at the start; the data
+  internet (`gt3r.gameversions.com` until you choose another, or none); what opens at the start; *Prize cars*: as the game
+  gives them, or *Random for each game*: the cars Gran Turismo mode's events give once won are dealt out among those events
+  in an order of each saved game's own, so a new game's prizes differ while one game's stay the same (taken up when Gran
+  Turismo mode is next opened; the ending's cars and the licenses' and missions' prizes are as the game gives them); the data
   folder; the log of this session and of the one before (`gt4r.log`, `gt4r.prev.log` in the data folder: an uncaught error or
   a crash is its last line; your name is taken out of the paths); the version. *Updates*: *Check for updates* at startup
   (the default) or only when asked; at startup it asks the internet server (none when you chose none), and *Check now* asks that

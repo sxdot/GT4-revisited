@@ -13,6 +13,8 @@
 #include "gt4r/menu/runtime_internal.h"
 
 #include <algorithm>
+#include <atomic>
+#include <random>
 #include <set>
 
 namespace gt4r::menu {
@@ -118,7 +120,45 @@ void add_prize_cars(GameNatives& n, Runtime& rt) {
         if (const std::shared_ptr<script::Variable> v = data->find(count)) v->value = Value::integer(s32(condition->size()));
 }
 
+std::atomic<bool> g_random_prizes{false};
+
+// The disc's events' prize cars (PresentData's rows before the mods': condition "win", type "car", not the ending's) dealt
+// out among the same rows by the game's garage key; with the setting off, or no garage yet, as the disc has them.
+void deal_prize_cars(GameNatives& n, Runtime& rt) {
+    const std::shared_ptr<Module> data = rt.vm().lookup("GTmodeProject::PresentData").as<Module>();
+    if (!data) return;
+    auto list = [&](const char* name) -> std::vector<Value>* {
+        const std::shared_ptr<script::Variable> v = data->find(name);
+        return v ? const_cast<std::vector<Value>*>(v->value.items()) : nullptr;
+    };
+    std::vector<Value>*condition = list("condition_carlist"), *type = list("type_carlist"), *content = list("content_carlist"),
+                       *content2 = list("content2_carlist");
+    if (!condition || !type || !content || !content2) return;
+    const size_t rows = std::min({n.disc_presents ? n.disc_presents : condition->size(), condition->size(), type->size(), content->size(), content2->size()});
+    auto text = [](const Value& v) { return v.kind == Kind::String ? v.as_string() : std::string(); };
+    std::vector<size_t> at;
+    for (size_t i = 0; i < rows; ++i)
+        if (text((*condition)[i]) == "win" && text((*type)[i]) == "car" && text((*content2)[i]) != "ending") at.push_back(i);
+    if (n.disc_prizes_of != content || n.disc_prizes.size() != at.size()) { // (a list read anew: its cars as the disc has them)
+        n.disc_prizes.clear(), n.prizes_shuffled_by = 0, n.disc_prizes_of = content;
+        for (size_t i : at) n.disc_prizes.emplace_back((*content)[i], (*content2)[i]);
+    }
+    const u32 key = g_random_prizes.load() ? rt.game().garage_key : 0;
+    if (key == n.prizes_shuffled_by) return;
+    std::vector<size_t> order(at.size());
+    for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+    if (key) { // (Fisher-Yates over mt19937, whose numbers every library makes alike)
+        std::mt19937 draw(key);
+        for (size_t i = order.size(); i > 1; --i) std::swap(order[i - 1], order[size_t(draw() % i)]);
+    }
+    for (size_t i = 0; i < at.size(); ++i) (*content)[at[i]] = n.disc_prizes[order[i]].first, (*content2)[at[i]] = n.disc_prizes[order[i]].second;
+    n.prizes_shuffled_by = key;
+}
+
 } // namespace
+
+void set_random_prize_cars(bool on) { g_random_prizes.store(on); }
+bool random_prize_cars() { return g_random_prizes.load(); }
 
 void add_mod_events_to_lists(GameNatives& n, const std::shared_ptr<Module>&) {
     Database& d = n.db();
@@ -129,6 +169,7 @@ void add_mod_events_to_lists(GameNatives& n, const std::shared_ptr<Module>&) {
         if (!s.description.empty()) rt.add_text("EventInfo", s.series, s.description);
     }
     add_prize_cars(n, rt);
+    deal_prize_cars(n, rt);
     const Value info = rt.vm().lookup("GTmodeProject::EventInfo");
     const Value all = rt.vm().lookup("GTmodeProject::EventData::AllEvents");
     if (info.is_nil() || all.is_nil()) return; // (Gran Turismo mode's script has not made its events yet)

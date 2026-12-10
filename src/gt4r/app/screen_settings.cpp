@@ -15,6 +15,7 @@
 #include "gt4r/app/updates.h"
 #include "gt4r/app/texture_dump.h"
 #include "gt4r/input/player_controls.h"
+#include "gt4r/menu/game.h"
 #include "gt4r/settings/mod_files.h"
 #include "formats/pcsx2_textures.h"
 #include "app/text_keyboard.h"
@@ -765,6 +766,11 @@ private:
         rows_.choice("Starts in", {"The game", "The home screen"}, app.config().get("game", "start").value_or("game") == "hub", [a](size_t i) {
             a->config().set("game", "start", i ? "hub" : "game");
             a->save_config();
+        });
+        rows_.choice("Prize cars", {"As the game gives them", "Random for each game"}, app.config().get("game", "random_prizes").value_or("off") == "on", [a](size_t i) {
+            a->config().set("game", "random_prizes", i ? "on" : "off");
+            a->save_config();
+            menu::set_random_prize_cars(i == 1); // (taken up as Gran Turismo mode is next opened)
         });
         rows_.action("Data folder", app.data_dir(), "open it", [this, a] { show(*a, a->data_dir()); });
         rows_.action("Screenshots (F12)", "", "open the folder", [this, a] {

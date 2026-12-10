@@ -480,4 +480,10 @@ s32 card_replay_pick(Runtime& rt, std::string& path);
 // list (`quit`: the player ended it, which ends the list). False when nothing more plays.
 bool play_list_next(Runtime& rt, bool start, bool quit = false);
 
+// Random prize cars (Settings > General, [game] random_prizes): the cars Gran Turismo mode's events give once won are the
+// same cars, dealt out among those events in an order of each game's own (its garage key), so one game's prizes stay as
+// they are while another game's differ. Taken up as Gran Turismo mode's scripts are next read.
+void set_random_prize_cars(bool on);
+bool random_prize_cars();
+
 } // namespace gt4r::menu

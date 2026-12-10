@@ -309,6 +309,11 @@ struct GameNatives {
     // order from `disc_presents` on, each given mark kept in GameState::mod_race_units under its key, not in the save's bits.
     std::vector<std::string> mod_presents;
     size_t disc_presents = 0;
+    // Random prize cars (set_random_prize_cars): the disc's events' prize cars and paints as the list had them, the list
+    // they were read from, and the garage key they were last shuffled by (0 with them as the disc has them).
+    std::vector<std::pair<script::Value, script::Value>> disc_prizes;
+    const void* disc_prizes_of = nullptr;
+    u32 prizes_shuffled_by = 0;
 };
 
 // The screen's figures for the option's monitor_size and wide_mode (0x436D60).
