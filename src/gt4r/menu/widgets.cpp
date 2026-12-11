@@ -593,7 +593,16 @@ std::shared_ptr<script::Reference> common_member(const W& w, const std::string& 
 } // namespace
 
 std::shared_ptr<script::Reference> LiveWidget::member(Vm& vm, const Value& self_value, const std::string& n) {
-    if (std::shared_ptr<script::Variable> cell = find(n)) return cell; // script functions, children, statics
+    if (std::shared_ptr<script::Variable> cell = find(n)) { // script functions, children, statics
+        // A method (a component's class's: Tourist Trophy's `HScrollBox.show(open, warp)`) is bound to the widget, as an
+        // object's are: its `self` is the widget.
+        if (const auto fn = cell->value.as<script::Function>(); fn && fn->method && !fn->self.p) {
+            auto bound = std::make_shared<script::Function>(*fn);
+            bound->self = self_value.kind == Kind::Nil ? widget_value(self()) : self_value;
+            return std::make_shared<script::Variable>(Value::of(Kind::Function, std::move(bound)));
+        }
+        return cell;
+    }
     if (const auto it = extras.find(n); it != extras.end()) return it->second;
     const W me = self();
     if (n == "name") {
