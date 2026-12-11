@@ -512,6 +512,21 @@ half the text's color, in the focus state, 15 pictures of 30 (0x2A8480).
 
 A widget's `actor` is stepped each picture.
 
+#### Actors in a layout
+
+Tourist Trophy's layouts list a widget's actors in the layout itself (Gran Turismo 4's make
+them only from scripts): `actor_list [n] { ... }`, each block an actor with its `name`, which the
+scripts reach as a member of the widget (`Dialog::RotateActor.out = 1`). Over the 52 projects:
+282 lists (7 of two actors), 223 `FadeActor` (`source`, `destination`, `velocity`, `repeat`,
+`slope`, `srcOver`, `destOver`), one `MoveActor` (`source` and `destination` rectangles,
+`flip`), one `RotateActor` (`out`, `flip`), and 22 interpolators (`FaceColorInterpolator`,
+`ScalarInterpolator`, `VectorInterpolator`: an `attribute_name`, `start_value`, `end_value`)
+in `ttmode` and `setting`.
+
+All of a list's actors run; the first is the widget's `actor`. ❓ A `FadeActor`'s `velocity`
+(4, 1.5, 20, ...) is read as its change in a second (velocity / 60 a picture). The
+interpolators are not made yet.
+
 - **MFadeActor** (0x20B520, 0x20B650, update 0x20C478): from 1 to 0 at 1/30 a picture until
   told otherwise; `period` sets the step to the distance / (seconds x 60) (0x20C2B0), `out`
   turns it round (0x20C300), `warp()` arrives at once (0x20C3E0), `over`, `src_over`,

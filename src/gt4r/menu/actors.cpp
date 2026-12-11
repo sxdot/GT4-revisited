@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace gt4r::menu {
 
@@ -578,7 +579,9 @@ void attach_actor(LiveWidget& w, const Value& value) {
 void step_actor(script::Heap& actor) {
     if (auto* a = dynamic_cast<Actor*>(&actor)) {
         const auto w = a->widget.lock();
-        if (w && w->actor.get() == a) a->step(); // only while it is the widget's actor
+        // Only while it is the widget's actor, or one its layout lists.
+        if (w && (w->actor.get() == a || std::any_of(w->layout_actors.begin(), w->layout_actors.end(), [a](const auto& x) { return x.get() == a; })))
+            a->step();
     }
 }
 
@@ -641,63 +644,137 @@ void step_transition(const Value& transition, bool may_come_in, bool shown) {
     if (const auto t = transition.as<Transition>()) t->step(may_come_in, shown);
 }
 
+namespace {
+
+// The actors the scripts make (MFadeActor, ...) and the layouts list.
+std::shared_ptr<FadeActor> new_fade_actor(const std::shared_ptr<LiveWidget>& widget, float source, float destination) {
+    auto act = std::make_shared<FadeActor>("MFadeActor");
+    act->widget = widget;
+    act->source = source, act->destination = destination;
+    // As the program's constructor leaves it: at the destination, coming in.
+    act->out = true, act->warp(), act->out = false;
+    FadeActor* p = act.get();
+    common_methods(act);
+    act->method("warp", [p](Vm&, const Value&, Args) {
+        p->warp();
+        return Value{};
+    });
+    number_field(*act, "slope", &p->slope);
+    act->property("velocity", [p] { return Value::number(p->velocity); }, [p](const Value& v) { p->velocity = std::fabs(v.as_float()); });
+    act->property("period", [p] { return Value::number(std::fabs(p->destination - p->source) / std::max(p->velocity * 60.0f, 1e-6f)); },
+                  [p](const Value& v) {
+                      const float seconds = v.as_float() <= 0 ? 1.0f : v.as_float();
+                      p->velocity = std::fabs(p->destination - p->source) / (seconds * 60.0f);
+                  });
+    act->property("over", [p] { return Value::number(p->src_over); }, [p](const Value& v) { p->src_over = p->dest_over = v.as_float(); });
+    number_field(*act, "src_over", &p->src_over);
+    number_field(*act, "dest_over", &p->dest_over);
+    act->property("out", [p] { return Value::integer(p->out); }, [p](const Value& v) { p->out = v.truthy(), p->done = false; });
+    flag_field(*act, "repeat", &p->repeat);
+    return act;
+}
+
+std::shared_ptr<MoveActor> new_move_actor(const std::shared_ptr<LiveWidget>& w, std::optional<float> x, std::optional<float> y, float scale) {
+    auto act = std::make_shared<MoveActor>("MMoveActor");
+    act->widget = w;
+    const Rect at = w && w->data.rect("geometry") ? *w->data.rect("geometry") : Rect{};
+    act->source[0] = act->now[0] = at.x, act->source[1] = act->now[1] = at.y;
+    act->destination[0] = x.value_or(at.x), act->destination[1] = y.value_or(at.y);
+    act->destination[2] = act->destination[3] = scale;
+    MoveActor* p = act.get();
+    common_methods(act);
+    act->method("warp", [p](Vm&, const Value&, Args) {
+        p->warp();
+        return Value{};
+    });
+    act->method("doFlip", [p](Vm&, const Value&, Args) {
+        p->out = !p->out;
+        return Value{};
+    });
+    number_field(*act, "destinationX", &p->destination[0]);
+    number_field(*act, "destinationY", &p->destination[1]);
+    number_field(*act, "ratio", &p->ratio);
+    flag_field(*act, "out", &p->out);
+    flag_field(*act, "repeat", &p->repeat);
+    flag_field(*act, "linear", &p->linear);
+    flag_field(*act, "flip", &p->flip);
+    return act;
+}
+
+std::shared_ptr<RotateActor> new_rotate_actor(const std::shared_ptr<LiveWidget>& widget, float destination, bool cw) {
+    auto act = std::make_shared<RotateActor>("MRotateActor");
+    act->widget = widget;
+    act->destination = destination, act->cw = cw;
+    act->angle = act->source;
+    RotateActor* p = act.get();
+    common_methods(act);
+    act->method("warp", [p](Vm&, const Value&, Args) {
+        p->warp();
+        return Value{};
+    });
+    act->method("doFlip", [p](Vm&, const Value&, Args) {
+        p->out = !p->out, p->cw = !p->cw;
+        return Value{};
+    });
+    number_field(*act, "destination", &p->destination);
+    act->property("velocity", [p] { return Value::number(p->velocity); }, [p](const Value& v) { p->velocity = v.as_float(), p->by_velocity = true; });
+    act->property("ratio", [p] { return Value::number(p->ratio); }, [p](const Value& v) { p->ratio = v.as_float(), p->by_velocity = false; });
+    flag_field(*act, "out", &p->out);
+    flag_field(*act, "cw", &p->cw);
+    flag_field(*act, "repeat", &p->repeat);
+    flag_field(*act, "flip", &p->flip);
+    return act;
+}
+
+} // namespace
+
+void build_layout_actors(LiveWidget& w) {
+    w.layout_actors.clear();
+    const Property* list = w.data.find("actor_list");
+    if (!list) return;
+    const std::shared_ptr<LiveWidget> self = w.self();
+    for (const Widget& a : list->widgets) {
+        std::shared_ptr<Actor> act;
+        if (a.type == "FadeActor") {
+            auto f = new_fade_actor(self, a.number("source", 1), a.number("destination", 0));
+            // ❓ The layout's velocity read as a second's change (a picture's: / 60), as a rotation's is.
+            if (a.has("velocity")) f->velocity = std::fabs(a.number("velocity")) / 60.0f;
+            f->slope = a.number("slope", f->slope), f->src_over = a.number("srcOver"), f->dest_over = a.number("destOver");
+            f->repeat = a.number("repeat") != 0;
+            f->out = true, f->warp(), f->out = false;
+            act = f;
+        } else if (a.type == "MoveActor") {
+            const std::optional<Rect> to = a.rect("destination");
+            auto m = new_move_actor(self, to ? std::optional<float>(to->x) : std::nullopt, to ? std::optional<float>(to->y) : std::nullopt, 1);
+            if (const std::optional<Rect> from = a.rect("source")) m->source[0] = m->now[0] = from->x, m->source[1] = m->now[1] = from->y;
+            m->flip = a.number("flip") != 0;
+            act = m;
+        } else if (a.type == "RotateActor") {
+            auto r = new_rotate_actor(self, a.number("destination"), true);
+            r->out = a.number("out") != 0, r->flip = a.number("flip") != 0;
+            act = r;
+        } else {
+            continue; // the interpolators: not made yet
+        }
+        if (!a.name().empty()) w.define(a.name(), object_value(act));
+        w.layout_actors.push_back(act);
+        if (!w.actor) w.actor = act;
+        act->attached(w);
+        if (w.runtime) w.runtime->track_actor(act);
+    }
+}
+
 void install_actor_natives(Runtime& rt, script::Module& menu) {
     Runtime* r = &rt;
     auto widget_of = [](Args a) { return a.empty() ? nullptr : a[0].as<LiveWidget>(); };
 
     menu.define("MFadeActor", Vm::native("MFadeActor", [widget_of](Vm&, const Value&, Args a) {
-        auto act = std::make_shared<FadeActor>("MFadeActor");
-        act->widget = widget_of(a);
-        act->source = arg_number(a, 1, 1), act->destination = arg_number(a, 2, 0);
-        // As the program's constructor leaves it: at the destination, coming in.
-        act->out = true, act->warp(), act->out = false;
-        FadeActor* p = act.get();
-        common_methods(act);
-        act->method("warp", [p](Vm&, const Value&, Args) {
-            p->warp();
-            return Value{};
-        });
-        number_field(*act, "slope", &p->slope);
-        act->property("velocity", [p] { return Value::number(p->velocity); }, [p](const Value& v) { p->velocity = std::fabs(v.as_float()); });
-        act->property("period", [p] { return Value::number(std::fabs(p->destination - p->source) / std::max(p->velocity * 60.0f, 1e-6f)); },
-                      [p](const Value& v) {
-                          const float seconds = v.as_float() <= 0 ? 1.0f : v.as_float();
-                          p->velocity = std::fabs(p->destination - p->source) / (seconds * 60.0f);
-                      });
-        act->property("over", [p] { return Value::number(p->src_over); }, [p](const Value& v) { p->src_over = p->dest_over = v.as_float(); });
-        number_field(*act, "src_over", &p->src_over);
-        number_field(*act, "dest_over", &p->dest_over);
-        act->property("out", [p] { return Value::integer(p->out); }, [p](const Value& v) { p->out = v.truthy(), p->done = false; });
-        flag_field(*act, "repeat", &p->repeat);
-        return object_value(act);
+        return object_value(new_fade_actor(widget_of(a), arg_number(a, 1, 1), arg_number(a, 2, 0)));
     }));
 
     menu.define("MMoveActor", Vm::native("MMoveActor", [widget_of](Vm&, const Value&, Args a) {
-        auto act = std::make_shared<MoveActor>("MMoveActor");
-        const std::shared_ptr<LiveWidget> w = widget_of(a);
-        act->widget = w;
-        const Rect at = w && w->data.rect("geometry") ? *w->data.rect("geometry") : Rect{};
-        act->source[0] = act->now[0] = at.x, act->source[1] = act->now[1] = at.y;
-        act->destination[0] = arg_number(a, 1, at.x), act->destination[1] = arg_number(a, 2, at.y);
-        act->destination[2] = act->destination[3] = arg_number(a, 3, 1);
-        MoveActor* p = act.get();
-        common_methods(act);
-        act->method("warp", [p](Vm&, const Value&, Args) {
-            p->warp();
-            return Value{};
-        });
-        act->method("doFlip", [p](Vm&, const Value&, Args) {
-            p->out = !p->out;
-            return Value{};
-        });
-        number_field(*act, "destinationX", &p->destination[0]);
-        number_field(*act, "destinationY", &p->destination[1]);
-        number_field(*act, "ratio", &p->ratio);
-        flag_field(*act, "out", &p->out);
-        flag_field(*act, "repeat", &p->repeat);
-        flag_field(*act, "linear", &p->linear);
-        flag_field(*act, "flip", &p->flip);
-        return object_value(act);
+        auto at = [&](size_t i) { return i < a.size() && a[i].is_number() ? std::optional<float>(a[i].as_float()) : std::nullopt; };
+        return object_value(new_move_actor(widget_of(a), at(1), at(2), arg_number(a, 3, 1)));
     }));
 
     menu.define("MBlinkActor", Vm::native("MBlinkActor", [widget_of](Vm&, const Value&, Args a) {
@@ -718,28 +795,7 @@ void install_actor_natives(Runtime& rt, script::Module& menu) {
     }));
 
     menu.define("MRotateActor", Vm::native("MRotateActor", [widget_of](Vm&, const Value&, Args a) {
-        auto act = std::make_shared<RotateActor>("MRotateActor");
-        act->widget = widget_of(a);
-        act->destination = arg_number(a, 1, 0), act->cw = arg_number(a, 2, 1) != 0;
-        act->angle = act->source;
-        RotateActor* p = act.get();
-        common_methods(act);
-        act->method("warp", [p](Vm&, const Value&, Args) {
-            p->warp();
-            return Value{};
-        });
-        act->method("doFlip", [p](Vm&, const Value&, Args) {
-            p->out = !p->out, p->cw = !p->cw;
-            return Value{};
-        });
-        number_field(*act, "destination", &p->destination);
-        act->property("velocity", [p] { return Value::number(p->velocity); }, [p](const Value& v) { p->velocity = v.as_float(), p->by_velocity = true; });
-        act->property("ratio", [p] { return Value::number(p->ratio); }, [p](const Value& v) { p->ratio = v.as_float(), p->by_velocity = false; });
-        flag_field(*act, "out", &p->out);
-        flag_field(*act, "cw", &p->cw);
-        flag_field(*act, "repeat", &p->repeat);
-        flag_field(*act, "flip", &p->flip);
-        return object_value(act);
+        return object_value(new_rotate_actor(widget_of(a), arg_number(a, 1, 0), arg_number(a, 2, 1) != 0));
     }));
 
     menu.define("MChaseActor", Vm::native("MChaseActor", [widget_of](Vm&, const Value&, Args a) {

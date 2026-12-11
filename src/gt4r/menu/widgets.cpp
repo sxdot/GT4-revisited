@@ -154,6 +154,7 @@ std::shared_ptr<LiveWidget> LiveWidget::build(const Widget& layout, const std::s
             }
         select_box_layout(*w, true);
     }
+    build_layout_actors(*w);
     return w;
 }
 
@@ -170,6 +171,9 @@ void LiveWidget::clear() {
         if (cell) cell->clear();
     if (actor) actor->clear();
     actor.reset();
+    for (auto& a : layout_actors)
+        if (a) a->clear();
+    layout_actors.clear();
     Module::clear();
     for (auto& c : held) c->clear();
     for (auto& row : rows) {
@@ -188,6 +192,7 @@ std::shared_ptr<LiveWidget> LiveWidget::copy() const {
     for (const auto& [n, cell] : members)
         if (!cell->value.as<LiveWidget>()) w->members[n] = std::make_shared<script::Variable>(cell->value);
     for (const auto& c : children) w->append(c->copy());
+    build_layout_actors(*w); // its own, in place of the copied names
     return w;
 }
 

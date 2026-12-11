@@ -37,6 +37,7 @@ struct LiveWidget : script::Module {
     std::vector<std::shared_ptr<LiveWidget>> children;
     int state = 0;
     std::shared_ptr<script::Heap> actor;                              // what moves or fades it (`widget.actor`)
+    std::vector<std::shared_ptr<script::Heap>> layout_actors;         // its layout's `actor_list` (Tourist Trophy), each by its name
     std::map<std::string, std::shared_ptr<script::Reference>> extras; // attributes the program keeps that are no layout property
     bool by_name_ = false; // inside element(): a name that is not there is nil
     std::weak_ptr<LiveWidget> focus;                                  // a page's: the widget of it that has the focus
