@@ -16,6 +16,15 @@ GT4 Revisited follows GT3 Revisited's rules and workflow
 ## Tools
 
 - `gt4tool` (this repository): `info`, `ls`, `survey`, `extract`, `tex`.
+- [GTAdhocToolchain](https://github.com/Nenkai/GTAdhocToolchain): an Adhoc compiler, project
+  builder, layout reader/serializer, and script disassembler. Its documented bytecode v7 support
+  matches the Tourist Trophy menu scripts; use it to inspect or build script changes alongside
+  this repository's interpreter. Keep original game code and disassembly out of this repository.
+- [Adhoc explained](https://nenkai.github.io/gt-modding-hub/concepts/adhoc/adhoc/): a reference
+  for the language, bytecode, and script editing/recompiling workflow.
+- [OpenAdhoc](https://github.com/Nenkai/OpenAdhoc): reverse-engineered, compilable script
+  references, including Tourist Trophy. Use it to understand project structure and behavior; do
+  not copy its GPL-3.0 source files into this repository.
 - The shared engine's analysis toolkit, `engine/gt3r/tools/re/`
   ([RE_TOOLKIT.md](../engine/gt3r/docs/dev/RE_TOOLKIT.md)), reads Gran Turismo 4's program
   too: `CORE.GT4` is in the same container as `CORE.GT3`. Give `analyze.py` the packed
