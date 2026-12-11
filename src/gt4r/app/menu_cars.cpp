@@ -50,17 +50,24 @@ Vec3 apply(const Mat4& m, const Vec3& v, float w) {
 // within the 0.25 mm between a layer's body and its tires and the 0.5 mm between layers.
 constexpr float kStageShadowDrop = 1.5e-4f;
 
-race::CarState rest_state(const Mat4& model, const race::CarSpec& spec, const std::array<float, 2>& hang = {0, 0}) {
+race::CarState rest_state(const Mat4& model, const race::CarSpec& spec, const car::BikeGeometry* bike, const std::array<float, 2>& hang = {0, 0}) {
     race::CarState s;
     s.position = cv(apply(model, {0, 0, 0}, 1));
     s.right = cv(render::normalize(apply(model, {1, 0, 0}, 0)));
     s.up = cv(render::normalize(apply(model, {0, 1, 0}, 0)));
     s.forward = cv(render::normalize(apply(model, {0, 0, -1}, 0))); // the front is at -z
+    float front[2] = {};
+    if (bike) {
+        bike->front_axle(spec.wheelbase, front);
+        s.body_placed = true;
+    }
     for (int w = 0; w < 4; ++w) {
         const int axle = w / 2;
-        const float x = (w & 1) ? spec.half_track[axle] : -spec.half_track[axle];
-        const float z = axle == 0 ? -spec.wheelbase / 2 : spec.wheelbase / 2;
-        s.wheels[w].center = cv(apply(model, {x, spec.tire_radius[axle] - spec.ride_height[axle] - hang[size_t(axle)], z}, 1));
+        const float x = bike ? 0 : ((w & 1) ? spec.half_track[axle] : -spec.half_track[axle]);
+        const float y = bike ? (axle == 0 ? front[0] : bike->rear_axle[0]) - hang[size_t(axle)]
+                             : spec.tire_radius[axle] - spec.ride_height[axle] - hang[size_t(axle)];
+        const float z = bike ? (axle == 0 ? front[1] : bike->rear_axle[1]) : (axle == 0 ? -spec.wheelbase / 2 : spec.wheelbase / 2);
+        s.wheels[w].center = cv(apply(model, {x, y, z}, 1));
     }
     return s;
 }
@@ -180,6 +187,7 @@ void MenuCars::start(Car& c) {
         const std::string path = "car/menu/" + model->second;
         std::optional<Bytes> file = app_.vfs()->read(path);
         if (!file || !(car::CarFile::is_car(*file) || race::CarVisual::is_gt3_car(*file))) throw FormatError("no showroom model " + path); // (Prologue's: Gran Turismo 3's car files)
+        c.bike = car::CarFile::is_car(*file) ? car::bike_geometry(*file, car::CarFile::parse(*file)) : std::nullopt;
         std::optional<Bytes> pat = app_.vfs()->read(path + ".pat");
         c.spec = race::read_car_spec(*db, code);
         const std::vector<u32> paints = race::car_paints(*db, code);
@@ -803,9 +811,9 @@ void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const 
     }
     const Mat4 placed = render::translate({m.cur[0], m.cur[1], z}) * render::rotate_z(m.cur_rz * kDeg) * render::rotate_x(m.cur_rx * kDeg) *
                         render::rotate_y(yaw * kDeg);
-    // The model's origin is on the body's underside: the tires stand on y = 0 with the body
-    // raised by its ride height (❓ judged from the pictures: the program's ShowRoomCar is not read).
-    const float ride = (c->spec.ride_height[0] + c->spec.ride_height[1]) / 2;
+    // Cars' origin is on the underside, so their body rises by its ride height; a bike's file gives
+    // the axles in the body's own frame, so raise its rear tire's ground point to y = 0.
+    const float ride = c->bike ? -c->bike->ground() : (c->spec.ride_height[0] + c->spec.ride_height[1]) / 2;
     // On a jack (`lift`) the body is raised and each wheel hangs below it by the smaller of the lift
     // and its axle's travel (0x156950; the showroom car's suspension, 0x364B30): the wheels stay on
     // the ground until the lift exceeds their travel.
@@ -814,7 +822,7 @@ void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const 
         const std::array<float, 2> travel = wheel_droop(s.car_code);
         for (size_t a = 0; a < 2; ++a) hang[a] = std::clamp(travel[a], 0.0f, lift);
     }
-    const race::CarState state = rest_state(placed * render::translate({0, ride + lift, 0}), c->spec, hang);
+    const race::CarState state = rest_state(placed * render::translate({0, ride + lift, 0}), c->spec, c->bike ? &*c->bike : nullptr, hang);
 
     // The 2D renderer reads a view's picture when the frame is submitted, and a supersampled one
     // (render scale above 100%) is not kept once for each draw: the face's own view, drawn once
@@ -972,7 +980,7 @@ void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const 
     // leave once the lift exceeds their travel, so it is placed by the car standing on its wheels.)
     if (!stage_lights) {
         const size_t first = items_.size();
-        c->visual->add_shadow_items(items_, lift > 0 ? rest_state(placed * render::translate({0, ride, 0}), c->spec) : state);
+        c->visual->add_shadow_items(items_, lift > 0 ? rest_state(placed * render::translate({0, ride, 0}), c->spec, c->bike ? &*c->bike : nullptr) : state);
         // Drawn before the car, as a car face's draw does (0x451A00 → 0x451D18, then the car): the shadow, writing no depth,
         // is then covered by the tires instead of laid over them after (the blended pass), which showed it hanging above
         // the floor across their bottoms.
@@ -1017,6 +1025,7 @@ void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const 
                         Mat4 flat;
                         flat.m = {1, 0, 0, 0, -l.x / l.y, -kStageShadowDrop, -l.z / l.y, 0, 0, 0, 1, 0, 0, height + 0.00025f, 0, 1};
                         for (int k4 = 0; k4 < 4; ++k4) {
+                            if (c->bike && (k4 & 1)) continue;
                             const int axle = k4 / 2;
                             const float width = c->spec.tire_width[axle], radius = c->spec.tire_radius[axle];
                             const course::Vec3 &right = state.right, &up = state.up, &ahead = state.forward, &at_w = state.wheels[k4].center;

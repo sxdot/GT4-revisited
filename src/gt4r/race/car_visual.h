@@ -25,6 +25,7 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -268,6 +269,7 @@ private:
     void to_gpu(std::unique_ptr<render::GpuModel>& slot, gt3r::scene::Model m, bool prepared = false);
     std::vector<std::pair<std::unique_ptr<render::GpuModel>*, gt3r::scene::Model>> unuploaded_;
     CarSpec spec_;
+    std::optional<car::BikeGeometry> bike_;
     std::array<std::unique_ptr<render::GpuModel>, 2> body_;        // [brake lamps lit]
     std::array<std::unique_ptr<render::GpuModel>, 4> brakes_;      // the brake parts per wheel
     std::array<std::unique_ptr<render::GpuModel>, 4> glows_;       // their glow: the added shapes, drawn at the heat's strength

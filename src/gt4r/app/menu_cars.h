@@ -67,6 +67,7 @@ private:
     struct Car {
         std::unique_ptr<race::CarVisual> visual;
         race::CarSpec spec;
+        std::optional<car::BikeGeometry> bike;
         bool failed = false;
         std::future<std::unique_ptr<race::CarVisual>> loading; // being built on a worker
         std::unique_ptr<race::CarVisual> building;              // built, being sent to the GPU

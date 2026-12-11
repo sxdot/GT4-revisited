@@ -360,6 +360,7 @@ CarVisual::CarVisual(render::GpuContext& ctx, ByteSpan file, ByteSpan pat, const
     reflection_by_draw_ = opt.reflection_by_draw, reflection_c0_ = opt.reflection_c0, reflection_c1_ = opt.reflection_c1;
     lamp_level_ = opt.lamp_level;
     const car::CarFile c = car::CarFile::parse(file);
+    bike_ = car::bike_geometry(file, c);
     if (c.body_paint && c.body_paint < file.size()) pat = file.subspan(c.body_paint);
     Bytes painted;
     ByteSpan body = file.subspan(c.body);
@@ -601,6 +602,7 @@ CarVisual::CarVisual(render::GpuContext& ctx, ByteSpan file, ByteSpan pat, const
         std::map<u32, mdls::Converted> tires;                                // by the set's place in the file
         std::array<std::optional<mdls::Converted>, 2 * kWheelLevels> wheels; // by level and turning
         for (u32 w = 0; w < 4 && w < wheel_models; ++w) {
+            if (bike_ && (w & 1)) continue; // a bike uses model 0 at the front and model 2 at the rear
             const int axle = int(w / 2), side = int(w & 1);
             const u32 tire_at = c.tire[axle] ? c.tire[axle] : c.tire[0];
             for (int turning = 0; turning < 2; ++turning) {
@@ -664,6 +666,7 @@ CarVisual::CarVisual(render::GpuContext& ctx, ByteSpan file, ByteSpan pat, const
                 wheels.emplace(near_set, ws, &shared);
             }
             for (u32 w = 0; w < 4 && w < wheel_models; ++w) {
+                if (bike_ && (w & 1)) continue;
                 const int axle = int(w / 2), side = int(w & 1);
                 const u32 tire_at = mc.tire[axle] ? mc.tire[axle] : mc.tire[0];
                 scene::Model both, tire, wheel;
@@ -1169,6 +1172,7 @@ void CarVisual::add_items(std::vector<render::DrawItem>& items, const CarState& 
             if (link_parts_[k]) items.push_back({link_parts_[k].get(), body * frames[k], lod});
     }
     for (int w = 0; w < 4; ++w) {
+        if (bike_ && (w & 1)) continue;
         // The brake parts in the wheel's frame; the tire and the wheel turned and scaled in it, with
         // their turning pictures when the wheel turns fast enough.
         if (lod >= kWheelLevels && far_wheel_face_) break; // the far level draws its wheels itself
