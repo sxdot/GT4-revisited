@@ -994,8 +994,13 @@ Vm::Step Vm::execute(Task& t, Frame& f) {
     auto variable_push = [&](const Instruction& in) {
         if (in.value >= f.slots.size()) f.slots.resize(in.value + 1);
         std::shared_ptr<Reference>& slot = f.slots[in.value];
-        // One name: a variable of this block. A path: a name in reach, found once.
-        if (!slot) slot = in.symbols.size() < 2 ? std::make_shared<Variable>() : resolve(f, in.symbols);
+        // One name: a variable of this block (`self` in a method: what it was called on). A path: a name in reach, found
+        // once.
+        if (!slot) {
+            if (in.symbols.size() >= 2) slot = resolve(f, in.symbols);
+            else if (f.self.p && !in.symbols.empty() && in.symbols[0] == "self") slot = std::make_shared<Variable>(f.self);
+            else slot = std::make_shared<Variable>();
+        }
         st.push_back(reference(slot));
     };
     auto eval = [&]() {
