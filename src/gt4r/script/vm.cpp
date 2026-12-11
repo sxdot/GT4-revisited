@@ -912,7 +912,10 @@ std::shared_ptr<Reference> Vm::resolve(Frame& f, const std::vector<std::string>&
     const size_t parts = symbols.size() - 1;
     const std::string& first = symbols[0];
     std::shared_ptr<Reference> at;
-    if (f.self.p) at = f.self.p->member(*this, f.self, first);
+    // A fully qualified path starting with `main` is the root namespace. Resolve it before
+    // asking a widget or a stubbed component module for a same-named member.
+    if (first == root_->name) at = std::make_shared<Variable>(Value::of(Kind::Module, root_));
+    if (!at && f.self.p) at = f.self.p->member(*this, f.self, first);
     if (!at)
         if (auto it = f.imported.find(first); it != f.imported.end()) at = it->second;
     for (auto s = f.scopes.rbegin(); !at && s != f.scopes.rend(); ++s)
@@ -920,7 +923,6 @@ std::shared_ptr<Reference> Vm::resolve(Frame& f, const std::vector<std::string>&
             at = m->find(first);
             if (const auto it = m->imported.find(first); !at && it != m->imported.end()) at = it->second;
         }
-    if (!at && first == root_->name) at = std::make_shared<Variable>(Value::of(Kind::Module, root_));
     for (size_t i = 0; !at && i < f.imports.size(); ++i) at = f.imports[i].p ? f.imports[i].p->member(*this, f.imports[i], first) : nullptr;
     if (!at) {
         // A stubbed module in reach stands for the name; otherwise the root does.
