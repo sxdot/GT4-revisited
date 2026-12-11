@@ -1670,9 +1670,10 @@ void install_game_natives(Runtime& rt, script::Module& menu) {
         cls->construct = [n](Vm&, Args) { return n->make_game(); };
         // The configuration script the main script requires. The program names it (the US
         // game's "config-main" is a text of its own, at 0x6A62C8); here it is the retail one
-        // the disc has: config-main, or Prologue's config-prologue.
+        // the disc has: Tourist Trophy's config-tt (its program's name; its disc keeps a config-main too),
+        // config-main, or Prologue's config-prologue.
         static_fn(*cls, "getConfigScriptFile", [r](Vm&, const Value&, Args) {
-            for (const char* name : {"config-main", "config-prologue"})
+            for (const char* name : {"config-tt", "config-main", "config-prologue"})
                 if (r->reader()(std::string("config/") + name + ".adc")) return text(name);
             return text("config-main");
         });

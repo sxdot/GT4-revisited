@@ -104,7 +104,8 @@ the scripts use the thing, or by eye, and is not read from the program.
 1. The main script `/projects/GT4Application` runs (loaded at 0x10AFC8). It makes the world's
    objects (`main::game`, `main::sound`, ...) and reads the configuration script whose name
    the program gives it: `config-main` (0x43A4F0); Prologue's disc has `config-prologue`
-   (❓ taken by which file the disc has). The configuration names the first project
+   (❓ taken by which file the disc has); Tourist Trophy's program names `config-tt`
+   (`MpegRoot` "tt": its movies are in `mpeg/tt/`), though its disc keeps a `config-main` too. The configuration names the first project
    (`StartProject`) and the title's (`TopProject`).
 2. A project runs (0x109D00, `/projects/<name>/<name>`): each widget of the layout is a module
    of the script world named as in the layout
