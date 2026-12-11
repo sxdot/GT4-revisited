@@ -531,6 +531,29 @@ std::string Runtime::translate(const Value& module, const std::string& page, con
 // Projects
 // ---------------------------------------------------------------------------------------------
 
+// A component's widgets (Tourist Trophy's layouts: the layout's `component` path) take the project script's module of the
+// component as their class: its methods (`HScrollBox.callFocus(...)`, `show()`) are theirs. layout.cpp.
+static void bind_components(LiveWidget& root) {
+    const std::shared_ptr<script::Variable> cell = root.find("MComponent");
+    const auto components = cell ? std::dynamic_pointer_cast<script::Module>(cell->value.p) : nullptr;
+    if (!components) return;
+    std::function<void(LiveWidget&)> bind = [&](LiveWidget& w) {
+        if (const std::string path = w.data.text("component"); !path.empty() && !w.base) {
+            std::shared_ptr<script::Module> m = components;
+            for (size_t at = 0; m && at <= path.size();) {
+                const size_t end = std::min(path.find("::", at), path.size());
+                const auto c = m->find(path.substr(at, end - at));
+                m = c ? std::dynamic_pointer_cast<script::Module>(c->value.p) : nullptr;
+                at = end + 2;
+            }
+            if (m && m.get() != &w) w.base = m;
+        }
+        for (const auto& c : w.children)
+            if (c) bind(*c);
+    };
+    bind(root);
+}
+
 void Runtime::unload_project() {
     running_.clear();
     events_.clear();
@@ -564,6 +587,7 @@ void Runtime::start_project(const std::string& asked, const std::string& languag
     note("project " + name + " (" + root_widget_->name + ")");
     vm_->instructions = 0, vm_->budget = kCallBudget;
     vm_->require("/projects/" + name + "/" + name);
+    bind_components(*root_widget_);
     answer_photo_destination(*root_widget_);
     // A new transition and cursor for each project: the scripts set theirs in onLoad.
     if (auto render = render_context_.as<Object>()) render->set("transition", Value{}), render->set("cursor_visible", Value::integer(1));

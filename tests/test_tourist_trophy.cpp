@@ -9,6 +9,7 @@
 #include "gt4r/disc/program_cipher.h"
 #include "gt4r/formats/db/specdb.h"
 #include "gt4r/formats/model/car_model.h"
+#include "gt4r/menu/layout.h"
 #include "gt4r/script/adc.h"
 
 #include <zlib.h>
@@ -18,6 +19,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <memory>
 
 using namespace gt4r;
@@ -263,4 +265,35 @@ TEST(tourist_trophy_scripts) {
     CHECK(s.code.instructions.size() > 4 && s.code.instructions[0].op == script::Op::ModuleDefine);
     CHECK(s.code.instructions[1].op == script::Op::StringConst && s.code.instructions[1].text == "menu");
     CHECK(s.code.instructions[2].op == script::Op::Require);
+}
+
+// A widget whose type is a component's path is that component's widget: the arcade's mode list is a scroll box with
+// the component's script as its class, its children and actor taken from the component, its own place kept.
+TEST(tourist_trophy_layout_components) {
+    const auto disc = tt_disc();
+    if (!disc) SKIP("GT4R_TT_DISC not set");
+    const std::optional<Bytes> file = read_file(*disc, "projects/arcade/arcade.mproject");
+    CHECK(file.has_value());
+    if (!file) return;
+    const menu::Widget layout = menu::parse_layout(*file);
+    const menu::Widget* box = layout.child("GameRoot/HScrollBox");
+    CHECK(box != nullptr);
+    if (!box) return;
+    CHECK(box->type == "ScrollBox");
+    CHECK(box->text("component") == "SelectPanel::HScrollBox");
+    CHECK(box->rect("geometry") && box->rect("geometry")->y == 272);
+    const menu::Widget* list = box->child("SelectBox");
+    CHECK(list && list->type == "SelectBox" && list->number("magnify_ratio") > 1.1f && list->number("spacing") == 8);
+    const menu::Property* actors = box->find("actor_list");
+    CHECK(actors && actors->widgets.size() == 1 && actors->widgets[0].type == "FadeActor" && actors->widgets[0].number("velocity") == 4);
+    // No widget is left typed by a path.
+    std::function<bool(const menu::Widget&)> resolved = [&](const menu::Widget& w) {
+        if (!w.type.empty() && w.type.front() == '\'') return false;
+        for (const menu::Property& p : w.properties)
+            if (p.name != "project_component")
+                for (const menu::Widget& c : p.widgets)
+                    if (!resolved(c)) return false;
+        return true;
+    };
+    CHECK(resolved(layout));
 }

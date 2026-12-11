@@ -375,7 +375,7 @@ RaceHud::RaceHud(App& app, ByteSpan gtcm) : impl_(std::make_unique<Impl>()) {
         // kr_race.kf; every Prologue's system.fnt (its movies' sw_16, sw_20: the name entry's letters).
         m.prologue = app.disc()->info().game == Game::Prologue;
         const std::string region = app.disc()->info().region;
-        if (const std::optional<Bytes> file = app.vfs()->read(menu::system_font_path(region, m.prologue))) {
+        if (const std::optional<Bytes> file = app.vfs()->read(menu::system_font_path(region, m.prologue, app.disc()->info().game == Game::TouristTrophy))) {
             m.fonts = menu::read_fonts(*file);
             m.spacing = menu::read_font_spacing(*file);
         }

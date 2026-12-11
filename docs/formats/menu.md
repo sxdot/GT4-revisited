@@ -513,6 +513,19 @@ half the text's color, in the focus state, 15 pictures of 30 (0x2A8480).
 
 A widget's `actor` is stepped each picture.
 
+#### Components
+
+Tourist Trophy's layouts start with the project's components, `project_component MComponent {
+children [n] { RootWindow ... } }` (a scroll box with its bar, a tooltip, a slider, a dialog ...), and
+a widget elsewhere may take one as its type by its path: `'SelectPanel::HScrollBox' { ... }`. Such a
+widget is the component's widget at that path, its type (`ScrollBox`), properties, children and
+actors, with the widget's own properties in place of the component's; its children are written the
+same way by their paths (`'SelectPanel::HScrollBox::SelectBox'`), its actors too
+(`'SelectPanel::HScrollBox::FadeActor'`, the component's actor of that name). Every project
+defines the components its pages use. The project's script defines the components' functions
+in the modules of the same paths (`TTArcadeProject::MComponent::SelectPanel::HScrollBox`:
+`show`, `callFocus`), and each widget of a component has them as its class's.
+
 #### Actors in a layout
 
 Tourist Trophy's layouts list a widget's actors in the layout itself (Gran Turismo 4's make

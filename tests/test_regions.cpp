@@ -179,6 +179,7 @@ TEST(regions_font_files) {
     CHECK(menu::system_font_path("jp") == "font/system.fnt" && menu::system_font_path("kr") == "font/kr_system.fnt");
     CHECK(menu::system_font_path("tw") == "font/tw_system.fnt" && menu::system_font_path("cn") == "font/cn_system.fnt");
     CHECK(menu::system_font_path("tw", true) == "font/system.fnt" && menu::system_font_path("jp", true) == "font/system.fnt");
+    CHECK(menu::system_font_path("us", false, true) == "font/TTsystem.fnt" && menu::system_font_path("cn", false, true) == "font/cn_TTsystem.fnt");
     CHECK(menu::race_kanji_font_path("us").empty() && menu::race_kanji_font_path("uk").empty());
     CHECK(menu::race_kanji_font_path("jp") == "font/jp_race.kf" && menu::race_kanji_font_path("kr") == "font/kr_race.kf");
     CHECK(menu::race_kanji_font_path("cn") == "font/cn_race.kf");

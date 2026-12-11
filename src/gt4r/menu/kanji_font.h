@@ -58,8 +58,9 @@ std::vector<std::string> kanji_font_paths(std::string_view language);
 std::string race_kanji_font_path(std::string_view region);
 // The system font file a Gran Turismo 4 program loads by its region (0x108CB8): "font/kr_system.fnt" for "kr",
 // "font/tw_system.fnt" for "tw", "font/cn_system.fnt" for "cn", "font/system.fnt" for any other (Japan's too). Every
-// Prologue has "font/system.fnt" alone.
-std::string system_font_path(std::string_view region, bool prologue = false);
+// Prologue has "font/system.fnt" alone. Tourist Trophy's program loads "%sTTsystem.fnt" (its menus' and race
+// display's fonts, hb_24, hm_16, FC_26 ...): "font/cn_TTsystem.fnt" for "cn", "font/TTsystem.fnt" for any other.
+std::string system_font_path(std::string_view region, bool prologue = false, bool tourist_trophy = false);
 
 // A cell's pixels in a palette: RGBA8 in memory order, row by row (cell_width x cell_height).
 std::vector<u32> cell_rgba(const KanjiFont& font, const KanjiFace& face, int cell, size_t palette);

@@ -110,7 +110,8 @@ std::string race_kanji_font_path(std::string_view region) {
     return {};
 }
 
-std::string system_font_path(std::string_view region, bool prologue) {
+std::string system_font_path(std::string_view region, bool prologue, bool tourist_trophy) {
+    if (tourist_trophy) return region == "cn" ? "font/cn_TTsystem.fnt" : "font/TTsystem.fnt";
     if (prologue) return "font/system.fnt";
     if (region == "kr" || region == "tw" || region == "cn") return "font/" + std::string(region) + "_system.fnt";
     return "font/system.fnt";

@@ -182,6 +182,66 @@ void clip_select_bars(Widget& w, bool in_scroll_box) {
         for (Widget& c : p.widgets) clip_select_bars(c, w.type == "ScrollBox");
 }
 
+// Tourist Trophy's components: a project's `project_component MComponent { children [n] { RootWindow ... } }` holds
+// widgets that other widgets take as their type by path ('SelectPanel::HScrollBox' { ... }): such a widget is the
+// component's widget at that path (its type, properties, children and actors) with the widget's own properties in place
+// of the component's, its children and actors by path in turn ('SelectPanel::HScrollBox::FadeActor', an actor of the
+// list). The widget keeps the path as `component`, the scripts' module of the component (MComponent::SelectPanel::
+// HScrollBox) its class. docs/formats/menu.md "Components".
+bool is_instance(const std::string& type) { return type.size() > 2 && type.front() == '\'' && type.back() == '\''; }
+
+const Widget* component_part(const Widget& components, std::string_view path) {
+    const Widget* at = &components;
+    while (at && !path.empty()) {
+        const size_t end = std::min(path.find("::"), path.size());
+        const std::string_view part = path.substr(0, end);
+        path.remove_prefix(std::min(end + 2, path.size()));
+        const Widget* found = nullptr;
+        for (const char* list : {"children", "actor_list"})
+            if (const Property* p = at->find(list); p && !found)
+                for (const Widget& c : p->widgets)
+                    if (c.name() == part) {
+                        found = &c;
+                        break;
+                    }
+        at = found;
+    }
+    return at == &components ? nullptr : at;
+}
+
+void resolve_components(Widget& w, const Widget& components, int depth);
+
+Widget instantiate(const Widget& instance, const Widget& components, int depth) {
+    if (depth > kMaxDepth) throw FormatError("layout: components nested too deep");
+    const std::string path = instance.type.substr(1, instance.type.size() - 2);
+    const Widget* part = component_part(components, path);
+    if (!part) throw FormatError("layout: no component " + path);
+    Widget w;
+    w.type = part->type;
+    w.properties = part->properties;
+    for (const Property& p : instance.properties) {
+        const auto it = std::find_if(w.properties.begin(), w.properties.end(), [&](const Property& q) { return q.name == p.name; });
+        if (it != w.properties.end()) *it = p;
+        else w.properties.push_back(p);
+    }
+    Property marker;
+    marker.name = "component", marker.type = "string", marker.values = {path};
+    w.properties.push_back(std::move(marker));
+    resolve_components(w, components, depth + 1);
+    return w;
+}
+
+void resolve_components(Widget& w, const Widget& components, int depth) {
+    if (depth > kMaxDepth) throw FormatError("layout: components nested too deep");
+    for (Property& p : w.properties) {
+        if (p.name == "project_component") continue; // the components themselves
+        for (Widget& c : p.widgets) {
+            if (is_instance(c.type)) c = instantiate(c, components, depth + 1);
+            else resolve_components(c, components, depth + 1);
+        }
+    }
+}
+
 } // namespace
 
 Widget parse_layout(std::string_view text) {
@@ -192,6 +252,10 @@ Widget parse_layout(std::string_view text) {
     lx.expect(Token::Open, "{");
     Widget w = read_widget(lx, type.text, 0);
     if (lx.next().kind != Token::End) throw FormatError("layout: text after the widget");
+    if (const Property* c = w.find("project_component"); c && !c->widgets.empty()) {
+        const Widget components = c->widgets[0];
+        resolve_components(w, components, 0);
+    }
     if (text.find("cond_active") != std::string_view::npos && text.find("visible_condition") == std::string_view::npos) clip_select_bars(w, false);
     return w;
 }
