@@ -36,6 +36,15 @@ constexpr int kMaxStepsPerFrame = 256;       // events and calls the event threa
 constexpr u64 kCallBudget = 40'000'000;      // instructions a script may run before it must wait or end
 constexpr const char* kCommonProject = "cursor"; // the cursor and the dialogs every project uses
 
+// Resolve widget callbacks like script attribute access: Tourist Trophy components provide
+// methods through a widget's base module, and those methods need `self` bound to the widget.
+Value widget_method(LiveWidget& w, Vm& vm, const std::string& name) {
+    const std::shared_ptr<script::Reference> member = w.member(vm, widget_value(w.self()), name);
+    if (!member) return {};
+    const Value value = member->get(vm);
+    return value.kind == Kind::Function ? value : Value{};
+}
+
 // The program's key table (US 1.01: 0x6192A0, pairs of pad mask and code). The codes of the
 // buttons other than the directions, accept, cancel and start are named for what the scripts
 // do with them. 0x100 L1, 0x200 L2, 0x800 R1, 0x1000 R2 (the menu port's table, 0x64D2A0; the photo preview's "L1 R1 Zoom"
@@ -595,10 +604,10 @@ void Runtime::start_project(const std::string& asked, const std::string& languag
     // last (the program's 0x207010), each given the update context.
     std::function<void(const std::shared_ptr<LiveWidget>&)> load = [&](const std::shared_ptr<LiveWidget>& w) {
         for (auto& c : w->children) load(c);
-        const auto it = w->members.find("onLoad");
-        if (it == w->members.end() || it->second->value.kind != Kind::Function) return;
+        const Value on_load = widget_method(*w, *vm_, "onLoad");
+        if (on_load.kind != Kind::Function) return;
         Event e;
-        e.kind = Event::Kind::Call, e.callee = it->second->value, e.args = {update_context_}, e.what = w->path() + "::onLoad";
+        e.kind = Event::Kind::Call, e.callee = on_load, e.args = {update_context_}, e.what = w->path() + "::onLoad";
         events_.push_back(std::move(e));
     };
     load(root_widget_);
@@ -770,9 +779,8 @@ void Runtime::run(const Value& callee, std::vector<Value> args, std::string what
 
 void Runtime::run_chain(std::vector<std::shared_ptr<LiveWidget>> chain, size_t at, std::string name, std::vector<Value> args, std::function<void(bool)> done) {
     for (; at < chain.size(); ++at) {
-        const auto it = chain[at]->members.find(name);
-        if (it == chain[at]->members.end() || it->second->value.kind != Kind::Function) continue;
-        const Value callee = it->second->value;
+        const Value callee = widget_method(*chain[at], *vm_, name);
+        if (callee.kind != Kind::Function) continue;
         const std::string what = chain[at]->path() + "::" + name;
         // The title's Save Game is the saved games' page (no_card.h).
         if (!config_.console_card && name == "onActivate" && project_name_ == "arcade" && chain[at]->name == "Save" && current_page() && current_page()->name == "TopRoot") {
@@ -812,10 +820,10 @@ void Runtime::leave_event_loop() {
 }
 
 void Runtime::queue_call(LiveWidget& w, const std::string& name, std::vector<Value> args) {
-    const auto it = w.members.find(name);
-    if (it == w.members.end() || it->second->value.kind != Kind::Function) return;
+    const Value callee = widget_method(w, *vm_, name);
+    if (callee.kind != Kind::Function) return;
     Event e;
-    e.kind = Event::Kind::Call, e.callee = it->second->value, e.args = std::move(args), e.what = w.path() + "::" + name;
+    e.kind = Event::Kind::Call, e.callee = callee, e.args = std::move(args), e.what = w.path() + "::" + name;
     events_.push_back(std::move(e));
 }
 
@@ -1021,10 +1029,10 @@ bool Runtime::settle(int max_frames) {
 // ---------------------------------------------------------------------------------------------
 
 Value Runtime::call_now(LiveWidget& w, const std::string& name, std::vector<Value> args) {
-    const auto it = w.members.find(name);
-    if (it == w.members.end() || it->second->value.kind != Kind::Function) return {};
+    const Value callee = widget_method(w, *vm_, name);
+    if (callee.kind != Kind::Function) return {};
     try {
-        return vm_->call(it->second->value, args);
+        return vm_->call(callee, args);
     } catch (const script::ScriptError& e) {
         note("script error in " + w.path() + "::" + name + ": " + e.what());
         return {};
@@ -1090,10 +1098,10 @@ void Runtime::open_page(const std::shared_ptr<LiveWidget>& page, bool replace, s
         if (then) then();
         return Value{};
     };
-    const auto it = page->members.find("onInitialize");
-    if (it != page->members.end() && it->second->value.kind == Kind::Function) {
+    const Value on_initialize = widget_method(*page, *vm_, "onInitialize");
+    if (on_initialize.kind == Kind::Function) {
         try {
-            vm_->then_call(it->second->value, {render_context_}, after);
+            vm_->then_call(on_initialize, {render_context_}, after);
         } catch (const script::ScriptError& e) {
             note("script error in " + page->path() + "::onInitialize: " + e.what());
         }
@@ -1305,13 +1313,13 @@ void Runtime::dispatch_key(Key pressed, const std::shared_ptr<LiveWidget>& to) {
         // widget's script, when that did not take the key.
         const bool scale = &w != page.get() && (w.is("ScaleBar") || w.is("ListBox"));
         std::shared_ptr<LiveWidget> held = chain[at];
-        const auto it = w.members.find("onKeyPress");
-        if (it == w.members.end() || it->second->value.kind != Kind::Function) {
+        const Value on_key_press = widget_method(w, *vm_, "onKeyPress");
+        if (on_key_press.kind != Kind::Function) {
             if (scale && class_key_after(*this, w, k)) return;
             if (self) (*self)(at + 1);
             return;
         }
-        run(it->second->value, {render_context_, ev}, w.path() + "::onKeyPress", [this, self, at, scale, held, k](const Value& result) {
+        run(on_key_press, {render_context_, ev}, w.path() + "::onKeyPress", [this, self, at, scale, held, k](const Value& result) {
             if (result.is_number() && result.as_float() != 0) return;
             if (scale && class_key_after(*this, *held, k)) return;
             if (self) (*self)(at + 1);
