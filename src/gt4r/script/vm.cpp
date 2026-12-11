@@ -991,6 +991,41 @@ Vm::Step Vm::execute(Task& t, Frame& f) {
         for (Value& x : v) x = deref(*this, std::move(x));
         return v;
     };
+    auto variable_push = [&](const Instruction& in) {
+        if (in.value >= f.slots.size()) f.slots.resize(in.value + 1);
+        std::shared_ptr<Reference>& slot = f.slots[in.value];
+        // One name: a variable of this block. A path: a name in reach, found once.
+        if (!slot) slot = in.symbols.size() < 2 ? std::make_shared<Variable>() : resolve(f, in.symbols);
+        st.push_back(reference(slot));
+    };
+    auto eval = [&]() {
+        if (st.empty()) fail(f, pc, "the value stack is empty");
+        if (st.back().kind == Kind::Reference) {
+            f.evaluated = std::static_pointer_cast<Reference>(st.back().p), f.evaluated_at = pc;
+            // A variable that holds a pointer gives the pointer (`*result = 1` assigns
+            // through it); everything else its value.
+            const auto cell = std::dynamic_pointer_cast<Variable>(st.back().p);
+            if (cell && cell->value.kind == Kind::Reference && dynamic_cast<Pointer*>(cell->value.p.get())) st.back() = cell->value;
+            else st.back() = deref(*this, std::move(st.back()));
+        }
+    };
+    auto attribute_push = [&](const Instruction& in) {
+        // `x.value` of a number or a string is the variable it was just read from
+        // (`count.value = 3` assigns `count`: in the program a number is an object and
+        // `value` what it holds).
+        if (in.text == "value" && f.evaluated && f.evaluated_at + 1 == pc && !st.empty()) {
+            const Kind k = st.back().kind;
+            if (k == Kind::Nil || k == Kind::Int || k == Kind::Float || k == Kind::String) {
+                st.back() = reference(f.evaluated);
+                return;
+            }
+        }
+        const Value of = deref(*this, pop());
+        std::shared_ptr<Reference> r = of.p ? of.p->dotted(*this, of, in.text) : nullptr;
+        if (!r) r = member(of, in.text);
+        if (!r) fail(f, pc, "no \"" + in.text + "\" in " + of.to_string());
+        st.push_back(reference(std::move(r)));
+    };
     try {
         for (; pc < code.size(); ++pc) {
             const Instruction& in = code[pc];
@@ -1010,43 +1045,25 @@ Vm::Step Vm::execute(Task& t, Frame& f) {
             case Op::NilConst:
                 st.emplace_back();
                 break;
-            case Op::VariablePush: {
-                if (in.value >= f.slots.size()) f.slots.resize(in.value + 1);
-                std::shared_ptr<Reference>& slot = f.slots[in.value];
-                // One name: a variable of this block. A path: a name in reach, found once.
-                if (!slot) slot = in.symbols.size() < 2 ? std::make_shared<Variable>() : resolve(f, in.symbols);
-                st.push_back(reference(slot));
+            case Op::VariablePush:
+                variable_push(in);
                 break;
-            }
+            case Op::VariableEval: // version 7: VARIABLE_PUSH and EVAL
+                variable_push(in);
+                eval();
+                break;
             case Op::Eval:
-                if (st.empty()) fail(f, pc, "the value stack is empty");
-                if (st.back().kind == Kind::Reference) {
-                    f.evaluated = std::static_pointer_cast<Reference>(st.back().p), f.evaluated_at = pc;
-                    // A variable that holds a pointer gives the pointer (`*result = 1` assigns
-                    // through it); everything else its value.
-                    const auto cell = std::dynamic_pointer_cast<Variable>(st.back().p);
-                    if (cell && cell->value.kind == Kind::Reference && dynamic_cast<Pointer*>(cell->value.p.get())) st.back() = cell->value;
-                    else st.back() = deref(*this, std::move(st.back()));
-                }
+                eval();
                 break;
-            case Op::AttributePush: {
-                // `x.value` of a number or a string is the variable it was just read from
-                // (`count.value = 3` assigns `count`: in the program a number is an object and
-                // `value` what it holds).
-                if (in.text == "value" && f.evaluated && f.evaluated_at + 1 == pc && !st.empty()) {
-                    const Kind k = st.back().kind;
-                    if (k == Kind::Nil || k == Kind::Int || k == Kind::Float || k == Kind::String) {
-                        st.back() = reference(f.evaluated);
-                        break;
-                    }
-                }
-                const Value of = deref(*this, pop());
-                std::shared_ptr<Reference> r = of.p ? of.p->dotted(*this, of, in.text) : nullptr;
-                if (!r) r = member(of, in.text);
-                if (!r) fail(f, pc, "no \"" + in.text + "\" in " + of.to_string());
-                st.push_back(reference(std::move(r)));
+            case Op::AttributePush:
+                attribute_push(in);
                 break;
-            }
+            case Op::AttributeEval: // version 7: ATTRIBUTE_PUSH and EVAL
+                attribute_push(in);
+                eval();
+                break;
+            case Op::SourceFile: // version 7: where the next instructions come from (errors name the block's own file)
+                break;
             case Op::Assign: {
                 Value v = keep_variable(*this, pop());
                 const Value to = pop();

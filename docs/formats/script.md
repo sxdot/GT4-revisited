@@ -80,6 +80,23 @@ instructions it gives, and a file ends where its top block does.
 
 No script on the discs has `LOCAL_DEFINE`, `THROW`, `TRY_CATCH` or `UNDEF`.
 
+### Version 7
+
+Tourist Trophy's 52 scripts (`projects-tt/`, read at `projects/`: [FORMATS.md](../FORMATS.md)
+"Tourist Trophy") are `ADCH007`: version 5's layout and instructions 0 .. 36, with these changes,
+checked on every file (each read to its last byte; `tourist_trophy_scripts`):
+
+| # | Version 7 | Version 5 writes it as |
+|---|---|---|
+| 3 `ATTRIBUTE_PUSH` | its name in a list: u32 count (1 on all 5,101), the name | the name |
+| 37 `ATTRIBUTE_EVAL` | a list of one name (13,028) | `ATTRIBUTE_PUSH` name, `EVAL` |
+| 38 `VARIABLE_EVAL` | a path and a local slot, as `VARIABLE_PUSH` (49,098) | `VARIABLE_PUSH` path slot, `EVAL` |
+| 39 `SOURCE_FILE` | a name: the source file the next instructions were compiled from (`../share/dialog.ad`; 281) | nothing |
+
+The names of 37 .. 39 are ours: GT4's interpreter (`ADHOC` in the program) has no class for them.
+`GT4Application.ad`: `VARIABLE_EVAL menu MSound menu::MSound 3`, `CALL 0` where GT4's has
+`VARIABLE_PUSH menu MSound menu::MSound 3`, `EVAL`, `CALL 0`.
+
 ## What the instructions do
 
 The interpreter keeps, per call, a stack of values and the block's variable slots; a module

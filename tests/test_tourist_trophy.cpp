@@ -9,11 +9,13 @@
 #include "gt4r/disc/program_cipher.h"
 #include "gt4r/formats/db/specdb.h"
 #include "gt4r/formats/model/car_model.h"
+#include "gt4r/script/adc.h"
 
 #include <zlib.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -230,4 +232,35 @@ TEST(tourist_trophy_showroom_bike) {
     // Across: no wider than the wider tire, about the middle line.
     CHECK(x1 - x0 < 2 * std::max(g->half_width[0], g->half_width[1]) + 0.01f);
     CHECK(std::abs(x0 + x1) < 0.01f);
+}
+
+// Every script of Tourist Trophy's menus (bytecode version 7, presented at projects/) reads to its end, and its main
+// script starts as Gran Turismo 4's does: the module, then "menu" and "gt4app" required.
+TEST(tourist_trophy_scripts) {
+    const auto disc = tt_disc();
+    if (!disc) SKIP("GT4R_TT_DISC not set");
+    int scripts = 0, fused = 0;
+    for (const gt3r::Volume::Entry& e : disc->volume().entries()) {
+        if (e.path.size() < 4 || e.path.compare(e.path.size() - 4, 4, ".adc") != 0) continue;
+        CHECK(e.path.compare(0, 9, "projects/") == 0);
+        const Bytes file = disc->volume().read(e);
+        CHECK(script::Script::version_of(file) == 7);
+        try {
+            const script::Script s = script::Script::parse(file);
+            ++scripts;
+            for (const script::Instruction& in : s.code.instructions) fused += in.op == script::Op::VariableEval;
+        } catch (const std::exception& ex) {
+            std::printf("  %s: %s\n", e.path.c_str(), ex.what());
+            CHECK(false);
+        }
+    }
+    CHECK(scripts == 52);
+    CHECK(fused > 0);
+    const std::optional<Bytes> main = read_file(*disc, "projects/GT4Application.adc");
+    CHECK(main.has_value());
+    if (!main) return;
+    const script::Script s = script::Script::parse(*main);
+    CHECK(s.code.instructions.size() > 4 && s.code.instructions[0].op == script::Op::ModuleDefine);
+    CHECK(s.code.instructions[1].op == script::Op::StringConst && s.code.instructions[1].text == "menu");
+    CHECK(s.code.instructions[2].op == script::Op::Require);
 }

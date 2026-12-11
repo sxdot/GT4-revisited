@@ -42,6 +42,10 @@ disc layer finds it by trying each 4-aligned 16 bytes of the boot ELF until the 
 to a packed program's header and the whole program unpacks. The unpacked program loads at 0x100000 with
 entry 0x100008: code to 0x578CB8, data 0x578D00 to 0x61B5FC.
 
+The menus' projects are in `projects-tt/` (the program's own paths: `/projects-tt/%s/%s`, the main
+script `/projects-tt/GT4Application`), presented at `projects/` so the menus read them as Gran Turismo
+4's. Their scripts are bytecode version 7 ([formats/script.md](formats/script.md) "Version 7").
+
 ## Volumes ✅ (`src/gt4r/disc/archive_index.*`)
 
 A volume starts with a table of contents in Gran Turismo 3's layout (magic `0xACB990AD`,

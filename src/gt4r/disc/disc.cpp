@@ -203,6 +203,12 @@ std::unique_ptr<Disc> Disc::open_image(const std::string& path, std::string& pro
     info.language = europe ? "GB" : traditional_chinese ? "TW" : japan ? "JP" : korea ? "KR" : simplified_chinese ? "CN" : "US";
     info.product = std::string(europe ? "BE" : japan ? "BI" : korea ? "BK" : simplified_chinese ? "BC" : "BA") + (gt3r::short_serial(info.serial).empty() ? "SCUS-97328" : gt3r::short_serial(info.serial));
 
+    // Tourist Trophy's program reads its menus' projects from projects-tt/ ("/projects-tt/%s/%s", the main script
+    // "/projects-tt/GT4Application") where Gran Turismo 4's reads projects/: they are presented at projects/, so the
+    // menus read them as they read Gran Turismo 4's.
+    if (info.game == Game::TouristTrophy)
+        for (ImageFile& f : files)
+            if (f.path.compare(0, 12, "projects-tt/") == 0) f.path = "projects/" + f.path.substr(12);
     disc->image_ = std::make_unique<ArchiveImage>(image, std::move(files));
     for (size_t i = 0; i < disc->image_->files().size(); ++i) disc->by_path_[disc->image_->files()[i].path] = i;
     disc->volume_ = std::make_unique<gt3r::Volume>(*disc->image_, 0, disc->image_->size(), "The disc's volumes"); // (its name in the engine's log lines and errors)

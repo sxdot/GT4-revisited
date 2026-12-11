@@ -13,11 +13,15 @@ namespace gt4r::script {
 
 // The instructions of bytecode version 5, in the order the game's loader numbers them (it is
 // alphabetical): each is built by the class of that name in the program ("mArrayPush", ...).
+// Version 7 (Tourist Trophy) has three more after them: 37 an attribute pushed and evaluated,
+// 38 a variable pushed and evaluated (each what version 5 writes as the push and an EVAL), 39 the
+// source file the next instructions were compiled from; docs/formats/script.md "Version 7".
 enum class Op : u8 {
     ArrayPush, Assign, AttributeDefine, AttributePush, BinaryAssignOperator, BinaryOperator, Call, ClassDefine, Eval,
     FloatConst, FunctionDefine, Import, IntConst, Jump, JumpNotZero, JumpZero, ListAssign, LocalDefine, LogicalAnd,
     LogicalOr, MethodDefine, ModuleDefine, NilConst, Nop, Pop, Print, Require, SetState, StaticDefine, StringConst,
     StringPush, Throw, TryCatch, UnaryAssignOperator, UnaryOperator, Undef, VariablePush,
+    AttributeEval, VariableEval, SourceFile, // version 7
     Count
 };
 const char* op_name(Op op); // "ARRAY_PUSH"
@@ -50,8 +54,8 @@ struct Script {
     static bool is_script(ByteSpan d) { return d.size() >= 8 && gt3r::has_magic(d, "ADCH"); }
     // The bytecode version of a file (the three digits after the magic); 0 when it is not one.
     static int version_of(ByteSpan d);
-    // Throws FormatError; only version 5 is read (the game's own scripts; a few leftover files of
-    // versions 1 to 3 are on the disc).
+    // Throws FormatError; versions 5 (Gran Turismo 4's own scripts; a few leftover files of
+    // versions 1 to 3 are on its disc) and 7 (Tourist Trophy's) are read.
     static Script parse(ByteSpan file);
 };
 
