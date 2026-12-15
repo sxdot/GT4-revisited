@@ -166,7 +166,8 @@ next picture at 0x4A22C0). Here a call is a task that keeps its frames across th
   events (the table at 0x6192A0 is read by 0x251EF0, under `mUpdateContextPS2` slot 64) is not followed to the thread
   that runs it. A page opened behind a transition takes none until the transition comes in: the program's `startPage`
   (0x22BC20) holds the event thread until the page is built, and the keys queued meanwhile are thrown away as it goes up
-  (0x22FBE0 → 0x250B98).
+  (0x22FBE0 → 0x250B98). Queued script events and watchers wait too until the transition starts coming in: the event
+  thread is in `startPage` until then.
 
 ### Events and keys
 
@@ -472,7 +473,10 @@ bottom; `spacing` between two.
   and they are given to `visible_callback(context, [indexes])`; a row's countdown
   (`setItemUpdate(i, n)`) falls by one a picture while in range and at 0 the row goes to
   `update_callback(context, [indexes])`; a focus other than the last one told goes to
-  `focus_callback(context, new, old)`. All three are queued as events (visible, focus, update).
+  `focus_callback(context, new, old)`. All three are queued as events targeting the list
+  (visible and focus at priority 10, 0x2B335C / 0x2B33F4; update at priority 20, 0x2B3474 — lower
+  priority runs first, 0x28EB38, and removing the widget or closing its page drops its queued
+  events, 0x263428 -> 0x250BF8).
   The three are the box's own attributes before the names of its script: the music list's
   `list_box.visible_callback = visible_callback` gives the box the script function of that name.
 - **Drawn** (slot 93, 0x2B3848 / 0x2B3670): each row in range, its widget at the item's place and
@@ -1142,7 +1146,16 @@ race it shows the held page for one frame and reads the race, the tachometer fad
 the scripts set the mode "capture" (MSystem.SetLoadingMode): the last picture is
 kept (here: the pages are drawn into a picture of their own from the call on, since the menus close their pages as they
 end) and the tachometer fades in over it in 1 s; the race is then read, in which the picture stands
-still, and takes the screen at once (❓ the program fades the page out in 0.25 s). ❓ Not done: "snow",
+still, and the page fades out over the race's menus in 0.25 s (`LoadingConfigPS2Capture::vf2` 0x104A60 sets its fader to -0.25;
+the faders' step 0x10AE40 adds the frame's time over the length, up to 1 or, a length below 0, down to 0: 1.0 is the tachometer's
+1 s in). Here the page's picture, the tachometer drawn into it, fades out over the race's first pictures (`App::fade_out_picture`).
+✔ The original's (a recording of Arcade's Time Trial): the black page with the course's and the car's names, the tachometer
+in about 1.5 s after it is whole, then the race's start page coming in under the names over about 0.25 s. The arcade's black page
+is its own: `SettingPopup`'s `Veil` (a black ColorFace, `Course` hb_24 at 140, 178 and `Car` hm_16 at 0, 220); the popup's OK
+(`apply_setting`) fades the music out, sets the mode "capture", writes the course's name (its `CourseName` key through the
+popup's translation) and the car's (`CarRoot.CarFace.car_data.name`, `adjustScale`), shows the veil and fades its three parts
+in by their fade actors (set by `setFadeActor`), waits for them (`context.sync`) and starts the race (`GameRoot.doGame`).
+❓ What holds the tachometer back some 1.5 s (the capture's vf3 0x104AE8 starts its fade once the page's +0xAC is past 0) is not read. ❓ Not done: "snow",
 "fade in", "simple", "off"; the tachometer's red while the disc check 0x548850 fails.
 
 **Text** (`menu/text_layout.*`; the program's 0x491028 a line at a time, 0x4940E8 the marks,
@@ -1557,8 +1570,13 @@ at its alpha x 88 / 128 (🔎 `shadowDarkness0` at that moment), then come the s
 
 **The soft focus** (0x1D56B0) of the backdrops' picture: a copy at half the frame's size, a running average over 7 pixels
 across and then down (weights exp(-j^2 / (2 x 2.5^2)), each shifted copy laid over the last at its part of the sum so far in
-128ths), put over the picture at 0.6 (in 128ths). Here the backdrops are drawn into a picture of their own, softened with a
-320 x 224 copy, and the car and its shadow are put over it at the car's alpha (0x1D6378); while a car loads the stage stands.
+128ths), put over the picture at 0.6 (in 128ths). Here the backdrops are drawn into a picture of their own (the page's size
+with MSAA; with `[video] menu_car_stage` smaller, the default on phones and tablets, at most 640 x 480, one sample), box-averaged down to 320 x 224 and blurred there across and
+then down with a 7-tap Gaussian (sigma 2.5 pixels, weights normalized to sum to 1), and the blurred copy is put over the
+picture at 76 / 128. The car and its shadow are put over it at the car's alpha (0x1D6378); while a car loads the stage stands.
+With `menu_car_stage` smaller the stage's shadow layers are drawn into a 640 x 480 picture of their own, one sample, laid over
+the page at the car's alpha squared, and the floor's reflection of the car is drawn at most 640 x 480, one sample; otherwise
+both are drawn at the page's size with MSAA, the shadow layers with the car.
 
 **The reflection** (env.mdl, 0x44EB10; `menu/stage_env.*`): a sphere map seen from 0.8 m above the car, the disc's middle the
 direction back toward the camera turned down 15 degrees about the view's x axis (the sign by the captures: the Ka's 20 frames
