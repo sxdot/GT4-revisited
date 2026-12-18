@@ -17,6 +17,11 @@
 
 namespace gt4r::sim::bike {
 
+namespace ex = gt3r::sim::exact;
+using gt3r::ee::F;
+using gt3r::u8;
+using gt3r::s16;
+
 // The bike's own state between steps (beside the car record the rest of the race reads).
 struct State {
     float lean = 0;      // rad, + to the right (the body's roll)
