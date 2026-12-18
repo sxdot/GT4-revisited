@@ -97,7 +97,17 @@ jobs:
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
             libwayland-dev libdecor-0-dev libxkbcommon-dev libegl1-mesa-dev libdrm-dev libgbm-dev \
             libudev-dev libdbus-1-dev zlib1g-dev
+      # The compiler's output kept between runs (ccache, Linux and macOS): a later build compiles only what changed.
+      - name: Compiler cache
+        if: runner.os != 'Windows'
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ccache-desktop-${{ matrix.os }}
+          max-size: 2G
       - name: Configure
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ${{ runner.os != 'Windows' && 'ccache' || '' }}
+          CMAKE_CXX_COMPILER_LAUNCHER: ${{ runner.os != 'Windows' && 'ccache' || '' }}
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build app, tools and tests
         run: cmake --build build --config Release --parallel 4 --target gt4r gt4tool gt4r_tests
@@ -353,8 +363,18 @@ jobs:
         if: runner.os == 'Windows' && steps.angle.outputs.cache-hit != 'true'
         shell: pwsh
         run: ./packaging/angle.ps1
+      # The compiler's output kept between runs (ccache, Linux and macOS): a later build compiles only what changed.
+      - name: Compiler cache
+        if: runner.os != 'Windows'
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ccache-package-${{ matrix.os }}
+          max-size: 2G
       - name: Configure
         shell: bash
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ${{ runner.os != 'Windows' && 'ccache' || '' }}
+          CMAKE_CXX_COMPILER_LAUNCHER: ${{ runner.os != 'Windows' && 'ccache' || '' }}
         run: |
           extra=""
           if [ "$RUNNER_OS" = "Windows" ]; then extra="-DGT3R_SDL_SHARED=ON -DGT3R_ANGLE_DIR=$GITHUB_WORKSPACE/angle"; fi
