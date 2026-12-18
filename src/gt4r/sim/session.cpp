@@ -193,7 +193,7 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
         bike_[i] = bike::is_bike(specs_[i].sh(0x1C), specs_[i].sh(0x1E)) ? 1 : 0;
         if (i == 0) {
             const char* on = std::getenv("GT4R_TT_BIKES");
-            bikes_on_gt4_ = on && std::strcmp(on, "gt4") == 0;
+            bikes_on_gt4_ = !(on && std::strcmp(on, "standin") == 0);
             bike_probe_ = std::getenv("GT4R_BIKE_PROBE") != nullptr;
             probe_told_.assign(entries.size(), 0);
         }

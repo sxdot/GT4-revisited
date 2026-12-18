@@ -7,21 +7,19 @@ no track: +0x1C and +0x1E (the front and rear track, mm) are 0 on every bike. Th
 
 ## What runs now
 
-A bike's motion comes from `src/gt4r/sim/bike/`, a stand-in model written from physics, not from
-the game's program. It replaces the car rules' steering, slip, aids and dynamics phases and the
-chassis phase's suspension and attitude. The other phases are the car rules' (the driver's input,
-the collisions, the ground under the wheels, the laps).
+The bikes run on Gran Turismo 4's own two-wheeler: the car rules with wheel layout 1 (below). A
+special car's wheelbase is its special row's +0x74; rows 0 and 1 have none there, so a bike (row 0)
+keeps its spec's (+0x1A). On Laguna Seca the Honda FTR '05 rides at 80 to 100 km/h, shifts, steers,
+leans and brakes. Not yet right:
 
-| Part | Now | The game's own |
-| --- | --- | --- |
-| Engine torque | the spec's full-throttle curve, by the throttle | to find |
-| Gearbox | automatic by the up-shift rpm, the driver's shifts taken | to find |
-| Drive and brakes | the rear tire's grip capped at 1.1 g x 60 % of the weight; brakes 1 g | to find |
-| Drag, rolling | the spec's drag coefficient (0.25 N/(m/s)^2 when 0), 1.5 % of the weight | to find |
-| Turning | the steering angle by the wheelbase, held under 1.1 g sideways | to find |
-| Lean | follows the turn's balance angle, at most 55 degrees | to find |
-| Height, pitch | the road under the center and under both wheels | to find |
-| Wheelies, stoppies, falls | none | to find |
+- The center of gravity is 32 mm high: the converter takes it from the spec's ride heights
+  (+0x9A / +0x9C), which hold 32 on the bikes. Tourist Trophy's converter reads it another way.
+- At rest the bike falls over.
+- Tourist Trophy's special rows (at 0x583140) have more fields than Gran Turismo 4's (0x78 bytes);
+  the bikes read Gran Turismo 4's.
+
+`src/gt4r/sim/bike/` is a stand-in model written from physics (GT4R_TT_BIKES=standin), kept for
+comparison. GT4R_BIKE_PROBE logs each step's phases on the bikes and the first runaway value.
 
 ## The program's race step
 

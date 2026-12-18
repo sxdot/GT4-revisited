@@ -1,7 +1,7 @@
 #pragma once
 
-// Tourist Trophy's bikes in a race: a stand-in model of a motorcycle's motion, used for a car whose spec has no track
-// (one wheel on each axle). Gran Turismo 4's car rules (rules.h) cannot carry a two-wheeler: they divide by the half
+// Tourist Trophy's bikes in a race: a stand-in model of a motorcycle's motion (GT4R_TT_BIKES=standin), for a car whose
+// spec has no track (one wheel on each axle). The bikes otherwise run on Gran Turismo 4's own two-wheeler (wheel layout 1). Gran Turismo 4's car rules (rules.h) cannot carry a two-wheeler: they divide by the half
 // tracks and balance the body on four contact patches.
 //
 // This is not Tourist Trophy's own routine. It is a plain bicycle model written from physics, not from the game's
