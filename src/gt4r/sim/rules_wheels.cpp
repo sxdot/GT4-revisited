@@ -63,6 +63,8 @@ void wheel_spin(ex::Car& c, std::array<F, 4>& anim, const WheelLayout& l, F spec
         d = d * dt;
         if (c.race_hold != 0) d = zero;
         F a = w.spin + d;
+        // A spin past 2^20 turns (a runaway, the EE's saturated floats) is no longer moved by 2 pi: start it again.
+        if (!(gt3r::ee::fast::host(a.bits) < 6.0e6f && gt3r::ee::fast::host(a.bits) > -6.0e6f)) a = zero, c.prev.spin[size_t(i)] = zero;
         if (two_pi <= a) {
             F p = c.prev.spin[size_t(i)];
             do a = a - two_pi, p = p - two_pi;

@@ -1009,8 +1009,12 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
     p.set_f(0x00, p.f(0x00) - p.f(0x50));
     p.set_f(0x04, p.f(0x04) + p.f(0x50));
     p.set_f(0x08, int_to_f(s.sh(0x16)) * kMilli);
-    p.set_f(0x28, (int_to_f(s32(s.sh(0x1C)) - 2 * s32(s8(s.b(0x96)))) * kMilli) * kHalf);
-    p.set_f(0x2C, (int_to_f(s32(s.sh(0x1E)) - 2 * s32(s8(s.b(0x97)))) * kMilli) * kHalf);
+    // Tourist Trophy's bikes have no track (one wheel on each axle): GT4's car rules divide by the half tracks, so a
+    // bike runs on them as a narrow car (kBikeTrack mm) until the bikes have their own rules.
+    constexpr s32 kBikeTrack = 300;
+    const s32 track_f = s.sh(0x1C) != 0 ? s32(s.sh(0x1C)) : kBikeTrack, track_r = s.sh(0x1E) != 0 ? s32(s.sh(0x1E)) : kBikeTrack;
+    p.set_f(0x28, (int_to_f(track_f - 2 * s32(s8(s.b(0x96)))) * kMilli) * kHalf);
+    p.set_f(0x2C, (int_to_f(track_r - 2 * s32(s8(s.b(0x97)))) * kMilli) * kHalf);
     p.set_f(0x0C, int_to_f(s.sh(0x18)) * kMilli);
     {
         const u32 S = Program::kStatic;
