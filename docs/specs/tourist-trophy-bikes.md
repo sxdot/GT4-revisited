@@ -74,12 +74,3 @@ rider's fall, not the riding.
 Run the bikes on Gran Turismo 4's own two-wheeler (the car rules with layout 1), then change each
 routine where Tourist Trophy's differs, from the most alike up. `sim/bike/` stays the bikes' motion
 until that runs.
-
-## Where to look in the program
-
-`CORE.TT` (SCUS-97502 v1.00) keeps Gran Turismo 4's race classes: `DynamicsConductor`,
-`RigidBody::Update` (0x2DE668) and `RigidBodyManager::Update` (0x2E0B98), the names carried over
-from shared functions. About three quarters of the program's code has no close Gran Turismo 4
-counterpart; the bike's dynamics are among those functions and are not named yet. Found routines
-are written up here as facts (their inputs, outputs and constants), and the stand-in's parts are
-replaced one at a time.
