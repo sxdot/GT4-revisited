@@ -185,6 +185,8 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
         const Entry& e = entries[i];
         equipment_[i] = e.equipment;
         build_spec(db, program, e.equipment, course_kind_, specs_[i]);
+        bike_.resize(entries.size()), bike_state_.resize(entries.size());
+        bike_[i] = bike::is_bike(specs_[i].sh(0x1C), specs_[i].sh(0x1E)) ? 1 : 0;
         const u8 assist = gt4_ready_ ? aid_switches(specs_[i], program, e.asm_on, e.tcs_on, e.wheel_aid, loose_) : 0;
         if (specs_[i].weight_kg() <= 0 || specs_[i].b(0xBF) == 0) throw std::runtime_error("session: a car without a chassis or an engine");
         ex::Spec spec;
@@ -366,6 +368,16 @@ void Session::setup(size_t i, const course::Runway::Place& at, int kind, float s
         const rules::SpeedTables& k = speed_tables_[i];
         rules::wheel_spin(c, gx_[i].feel.anim, layouts_[i], k.special_x10, gx_[i].wear.category, gx_[i].body.in_line_x65c, k.throttle_share, k.brake_share);
     }
+    if (bike(i)) bike_state_[i] = {}, c.roll = k0, rules::body_axes(c);
+}
+
+bike::Ground Session::bike_ground() {
+    return [this](float x, float z, float near) -> std::optional<float> {
+        GroundHit h;
+        const F at[3] = {F(x), F(near + 5.0f), F(z)};
+        if (!ground_->query(at, h)) return std::nullopt;
+        return h.point.y;
+    };
 }
 
 void Session::set_crossings(size_t car, int n) {
@@ -660,6 +672,15 @@ void Session::ground_contact(ex::Car& c, Extra& x) {
 void Session::chassis(size_t i) {
     ex::Car& c = cars_[i];
     Extra& x = extra_[i];
+    if (bike(i)) { // (a bike: the hubs, the road under the wheels, the drawn points; no suspension or attitude of a car's)
+        rules::hub_offsets_xy(c, layouts_[i]);
+        ground_contact(c, x);
+        bike::settle(c, bike_state_[i]);
+        rules::hub_offsets(c, layouts_[i]);
+        const rules::SpeedTables& k = speed_tables_[i];
+        rules::wheel_spin(c, gx_[i].feel.anim, layouts_[i], k.special_x10, gx_[i].wear.category, gx_[i].body.in_line_x65c, k.throttle_share, k.brake_share);
+        return;
+    }
     if (gt4_rules_) rules::hub_offsets_xy(c, layouts_[i]); // (0x3458D0: by the wheel layout)
     else rules::hub_offsets_xy(c, prologue_cars_[i].layout); // (Prologue's 0x3B44B0: 0x3458D0 in its layout)
     if (gt4_rules_) rules::speed_ramp(c, layouts_[i]); // (0x345A50)
@@ -972,6 +993,11 @@ void Session::step_once(std::span<const race::CarInput> inputs, const Decider& d
             // (F +0x45C as the computer's path of 0x349FD0 makes it of the command 0x464F38 wrote)
             if (gt4_rules_) gx_[i].input.steer_view = rules::steer_unit(c.steer_cmd) * F::raw(0x3F2AACD9);
         }
+        if (bike(i)) { // (a bike: its own motion, bike.h)
+            bike::step(c, bike_state_[i], bike_ground());
+            if (gt4_rules_) rules::clear_hit(gx_[i].phases);
+            continue;
+        }
         if (gt4_rules_) {
             // Gran Turismo 4's steering (0x3F7EA8): the angles, the follower, the slip angle's offset and the compliance.
             sim::Extra& g = gx_[i];
@@ -1030,7 +1056,8 @@ void Session::step_once(std::span<const race::CarInput> inputs, const Decider& d
             continue;
         }
         chassis(i);
-        if (gt4_rules_) {
+        if (bike(i)) {
+        } else if (gt4_rules_) {
             // Phases 20 .. 22: the tire wear (0x352EA0, by the race's wear rules), the pit flags (0x353218's: the computer
             // drivers' pit flow, sim/ai), the flaps (0x35A678).
             rules::tire_wear(c, gx_[i].wear, gx_[i].tires, layouts_[i], tables_.wear); // (0x352EA0)

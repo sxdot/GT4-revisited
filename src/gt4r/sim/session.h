@@ -9,6 +9,7 @@
 #include "gt4r/sim/car_spec.h"
 #include "gt4r/sim/collide.h"
 #include "gt4r/sim/aids_prologue.h"
+#include "gt4r/sim/bike/bike.h"
 #include "gt4r/sim/collide_prologue.h"
 #include "gt4r/sim/feel_prologue.h"
 #include "gt4r/sim/phases_prologue.h"
@@ -460,6 +461,11 @@ private:
     prologue::PitRule pit_rule_;         // (the conductor's virtuals 43 and 39)
     std::vector<prologue::Collision::Contact> prologue_contacts_;
     std::vector<Spec> specs_;
+    // Tourist Trophy's bikes (no track): their motion by bike.h, in place of the car rules' steering .. dynamics and chassis.
+    std::vector<u8> bike_;
+    std::vector<bike::State> bike_state_;
+    bool bike(size_t i) const { return i < bike_.size() && bike_[i]; }
+    bike::Ground bike_ground();
     std::vector<Equipment> equipment_; // (each entry's)
     std::vector<ParamBlock> blocks_;   // each car's parameter block (Gran Turismo 4's rules)
     void reload_tires(size_t car, const Program& program);
