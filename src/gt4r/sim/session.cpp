@@ -11,6 +11,7 @@
 #include "gt4r/sim/rules_start.h"
 
 #include "base/ee_math.h"
+#include "base/log.h"
 #include "gt4r/disc/disc.h"
 #include "gt4r/formats/course/course_file.h"
 #include "gt4r/formats/course/runway_gtrw.h"
@@ -22,6 +23,9 @@
 #include "sim/exact/start.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include <cmath>
 #include <cstdlib>
 #include <stdexcept>
@@ -187,6 +191,12 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
         build_spec(db, program, e.equipment, course_kind_, specs_[i]);
         bike_.resize(entries.size()), bike_state_.resize(entries.size());
         bike_[i] = bike::is_bike(specs_[i].sh(0x1C), specs_[i].sh(0x1E)) ? 1 : 0;
+        if (i == 0) {
+            const char* on = std::getenv("GT4R_TT_BIKES");
+            bikes_on_gt4_ = on && std::strcmp(on, "gt4") == 0;
+            bike_probe_ = std::getenv("GT4R_BIKE_PROBE") != nullptr;
+            probe_told_.assign(entries.size(), 0);
+        }
         const u8 assist = gt4_ready_ ? aid_switches(specs_[i], program, e.asm_on, e.tcs_on, e.wheel_aid, loose_) : 0;
         if (specs_[i].weight_kg() <= 0 || specs_[i].b(0xBF) == 0) throw std::runtime_error("session: a car without a chassis or an engine");
         ex::Spec spec;
@@ -369,6 +379,39 @@ void Session::setup(size_t i, const course::Runway::Place& at, int kind, float s
         rules::wheel_spin(c, gx_[i].feel.anim, layouts_[i], k.special_x10, gx_[i].wear.category, gx_[i].body.in_line_x65c, k.throttle_share, k.brake_share);
     }
     if (bike(i)) bike_state_[i] = {}, c.roll = k0, rules::body_axes(c);
+    probe(i, "setup");
+}
+
+void Session::probe(size_t i, const char* where) {
+    if (!bike_probe_ || i >= bike_.size() || !bike_[i] || probe_told_[i] >= 2) return;
+    const ex::Car& c = cars_[i];
+    auto h = [](F f) { return double(f.host()); };
+    auto big = [&](F f, double lim) { const double v = h(f); return !(std::fabs(v) < lim); };
+    const char* bad = nullptr;
+    if (big(c.speed, 150) || big(c.vel.x, 150) || big(c.vel.y, 150) || big(c.vel.z, 150)) bad = "speed";
+    else if (big(c.omega, 3000)) bad = "engine speed";
+    else if (big(c.yaw_rate, 30) || big(c.roll_rate, 30) || big(c.pitch_rate, 30)) bad = "rotation rate";
+    else if (big(c.roll, 4) || big(c.pitch, 4)) bad = "attitude";
+    for (size_t w = 0; w < 2 && !bad; ++w)
+        if (big(c.w[w].rim_speed, 300) || big(c.w[w].load, 1e5) || big(c.w[w].susp, 5)) bad = "wheel";
+    const bool early = steps_ < 3 && probe_lines_ < 80;
+    if (!bad && !early) return;
+    ++probe_lines_;
+    LOG_WARN("Bike probe: car %zu step %u after %s%s%s: pos %.2f %.2f %.2f v %.3f (%.3f %.3f %.3f) heading %.3f pitch %.3f roll %.3f yaw %.3f "
+             "rates %.3f %.3f omega %.1f gear %d w0 rim %.3f load %.1f susp %.3f slip %.3f w1 rim %.3f load %.1f susp %.3f slip %.3f "
+             "steer %.3f throttle %.2f brake %.2f",
+             i, unsigned(steps_), where, bad ? " RUNAWAY " : "", bad ? bad : "", h(c.pos.x), h(c.pos.y), h(c.pos.z), h(c.speed), h(c.vel.x), h(c.vel.y),
+             h(c.vel.z), h(c.heading), h(c.pitch), h(c.roll), h(c.yaw_rate), h(c.pitch_rate), h(c.roll_rate), h(c.omega), int(c.gear),
+             h(c.w[0].rim_speed), h(c.w[0].load), h(c.w[0].susp), h(c.w[0].slip_ratio), h(c.w[1].rim_speed), h(c.w[1].load), h(c.w[1].susp),
+             h(c.w[1].slip_ratio), h(c.steer_cmd), h(c.throttle), h(c.brake_pedal));
+    if (bad) ++probe_told_[i];
+    if (bad || (early && std::strcmp(where, "setup") == 0)) {
+        const ex::Params& p = c.p;
+        LOG_WARN("Bike probe: car %zu layout kind %d count %d; mass %.1f wheelbase %.3f a %.3f b %.3f half tracks %.3f %.3f cog %.3f "
+                 "yaw inertia %.2f tire radii %.3f %.3f max lock %.3f",
+                 i, int(layouts_[i].kind), int(layouts_[i].count), h(p.mass), h(p.wheelbase), h(p.dist_front), h(p.dist_rear), h(p.half_track[0]),
+                 h(p.half_track[1]), h(p.cog_height), h(p.yaw_inertia), h(p.tire_radius[0]), h(p.tire_radius[1]), h(p.max_lock));
+    }
 }
 
 bike::Ground Session::bike_ground() {
@@ -686,14 +729,17 @@ void Session::chassis(size_t i) {
     if (gt4_rules_) rules::speed_ramp(c, layouts_[i]); // (0x345A50)
     else rules::speed_ramp(c, prologue_cars_[i].layout); // (0x3B4630: 0x345A50 in its layout)
     ground_contact(c, x);
+    probe(i, "ground contact");
     if (gt4_rules_) { // Gran Turismo 4's suspension and attitude (0x36A490 .. 0x36BA88)
         sim::Extra& g = gx_[i];
         const rules::WheelLayout& l = layouts_[i];
         rules::terrain(c, g.body, l);
         rules::suspension(c, g.body, g.chassis, l, tables_.body, {g.steer.axle_load, g.wear.category, g.phases.special[0]});
+        probe(i, "suspension");
         // The attitude (0x36B0C8), first its start hold while the hold counter runs (0x36AE20), turning the car to its pit
         // box's heading (0x46BE70: the stop line's point F + 0x4B7), where the car was stood.
         if (!rules::attitude_hold(c, g.body, hold_heading_[i] ? *hold_heading_[i] : c.heading)) rules::attitude(c, g.body, g.chassis, g.tires, l, tables_.body);
+        probe(i, "attitude");
         rules::bump_nudge(c, g.body, l);
     } else {
         prologue::terrain(c, prologue_cars_[i]);                // (Prologue's 0x375D00)
@@ -733,7 +779,9 @@ void Session::chassis(size_t i) {
         rules::body_axes(c);
         prologue::ground_frame(c);
     }
+    probe(i, "chassis effects");
     if (gt4_rules_) rules::speeds(c, gx_[i].speeds, layouts_[i], speed_tables_[i], gx_[i].body.in_line_x480); // (0x35DE20)
+    probe(i, "speeds");
     else prologue::speeds(c, prologue_feel_[i], prologue_cars_[i].layout, speed_tables_[i], race_.prep.condition); // (0x3C5740)
     if (gt4_rules_) {
         const rules::SpeedTables& k = speed_tables_[i];
@@ -1003,8 +1051,10 @@ void Session::step_once(std::span<const race::CarInput> inputs, const Decider& d
             sim::Extra& g = gx_[i];
             rules::wheel_steer(c, g.steer, g.tires, layouts_[i], tables_.steer);
         } else prologue::wheel_steer(c, prologue_cars_[i], *prologue_);
+        probe(i, "steering (phase 7)");
         if (gt4_rules_) rules::slip_phase(c, gx_[i], layouts_[i], tables_);
         else prologue::slip_ratios(c, prologue_cars_[i].tires, prologue_cars_[i].layout, *prologue_);
+        probe(i, "slip ratios (phase 8)");
         if (gt4_rules_) {
             // Gran Turismo 4's aids (0x3F79A0): a computer's car (control source 2) by its driver's block, and so a
             // player's car its driver drives (driver kind not 0, not in a pit stop's hold F +0x4BA), 0x3F7828.
@@ -1020,10 +1070,12 @@ void Session::step_once(std::span<const race::CarInput> inputs, const Decider& d
             if (r.penalty) --prologue_feel_[i].penalty; // (0x3C5FE8)
             prologue::aids(c, prologue_cars_[i], prologue_aids_, r, race_.aids);
         }
+        probe(i, "aids (phase 9)");
         if (gt4_rules_) rules::dynamics(c, gx_[i], layouts_[i], tables_, grip);
         else prologue::dynamics(c, prologue_cars_[i], race_.statics, race_.gears, race_.class_grip, *prologue_);
         if (gt4_rules_) rules::brake_heat(c, layouts_[i], tables_.brake_heat, gx_[i].drive.d.tire_radius);
         else prologue::brake_heat(c, prologue_cars_[i].layout, prologue_->brake_heat); // (0x3B3810)
+        probe(i, "dynamics (phase 10)");
         if (prologue_) prologue::clear_hit(c); // phase 12 (0x3B9280)
         if (gt4_rules_) rules::clear_hit(gx_[i].phases); // phase 12 (0x350308)
     }
@@ -1035,6 +1087,7 @@ void Session::step_once(std::span<const race::CarInput> inputs, const Decider& d
     for (size_t i = 0; i < posed_.size(); ++i)
         if (posed(i)) take_pose(i);
     collide();
+    for (size_t i = 0; i < cars_.size(); ++i) probe(i, "collisions");
     if (near_pass) near_pass();
     if (gt4_rules_) {
         // Phase 14 (0x3F4638): which cars are near which, the slipstream's targets; phase 15 (0x3F28B8): the part that

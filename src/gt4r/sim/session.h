@@ -464,7 +464,13 @@ private:
     // Tourist Trophy's bikes (no track): their motion by bike.h, in place of the car rules' steering .. dynamics and chassis.
     std::vector<u8> bike_;
     std::vector<bike::State> bike_state_;
-    bool bike(size_t i) const { return i < bike_.size() && bike_[i]; }
+    bool bike(size_t i) const { return i < bike_.size() && bike_[i] && !bikes_on_gt4_; }
+    // GT4R_TT_BIKES=gt4: the bikes on Gran Turismo 4's own two-wheeler (the car rules, wheel layout 1) instead of bike.h;
+    // GT4R_BIKE_PROBE: each step's phases checked on the bikes, the first runaway value and the first steps' state logged.
+    bool bikes_on_gt4_ = false, bike_probe_ = false;
+    std::vector<u8> probe_told_;
+    int probe_lines_ = 0;
+    void probe(size_t i, const char* where);
     bike::Ground bike_ground();
     std::vector<Equipment> equipment_; // (each entry's)
     std::vector<ParamBlock> blocks_;   // each car's parameter block (Gran Turismo 4's rules)
