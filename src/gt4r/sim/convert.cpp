@@ -984,7 +984,9 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
     p.set_f(0x00, int_to_f(s.sh(0x12)) * kMilli);
     p.set_f(0x04, int_to_f(s.sh(0x14)) * kMilli);
     p.set_f(0x18, int_to_f(s.sh(0x1A)) * kMilli);
-    if (special_car(s)) p.set_f(0x18, sp(0x74));
+    // (a special car's wheelbase is its row's +0x74; the program's rows 0 and 1 have none there: Tourist Trophy's bikes
+    // choose row 0 and keep the spec's)
+    if (special_car(s) && !(sp(0x74) == kZero)) p.set_f(0x18, sp(0x74));
     F yaw_extra = kZero;
     // Ballast: the mass, and the front's share and the yaw inertia moved by its place.
     if (s.b(0x05) != 0) {
