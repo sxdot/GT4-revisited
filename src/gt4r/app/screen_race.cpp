@@ -100,6 +100,8 @@
 #include "gt4r/menu/runtime.h"
 #include "gt4r/net/net_race.h"
 #include "gt4r/net/online_race.h"
+#include "gt4r/net/identity.h"
+#include "gt4r/net/relay_directory.h"
 #include "race/controls.h"
 #include "race/race_audio.h"
 #include "race/interp.h"
@@ -4808,6 +4810,37 @@ public:
     }
     bool back_is_start() const override { return playing(); } // (Android's back while driving: the pause, never the reverse gear)
     // The Discord status (app/presence.h): the kind of run and the course, the car, the lap and the place.
+    // The host's online race on the public lobby directory (net/relay_directory.h): racing, with each player's place and lap.
+    void publish_race(App& app) {
+        net::relay_directory().poll();
+        net::Lobby& lobby = net::lobby();
+        if (!online_ || !lobby.host() || !lobby.session().via_server() || lobby.session().code().empty() || !app.disc()) return;
+        net::DirectoryLobby listing;
+        listing.relay = lobby.session().server_text();
+        listing.code = lobby.session().code();
+        listing.name = lobby.name(0);
+        listing.disc = net::online_disc(app.disc()->info()).value_or(gt3r::net::OnlineDisc{}).id;
+        listing.track = lobby.host_member().course;
+        listing.track_name = course_title(app, listing.track);
+        for (int i = 0; i < lobby.count(); ++i) {
+            const std::string name = lobby.name(i);
+            if (name.empty()) continue;
+            listing.players.push_back(name);
+            int entry = -1;
+            if (setup_.online) {
+                const u8 id = lobby.id_of(i);
+                for (size_t car = 0; car < setup_.online->cars.size(); ++car)
+                    if (setup_.online->cars[car].id == id)
+                        for (size_t e = 0; e < setup_.online_order.size(); ++e)
+                            if (setup_.online_order[e] == car) entry = int(e);
+            }
+            listing.positions.push_back(race_ && entry >= 0 ? race_->flow().place(size_t(entry)) : 0);
+            listing.laps.push_back(race_ && entry >= 0 ? race_->flow().lap_shown(size_t(entry)) : 0);
+        }
+        listing.player_limit = net::kMaxLobbyPlayers;
+        listing.racing = true;
+        net::relay_directory().publish(std::move(listing));
+    }
     bool presence(App& app, net::PresenceText& t) override {
         if (!race_) return false;
         net::RacePresence r;
@@ -4824,6 +4857,7 @@ public:
     }
 
     void update(App& app, double dt) override {
+        publish_race(app);
         // (The time from the last frame's drawing to this update: its present and the events.)
         if (render_end_ns_) outside_ns_ = SDL_GetTicksNS() - render_end_ns_;
         // The photo modes' and the video export's hints: a pad's buttons where player 1 plays with one (a phone's too).

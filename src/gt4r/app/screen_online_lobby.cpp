@@ -23,6 +23,7 @@
 #include "gt4r/net/identity.h"
 #include "gt4r/app/presence.h"
 #include "gt4r/net/presence_text.h"
+#include "gt4r/net/relay_directory.h"
 #include "net/socket.h"
 
 #include <algorithm>
@@ -71,6 +72,7 @@ public:
     }
 
     ~OnlineLobbyScreen() override {
+        if (directory_published_) net::relay_directory().withdraw();
         net::Lobby& l = net::lobby();
         l.observe = {};
         l.end();
@@ -204,6 +206,7 @@ private:
         if (std::optional<net::OnlineRace> online = l.take_race()) race(std::move(*online));
     }
     void side_frame() override {
+        net::relay_directory().poll();
         // The local network's lobbies are found while the host's is open.
         net::Lobby& l = net::lobby();
         const bool answers = l.host() && !l.session().via_server();
@@ -216,6 +219,7 @@ private:
             a.players = l.count(), a.limit = net::kMaxLobbyPlayers, a.open = l.session().in_lobby();
             discovery_.poll(a);
         }
+        publish_directory();
         // The host's tire rule changed: our car onto tires it allows, when it has some.
         if (l.active() && l.heard(0)) {
             const u16 mask = l.host_member().limits.tires;
@@ -739,6 +743,29 @@ private:
             if (host) m.rules = rules_, m.limits = limits_, m.course = course_label();
         });
     }
+    // A lobby hosted through a relay server is listed on the public lobby directory (net/relay_directory.h): gtmods.site's
+    // Online Races page shows it, its game, track and players; it leaves the list when the lobby closes.
+    void publish_directory() {
+        net::Lobby& l = net::lobby();
+        if (!l.host() || !l.session().via_server() || l.session().code().empty() || !app_.disc()) {
+            if (directory_published_) net::relay_directory().withdraw(), directory_published_ = false;
+            return;
+        }
+        net::DirectoryLobby listing;
+        listing.relay = l.session().server_text();
+        listing.code = l.session().code();
+        listing.name = l.name(0);
+        listing.disc = net::online_disc(app_.disc()->info()).value_or(rv::OnlineDisc{}).id;
+        listing.track = course_label();
+        for (const gt3r::LobbyCourse& course : courses_)
+            if (course.label == listing.track || course.label == "_" + listing.track) { listing.track_name = course.name; break; }
+        for (int i = 0; i < l.count(); ++i)
+            if (!l.name(i).empty()) listing.players.push_back(l.name(i));
+        listing.player_limit = net::kMaxLobbyPlayers;
+        listing.racing = l.racing();
+        net::relay_directory().publish(std::move(listing));
+        directory_published_ = true;
+    }
     int index_of(u8 id) const {
         net::Lobby& l = net::lobby();
         for (int i = 0; i < l.count(); ++i)
@@ -862,6 +889,7 @@ private:
     mutable std::vector<int> choices_;
     int garage_at_ = kDiscCar;
     bool ready_ = false, starting_ = false, code_written_ = false;
+    bool directory_published_ = false; // (our lobby is on the public lobby directory)
     float power_factor_ = 1;
     std::string power_name_ = "PS";
     int course_top_ = 0, course_pick_ = 0, rules_sel_ = 0, tires_sel_ = 0;
