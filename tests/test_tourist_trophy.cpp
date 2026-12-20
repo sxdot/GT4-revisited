@@ -11,6 +11,8 @@
 #include "gt4r/formats/model/car_model.h"
 #include "gt4r/menu/layout.h"
 #include "gt4r/script/adc.h"
+#include "gt4r/sim/program.h"
+#include "gt4r/sim/tt_bike_row.h"
 
 #include <zlib.h>
 
@@ -296,4 +298,19 @@ TEST(tourist_trophy_layout_components) {
         return true;
     };
     CHECK(resolved(layout));
+}
+
+// The bike row (tt_bike_row.h) from Tourist Trophy's program: tires about a bike's, the derived wheelbase a bike's; none
+// from Gran Turismo 4's or Prologue's.
+TEST(tourist_trophy_bike_row) {
+    for (Disc* disc : test::reference_discs()) CHECK(!sim::tt_bike_row(sim::Program::load(*disc)));
+    const auto disc = tt_disc();
+    if (!disc) SKIP("GT4R_TT_DISC not set");
+    const std::optional<sim::TtBikeRow> r = sim::tt_bike_row(sim::Program::load(*disc));
+    CHECK(r.has_value());
+    if (!r) return;
+    CHECK(r->front_radius().host() > 0.25f && r->front_radius().host() < 0.35f);
+    CHECK(r->rear_radius().host() > 0.25f && r->rear_radius().host() < 0.35f);
+    CHECK(r->rear_rim().host() > 0 && r->rear_rim().host() < r->rear_radius().host());
+    CHECK(r->wheelbase90.host() > 1.2f && r->wheelbase90.host() < 1.6f);
 }

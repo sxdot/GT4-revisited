@@ -7,16 +7,51 @@ no track: +0x1C and +0x1E (the front and rear track, mm) are 0 on every bike. Th
 
 ## What runs now
 
-The bikes run on Gran Turismo 4's own two-wheeler: the car rules with wheel layout 1 (below). A
-special car's wheelbase is its special row's +0x74; rows 0 and 1 have none there, so a bike (row 0)
-keeps its spec's (+0x1A). On Laguna Seca the Honda FTR '05 rides at 80 to 100 km/h, shifts, steers,
-leans and brakes. Not yet right:
+The bikes run on Gran Turismo 4's own two-wheeler: the car rules with wheel layout 1 (below), the
+converter's parts that Tourist Trophy changes for a bike taken from its own (next section). On Laguna
+Seca the Honda FTR '05 rides at 80 to 100 km/h, shifts, steers, leans and brakes. Not yet right:
 
-- The center of gravity is 32 mm high: the converter takes it from the spec's ride heights
-  (+0x9A / +0x9C), which hold 32 on the bikes. Tourist Trophy's converter reads it another way.
 - At rest the bike falls over.
-- Tourist Trophy's special rows (at 0x583140) have more fields than Gran Turismo 4's (0x78 bytes);
-  the bikes read Gran Turismo 4's.
+- The converter's steering-head and suspension-travel parts for a bike (below) are not carried: they
+  write fields Gran Turismo 4's parameter block does not have.
+
+## The converter
+
+Tourist Trophy's converter is 0x3089F8 (Gran Turismo 4's 0x361908). Its parameter block is Gran
+Turismo 4's grown: the fields up to +0x50 are at the same places; the driveline's tire radii are at
++0x2D0 / +0x2D4 (Gran Turismo 4's +0x2C4 / +0x2C8); the flags at +0x10C3 are Gran Turismo 4's +0x1077.
+
+Where the spec's byte +0x02 is 1 (0x2FEBB0), it reads the bike row: row 0 of its special-car table at
+0x583140 (Gran Turismo 4's table at 0x6205C8, each row grown from 0x78 bytes to 0xA8). The row
+routine (0x2FE978) always returns row 0, whatever it is passed, and on its first call works out the
+fields from +0x80 on (0x2FEA08, then +0xA4 = 1). Nothing else writes the row, so every bike shares one
+geometry in the race; the spec's own wheelbase and tires only place the drawn model.
+
+- Row fields: +0x00 / +0x04 / +0x08 the front tire's rim radius, radius and width; +0x0C / +0x10 /
+  +0x14 the rear's. +0x18, +0x1C, +0x20 .. +0x3C points of the frame (m), +0x6C, +0x70, +0x74, +0x78,
+  +0x7C further constants.
+- Derived: +0x84 the length of (+0x18, +0x1C); +0x80 = atan2(-(+0x2C - +0x24), -(+0x28 - +0x20)),
+  the steering head's angle; with its cosine c and sine s, +0x8C = (+0x34 - +0x38 c) - +0x3C s,
+  +0x88 = (+0x30 + +0x38 s) - +0x3C c, +0x94 = +0x74 c, +0x9C = +0x70 c, +0x90 = +0x1C - +0x8C. On
+  SCUS-97502 v1.00 the wheelbase +0x90 is about 1.38 m.
+- Tires (0x2EDE60, Gran Turismo 4's 0x34BA30): after the spec's, each axle's width and radius are
+  the row's, the sidewall the radius less the rim's.
+- Wheelbase: the row's +0x90 in place of the spec's +0x1A (no special row's +0x74).
+- P + 0x50: -(+0x1C x the rear share + +0x8C x the front share) (Gran Turismo 4's special car: its
+  row's +0x14 and +0x70).
+- Ballast: as Gran Turismo 4's, and its height: the spec's signed byte +0x09 x 0.01 x the ballast's
+  mass / the total mass.
+- Ride heights: the spec's (+0x9A / +0x9C mm, no byte fallback), then both the rear tire's radius
+  less the row's +0x18. The center of gravity from them as Gran Turismo 4's.
+- Roll center (P + 0x10AC, Gran Turismo 4's +0x1060): on wheel layout kind 1 the spec's byte +0x27
+  counts 5 mm (else 1 mm), plus the ballast's height when there is ballast; on kind 1 both ride
+  heights and the center of gravity are raised by it, P + 0x54 is its negative, and the load
+  transfer's height is the center of gravity's alone.
+- Steering head (from 0x309918): P + 0x58 is the row's +0x6C (else the spec's byte +0x28 in degrees),
+  and fields past Gran Turismo 4's (+0x1048 .. +0x1050, +0x1134, +0x368, +0x36C, +0x3DC, +0x3E0) take
+  the head's angle, its cosine and sine, +0x88 and +0x18. Not carried.
+- Suspension travel (0x307C90, a bike): the static travel is the row's +0x10 - +0x18 - P + 0x54
+  less the spec's byte +0x92 + axle (mm), held under the ride height. Not carried.
 
 `src/gt4r/sim/bike/` is a stand-in model written from physics (GT4R_TT_BIKES=standin), kept for
 comparison. GT4R_BIKE_PROBE logs each step's phases on the bikes and the first runaway value.

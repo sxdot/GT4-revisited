@@ -7,6 +7,7 @@
 
 #include "gt4r/sim/car_layout.h"
 #include "gt4r/sim/exact_bridge.h"
+#include "gt4r/sim/tt_bike_row.h"
 #include "base/ee_math.h"
 #include "sim/exact/build_math.h"
 #include "sim/exact/car_fields.h"
@@ -273,6 +274,16 @@ u8 diff_index(const Program& program, u8 letter) {
     return letter;
 }
 
+// Tourist Trophy's bike row (tt_bike_row.h) for a two-wheeler's spec (+0x02 = 1, 0x2FEBB0) on Tourist Trophy's disc; null
+// otherwise. (The row is read once per program image.)
+const TtBikeRow* tt_bike(const Spec& s, const Program& program) {
+    if (s.b(0x02) != 1) return nullptr;
+    thread_local const u8* image = nullptr;
+    thread_local std::optional<TtBikeRow> row;
+    if (const ByteSpan img = program.image(); img.data() != image) image = img.data(), row = tt_bike_row(program);
+    return row ? &*row : nullptr;
+}
+
 // 0x34BA30: an axle's tire: radius D +0x90, width D +0xA0, sidewall D +0xA8.
 void tire(const Spec& s, const Program& program, ParamBlock& p, u32 a) {
     const u32 radius = kD + 0x90 + 4 * a, width = kD + 0xA0 + 4 * a, side = kD + 0xA8 + 4 * a;
@@ -299,6 +310,12 @@ void tire(const Spec& s, const Program& program, ParamBlock& p, u32 a) {
         p.set_w(width, program.w(row + (a ? 0x0C : 0x04)));
         p.set_w(radius, program.w(row + (a ? 0x08 : 0x00)));
         p.set_f(side, p.f(width) * kHalf);
+    }
+    // Tourist Trophy's bikes (0x2EDE60): the bike row's tire, the sidewall the radius less the rim's.
+    if (const TtBikeRow* tt = tt_bike(s, program)) {
+        p.set_f(width, a ? tt->rear_width() : tt->front_width());
+        p.set_f(radius, a ? tt->rear_radius() : tt->front_radius());
+        p.set_f(side, a ? tt->rear_radius() - tt->rear_rim() : tt->front_radius() - tt->front_rim());
     }
 }
 
@@ -984,10 +1001,12 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
     p.set_f(0x00, int_to_f(s.sh(0x12)) * kMilli);
     p.set_f(0x04, int_to_f(s.sh(0x14)) * kMilli);
     p.set_f(0x18, int_to_f(s.sh(0x1A)) * kMilli);
-    // (a special car's wheelbase is its row's +0x74; the program's rows 0 and 1 have none there: Tourist Trophy's bikes
-    // choose row 0 and keep the spec's)
+    // (a special car's wheelbase is its row's +0x74, where the row has one; Tourist Trophy's bikes: the bike row's +0x90)
     if (special_car(s) && !(sp(0x74) == kZero)) p.set_f(0x18, sp(0x74));
+    const TtBikeRow* tt = tt_bike(s, program);
+    if (tt) p.set_f(0x18, tt->wheelbase90);
     F yaw_extra = kZero;
+    F ballast_height = kZero; // (Tourist Trophy's bikes: the ballast's height byte +0x09 x 0.01, by its share of the mass)
     // Ballast: the mass, and the front's share and the yaw inertia moved by its place.
     if (s.b(0x05) != 0) {
         const F share = front, at = int_to_f(50 - s32(s8(s.b(0x06)))) * kCenti, kg = int_to_f(s.b(0x05));
@@ -998,6 +1017,7 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
         front = ((mass * share) + (kg * at)) / total;
         const F db = wb * (front - at), dc = wb * (share - front);
         yaw_extra = ((mass * dc) * dc) + ((kg * db) * db);
+        if (tt) ballast_height = ((int_to_f(s8(s.b(0x09))) * kCenti) * kg) / total;
     }
     {
         const F wb = p.f(0x18);
@@ -1007,6 +1027,7 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
         p.set_f(0x10, front_d);
         p.set_f(0x50, (-(front_d - rear_d)) * kHalf);
         if (special_car(s)) p.set_f(0x50, -((sp(0x14) * rear) + (sp(0x70) * front)));
+        if (tt) p.set_f(0x50, -((tt->at(0x1C) * rear) + (tt->at8C * front)));
     }
     p.set_f(0x00, p.f(0x00) - p.f(0x50));
     p.set_f(0x04, p.f(0x04) + p.f(0x50));
@@ -1216,12 +1237,22 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
         if (d < kZero) d = -d;
         if (F::raw(0x3CF5C28F) < d) p.set_f(0x1084, kZero), p.set_b(0x1077, 0);
     }
+    // Tourist Trophy's bikes (0x3089F8): both ride heights the rear tire's radius less the bike row's +0x18; on wheel
+    // layout kind 1 the roll center's byte counts 5 mm, the ballast's height is added to it, and the heights and the center
+    // of gravity are raised by it.
+    if (tt) p.set_f(0x40, p.f(kD + 0x94) - tt->at(0x18)), p.set_f(0x44, p.f(0x40));
     {
-        const F cg = p.f(0x40) * p.f(0x24) + p.f(0x44) * p.f(0x20);
+        const bool kind1 = tt && program.b(layout_row(p)) == 1;
+        F cg = p.f(0x40) * p.f(0x24) + p.f(0x44) * p.f(0x20);
         p.set_f(0x3C, cg);
         p.set_f(0x103C, p.f(0x48) * kG);
-        const F rc = int_to_f(s.b(0x27)) * kMilli;
+        F rc = int_to_f(kind1 ? s32(s.b(0x27)) * 5 : s32(s.b(0x27))) * kMilli;
+        if (tt && s.b(0x05) != 0) rc = rc + ballast_height;
         p.set_f(0x1060, rc);
+        if (kind1) {
+            p.set_f(0x44, p.f(0x44) + rc), p.set_f(0x40, p.f(0x40) + rc);
+            cg = cg + rc, p.set_f(0x3C, cg), rc = kZero;
+        }
         const F h = (rc + cg) * kHalf;
         p.set_f(0x38, h / p.f(0x18));
         p.set_f(0x34, h / p.f(0x1C));
