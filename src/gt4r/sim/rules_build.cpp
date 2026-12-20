@@ -1,6 +1,7 @@
 // Gran Turismo 4's own part of a car's record from our spec (rules_build.h).
 
 #include "gt4r/sim/rules_build.h"
+#include "gt4r/sim/tt_bike_row.h"
 
 #include "gt4r/sim/rules_drive.h"
 #include "gt4r/sim/rules_tires.h"
@@ -286,6 +287,7 @@ u8 wheel_layout_index(const Spec& s) { return s.b(0x02); }
 
 void gt4_extras(const Spec& s, const Program& program, Record& r) {
     const gt3r::sim::exact::Params& p = r.car.p;
+    const bool tt_bike = s.b(0x02) == 1 && tt_bike_row(program).has_value();
     rules::TireExtra& t = r.x.tires;
     r.layout = rules::wheel_layout(program, wheel_layout_index(s));
     // The tire index per surface (0x361570): the surface's block class (spec +0x1F0 + s; 0 past 2),
@@ -348,6 +350,7 @@ void gt4_extras(const Spec& s, const Program& program, Record& r) {
     }
     for (size_t a = 0; a < 2; ++a) {
         t.width[a] = int_to_f(s.b(0x1C8 + u32(a)) * 5) * F::raw(0x3A83126E);
+        if (tt_bike) t.width[a] = p.width[a]; // (Tourist Trophy's bikes: the bike row's, as the converter leaves P + 0x2D4)
         t.axle_grip[a] = int_to_f(s32(s.b(0x2A + u32(a))) + 900) * F::raw(0x3A83126E);
         // The camber curves (0x361908): angles (0x80 - byte) x 4 degrees / 32, from the last point back;
         // values / 200.

@@ -47,4 +47,33 @@ std::optional<TtBikeRow> tt_bike_row(const Program& program) {
     return r;
 }
 
+F tt_head_angle(const TtBikeRow& row, u8 spec_29) {
+    return spec_29 != 0 ? gt3r::ee::int_to_f(spec_29) * F::raw(0x3C8EFA34) : row.angle80;
+}
+
+F tt_trail(const TtBikeRow& row, F head_angle, F front_radius) {
+    // ❓ tanf (0x4A5DE0, Gran Turismo 4's 0x57D380) and cosf: the shared engine's.
+    const F t = front_radius * gt3r::ee::tan(head_angle);
+    return t - row.at(0x38) / gt3r::ee::cos(head_angle);
+}
+
+std::optional<TtBikeSettings> tt_bike_settings(const Program& program) {
+    constexpr u32 kLui = 0x2FF4B0, kAddiu = 0x2FF4C0;
+    u32 lui = 0, addiu = 0;
+    if (!word(program, kLui, lui) || !word(program, kAddiu, addiu)) return std::nullopt;
+    // lui $v1, hi / addiu $fp, $v1, lo
+    if ((lui & 0xFFFF0000u) != 0x3C030000u || (addiu & 0xFFFF0000u) != 0x247E0000u) return std::nullopt;
+    const u32 block = (lui << 16) + u32(s32(s16(u16(addiu & 0xFFFF))));
+    auto byte = [&](u32 o) -> std::optional<u32> {
+        u32 w = 0;
+        if (!word(program, (block + o) & ~3u, w)) return std::nullopt;
+        return (w >> (8 * ((block + o) & 3))) & 0xFF;
+    };
+    TtBikeSettings s;
+    const auto a = byte(0x58), b = byte(0x59), c = byte(0x5C), d = byte(0x5E), e = byte(0x66);
+    if (!a || !b || !c || !d || !e) return std::nullopt;
+    s.roll_on = *a, s.trail_on = *b, s.lat_cos_on = *c, s.lean_radius_on = *d, s.steer_mode = *e;
+    return s;
+}
+
 } // namespace gt4r::sim

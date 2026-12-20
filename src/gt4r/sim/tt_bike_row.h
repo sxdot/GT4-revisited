@@ -37,4 +37,20 @@ struct TtBikeRow {
 // loads (lui / addiu at 0x2FE97C / 0x2FE984); none for any other program.
 std::optional<TtBikeRow> tt_bike_row(const Program& program);
 
+// A bike's steering-head angle (0x3089F8): the spec's byte +0x29 in degrees, or the row's +0x80 where it is 0.
+gt3r::ee::F tt_head_angle(const TtBikeRow& row, u8 spec_29);
+// The trail (P + 0x1134): the front tire's radius x tan (the head angle) less the row's +0x38 over its cosine.
+gt3r::ee::F tt_trail(const TtBikeRow& row, gt3r::ee::F head_angle, gt3r::ee::F front_radius);
+
+// The bike rules' switches Tourist Trophy's program copies at a race's start (0x2FF088, from DynamicsConductor::vf26) out of
+// its physics settings block (0x5832A8, found through the lui / addiu at 0x2FF4B0 / 0x2FF4C0): each the block's byte.
+struct TtBikeSettings {
+    u32 roll_on = 0;        // +0x58 -> 0x583258: the roll rate in each hub's sideways speed (0x302EC0)
+    u32 trail_on = 0;       // +0x59 -> 0x58325C: the yaw rate x the trail in a two-wheeler's front hub's sideways speed
+    u32 lat_cos_on = 0;     // +0x5C -> 0x583264: a two-wheeler's sideways speed x cos (its lean) (0x303110)
+    u32 lean_radius_on = 0; // +0x5E -> 0x58326C: a leaning tire's rolling radius in its hub's speed (camber kind 2)
+    u32 steer_mode = 0;     // +0x66 -> 0x58327C: the steer factor's form when the command and the lean agree (0x2FEB48)
+};
+std::optional<TtBikeSettings> tt_bike_settings(const Program& program);
+
 } // namespace gt4r::sim

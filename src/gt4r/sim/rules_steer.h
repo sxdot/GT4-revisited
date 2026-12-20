@@ -82,6 +82,11 @@ struct SteerExtra {
     std::array<F, 4> compliance;         // wheel + 0xCC: the compliance steer (added to the steer angle)
     std::array<F, 4> compliance_rate;    // wheel + 0xD0: its rate
     F follow, follow_rate, follow_accel; // F + 0x664 / + 0x668 / + 0x66C: a follower of 11.25 x the steering command
+    // Tourist Trophy's bikes (tt_bike_row.h): the steer factor by the steering head's cosine (P + 0x104C) and the settings'
+    // form (0x58327C), in place of the two-wheeler row's angle.
+    bool tt_head = false;
+    F head_cos;
+    u32 head_mode = 0;
 };
 template <class X, class V> void steer_fields(X& x, V&& v) {
     using layout::Block;
@@ -116,7 +121,9 @@ void steer_params(SteerExtra& x, const Spec& s, const ex::Params& p, const BodyE
 // side ratio when the rear wheels steer (else 0); then the toe of its axle, taken off on the left, added on the right.
 F wheel_angle(const ex::Car& c, const SteerExtra& x, const WheelLayout& l, int w, F delta);
 // 0x3F7E20: a two-wheeler's wheel ahead of the center of gravity: the steering command x 0x35A008 (cos (lean gain) x
-// (3 - 2 cos (roll - the ground's roll))); 0 for the others.
+// (3 - 2 cos (roll - the ground's roll))); 0 for the others. Tourist Trophy's bikes (0x2EFB40 with 0x2FEB48): the head's
+// cosine in place of cos (lean gain); where the command x the lean is above 0, the settings' form: 1 the head's cosine x
+// cos (the lean), 2 and above 1.
 F lean_angle(const ex::Car& c, const SteerExtra& x, const WheelLayout& l, const SteerTables& g, int w);
 // 0x40CC58: the steering command's follower: a = 200 (11.25 x command - x) - 20 v, v += a / 60, x += v / 60.
 void follow_steer(const ex::Car& c, SteerExtra& x);

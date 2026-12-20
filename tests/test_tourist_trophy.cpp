@@ -313,4 +313,13 @@ TEST(tourist_trophy_bike_row) {
     CHECK(r->rear_radius().host() > 0.25f && r->rear_radius().host() < 0.35f);
     CHECK(r->rear_rim().host() > 0 && r->rear_rim().host() < r->rear_radius().host());
     CHECK(r->wheelbase90.host() > 1.2f && r->wheelbase90.host() < 1.6f);
+    // The steering head between 10 and 40 degrees, a trail of a few centimeters; the settings block's switches bytes.
+    const float head = sim::tt_head_angle(*r, 0).host();
+    CHECK(head > 0.17f && head < 0.7f);
+    const float trail = sim::tt_trail(*r, sim::tt_head_angle(*r, 0), r->front_radius()).host();
+    CHECK(trail > 0.02f && trail < 0.2f);
+    const std::optional<sim::TtBikeSettings> set = sim::tt_bike_settings(sim::Program::load(*disc));
+    CHECK(set.has_value());
+    if (set) CHECK(set->steer_mode < 256 && set->trail_on < 256 && set->lean_radius_on < 256);
+    for (Disc* gt4 : test::reference_discs()) CHECK(!sim::tt_bike_settings(sim::Program::load(*gt4)));
 }

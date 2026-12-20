@@ -12,8 +12,8 @@ converter's parts that Tourist Trophy changes for a bike taken from its own (nex
 Seca the Honda FTR '05 rides at 80 to 100 km/h, shifts, steers, leans and brakes. Not yet right:
 
 - At rest the bike falls over.
-- The converter's steering-head and suspension-travel parts for a bike (below) are not carried: they
-  write fields Gran Turismo 4's parameter block does not have.
+- The rider's steering (0x2EB130, below) is not carried, nor the converter's suspension travel for a
+  bike.
 
 ## The converter
 
@@ -47,9 +47,13 @@ geometry in the race; the spec's own wheelbase and tires only place the drawn mo
   counts 5 mm (else 1 mm), plus the ballast's height when there is ballast; on kind 1 both ride
   heights and the center of gravity are raised by it, P + 0x54 is its negative, and the load
   transfer's height is the center of gravity's alone.
-- Steering head (from 0x309918): P + 0x58 is the row's +0x6C (else the spec's byte +0x28 in degrees),
-  and fields past Gran Turismo 4's (+0x1048 .. +0x1050, +0x1134, +0x368, +0x36C, +0x3DC, +0x3E0) take
-  the head's angle, its cosine and sine, +0x88 and +0x18. Not carried.
+- Steering head (from 0x309918): the lock P + 0x58 is the row's +0x6C (else the spec's byte +0x28 in
+  degrees). The head's angle is the spec's byte +0x29 in degrees, or the row's +0x80 where it is 0;
+  P + 0x1048 holds it, +0x104C its cosine, +0x1050 its sine (Gran Turismo 4's +0x1004, the steering's
+  camber, there the sine of the byte +0x29). Where the angle is the row's, the front suspension block's
+  +0x54 is 1 / cos squared, its +0x58 the row's +0x88, the rear block's +0x54 1 and +0x58 the row's
+  +0x18. The trail P + 0x1134 is the front tire's radius (the axle of the layout's group 0) x tan
+  (the angle) less the row's +0x38 over the cosine. P + 0x1138 = 1, +0x113C = pi / 4 on every car.
 - Suspension travel (0x307C90, a bike): the static travel is the row's +0x10 - +0x18 - P + 0x54
   less the spec's byte +0x92 + axle (mm), held under the ride height. Not carried.
 
@@ -101,6 +105,50 @@ calls of paired functions.
 `RigidBody::Update` (0x2DE668) and `RigidBodyManager::Update` (0x2E0B98) step a list of bodies and
 drop each one whose update returns 0; with the `DynamDoll` ground and wall detectors they are the
 rider's fall, not the riding.
+
+## The steering head in the race
+
+Tourist Trophy's block is Gran Turismo 4's with fields put in: from +0x54 on its fields are 4 bytes
+later (the lock +0x58 is Gran Turismo 4's +0x54, the steering curves +0x5C, +0x98, +0xD4), each
+axle's suspension block is 0x74 bytes (at +0x314 and +0x388; Gran Turismo 4's 0x58 at +0x308 and
++0x360), and the car record's fields from +0x104 are 0x20 bytes later (the roll +0x58C is Gran
+Turismo 4's +0x56C, the ground's roll +0x598 its +0x578, the steering command +0x488 its +0x468).
+The race reaches P through the car record's +0x10.
+
+The race's switches for the bikes are words the program copies at a race's start (0x2FF088, from
+DynamicsConductor::vf26) out of its physics settings block at 0x5832A8 (lui / addiu at 0x2FF4B0 /
+0x2FF4C0); nothing else writes the block. Each is a byte of it:
+
+| Byte | Word | What it switches |
+| --- | --- | --- |
+| +0x58 | 0x583258 | each hub's sideways speed less the roll rate x the ride height x up.z (Gran Turismo 4's 0x620784) |
+| +0x59 | 0x58325C | a two-wheeler's front hub's sideways speed plus the yaw rate x the trail x cos (the roll) (Gran Turismo 4's 0x620788 with its row's lean) |
+| +0x5C | 0x583264 | a two-wheeler's sideways speed x cos (the roll less the ground's) (0x303110) |
+| +0x5E | 0x58326C | a wheel of camber kind 2: its hub's speed along x (r - w / 2 x (1 - cos (the lean))) / r, r its tire's radius, w its width |
+| +0x66 | 0x58327C | the steer factor's form (below) |
+
+On SCUS-97502 v1.00 +0x5E is 1 and +0x66 is 1; +0x58, +0x59 and +0x5C are 0, so the trail is worked
+out but the race leaves it out.
+
+Readers of the steering head (followed through the car record's +0x10):
+
+- Phase 7 (0x2EFBD0, Gran Turismo 4's 0x3F7EA8): a two-wheeler's front wheel (0x2EFB40, Gran
+  Turismo 4's 0x3F7E20) steers by the command x 0x2FEB48 (c the head's cosine P + 0x104C, d the
+  roll less the ground's, k = cos d, the car record's +0x6A8 as the body axes 0x302AA0 leave it):
+  where the command x d is 0 or below, c x (3 - 2k) (Gran Turismo 4's 0x35A008 with its row's
+  angle); above 0, by the switch +0x66: 0 the same, 1 c x k, else 1.
+- The steering camber P + 0x1050: the camber thrust (0x2F6EF0) and the attitude (0x3137C0), as Gran
+  Turismo 4's +0x1004.
+- Phase 5, the rider's steering (0x2EB130 by 0x2EC048 -> 0x2EB7D8 -> 0x2EAFE8; also 0x4313B8): a
+  routine of Tourist Trophy's own (1352 bytes, no counterpart), reading the head's cosine, the lock,
+  P + 0x1140 / +0x1144, the row table's constants from 0x5831E8 and 0x58332C / 0x583330, the roll,
+  the yaw rate and the body's speeds.
+- The trail: the hubs' speeds only (0x302EC0, by its switch).
+- P + 0x113C: the aids (0x304BC0, by 0x3046A0 from phase 9). P + 0x1138: 0x2FDF60, a dynamics
+  routine of Tourist Trophy's own.
+
+GT4R carries phase 7's factor, the steering camber, the trail and the four hub switches (sim/
+tt_bike_row.h, rules_steer, rules_speeds); the tires' widths in the race are the bike row's.
 
 ## Plan
 

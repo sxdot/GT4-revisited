@@ -132,6 +132,14 @@ F wheel_angle(const ex::Car& c, const SteerExtra& x, const WheelLayout& l, int w
 
 F lean_angle(const ex::Car& c, const SteerExtra& x, const WheelLayout& l, const SteerTables& g, int w) {
     if (!(fore_aft(l, w) > 0)) return k0;
+    if (x.tt_head) {
+        const F d = c.roll - c.ground_roll, lean = gt3r::ee::cos(d);
+        const u32 mode = c.steer_cmd * d <= k0 ? 0 : x.head_mode;
+        F f = F::raw(0x3F800000);
+        if (mode == 1) f = x.head_cos * lean;
+        else if (mode == 0) f = x.head_cos * (kThree - (lean + lean));
+        return c.steer_cmd * f;
+    }
     // 0x359F50: the row of the parameter block's byte +0x33 (0 past 2); 0x35A008: cos a x (3 - 2 cos b).
     const F gain = gt3r::ee::cos(g.lean_gain[x.lean_row < 3 ? x.lean_row : 0]);
     const F lean = gt3r::ee::cos(c.roll - c.ground_roll);

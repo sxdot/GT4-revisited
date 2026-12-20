@@ -23,6 +23,13 @@ struct SpeedTables {
     std::array<F, 2> lean_row{}; // the special row's +0x30 / +0x34 (0x359F50)
     F special_x10;                // the special row's +0x10 (the drawn car's height, 0x344040)
     F throttle_share, brake_share; // 0x62075C / 0x620760: the driver's animation's following of the pedals (0x344040)
+    // Tourist Trophy's bikes (tt_bike_row.h): its settings' switches in place of 0x620788 / 0x620784, the trail (P +
+    // 0x1134) in place of the row's lean, the two-wheeler's sideways speed by cos (its lean) and a leaning tire's rolling
+    // radius (the radius less half the width x (1 - cos (the lean)), on a wheel of camber kind 2).
+    bool tt = false;
+    u32 tt_lat_cos = 0, tt_lean_radius = 0;
+    F trail;
+    std::array<F, 2> tire_width{}; // P + 0x2D4 per axle
     bool japan = false;  // SCPS-17001 v1.05's odometer (0x358330): the distance wraps at 8,000 km, no distance while control source 1
 };
 SpeedTables speed_tables(const Program& program, u8 special_row);

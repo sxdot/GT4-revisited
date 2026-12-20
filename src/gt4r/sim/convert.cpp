@@ -1191,6 +1191,8 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
             if (special_car(s)) ang = sp(0x30);
             p.set_f(0x1004, gt3r::ee::sin(ang));
         }
+        // (Tourist Trophy's bikes, 0x309918: the sine of the steering head's angle, the spec's byte +0x29 or the row's +0x80)
+        if (tt) p.set_f(0x1004, gt3r::ee::sin(tt_head_angle(*tt, s.b(0x29))));
         // Each axle's toe (atan2 of its offset over the tire's radius), camber, camber gain over travel, the camber's grip
         // at the camber, and the swing arm.
         for (u32 a = 0; a < 2; ++a) {

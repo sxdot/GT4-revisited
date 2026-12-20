@@ -9,6 +9,7 @@
 #include "gt4r/sim/rules_wheels.h"
 #include "gt4r/sim/rules_build.h"
 #include "gt4r/sim/rules_start.h"
+#include "gt4r/sim/tt_bike_row.h"
 
 #include "base/ee_math.h"
 #include "base/log.h"
@@ -233,9 +234,21 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
             rules::fuel_start(c, r.x.drive.fuel, e.fuel ? 1 : 0, program.b(0x620E24), r.x.chassis.mass, r.x.body.sprung_mass);
             r.x.aids.fuel = r.x.drive.fuel.fuel, r.x.aids.fuel_capacity = r.x.drive.fuel.capacity;
             rules::step_params(specs_[i], r); // (the step's own routines' words of the parameter block)
+            rules::SpeedTables speeds = rules::speed_tables(program, r.x.steer.lean_row);
+            // Tourist Trophy's bikes: the steering head (its cosine, the trail) and the settings' switches (tt_bike_row.h).
+            if (specs_[i].b(0x02) == 1)
+                if (const auto row = tt_bike_row(program))
+                    if (const auto set = tt_bike_settings(program)) {
+                        const F head = tt_head_angle(*row, specs_[i].b(0x29));
+                        r.x.steer.tt_head = true, r.x.steer.head_cos = gt3r::ee::cos(head), r.x.steer.head_mode = set->steer_mode;
+                        speeds.tt = true, speeds.lean_on = set->trail_on, speeds.roll_on = set->roll_on;
+                        speeds.tt_lat_cos = set->lat_cos_on, speeds.tt_lean_radius = set->lean_radius_on;
+                        speeds.trail = tt_trail(*row, head, r.car.p.tire_radius[r.layout.group_axle[0] & 1]);
+                        speeds.tire_width = r.car.p.width; // (P + 0x2D4: the bike row's)
+                    }
             gx_[i] = r.x;
             layouts_[i] = r.layout;
-            speed_tables_[i] = rules::speed_tables(program, r.x.steer.lean_row);
+            speed_tables_[i] = speeds;
         } else { // Prologue's own spec and converter (rules_prologue.h build_car)
             prologue::Block block{};
             prologue::ConvertIn ci;
@@ -411,6 +424,12 @@ void Session::probe(size_t i, const char* where) {
                  "yaw inertia %.2f tire radii %.3f %.3f max lock %.3f",
                  i, int(layouts_[i].kind), int(layouts_[i].count), h(p.mass), h(p.wheelbase), h(p.dist_front), h(p.dist_rear), h(p.half_track[0]),
                  h(p.half_track[1]), h(p.cog_height), h(p.yaw_inertia), h(p.tire_radius[0]), h(p.tire_radius[1]), h(p.max_lock));
+        const rules::SteerExtra& st = gx_[i].steer;
+        const rules::SpeedTables& sp = speed_tables_[i];
+        LOG_WARN("Bike probe: car %zu steering head %s cos %.4f mode %u; steer camber %.4f; trail %.4f (on %u) roll %u lat cos %u "
+                 "leaning radius %u; tire widths %.3f %.3f",
+                 i, st.tt_head ? "Tourist Trophy's" : "the row's", h(st.head_cos), st.head_mode, h(p.steer_camber), h(sp.trail), sp.lean_on,
+                 sp.roll_on, sp.tt_lat_cos, sp.tt_lean_radius, h(sp.tire_width[0]), h(sp.tire_width[1]));
     }
 }
 

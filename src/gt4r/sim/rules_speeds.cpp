@@ -50,6 +50,7 @@ void hub_velocities(ex::Car& c, const WheelLayout& l, const SpeedTables& t, F in
         const F a[3] = {c.ground_fwd.x, c.ground_fwd.y, c.ground_fwd.z}, b[3] = {c.ground_lat.x, c.ground_lat.y, c.ground_lat.z};
         F u = kZero, s = kZero;
         for (int k = 0; k < 3; ++k) u = u + a[k] * v[k], s = s + b[k] * v[k];
+        if (t.tt && t.tt_lat_cos != 0 && l.kind == 1) s = s * gt3r::ee::cos(c.roll - c.ground_roll); // (0x303110)
         c.lat_speed = s, c.speed = u;
     }
     const F r = c.yaw_rate;
@@ -61,7 +62,10 @@ void hub_velocities(ex::Car& c, const WheelLayout& l, const SpeedTables& t, F in
         F across = kZero;
         if (0 < fore) across = (-arm) * r;
         else if (fore < 0) across = arm * r;
-        if (0 < fore && l.kind == 1 && t.lean_on != 0) { // (a two-wheeler's front hub: its lean)
+        if (t.tt && 0 < fore && l.kind == 1 && t.lean_on != 0) { // (Tourist Trophy's bike, 0x302EC0: the trail)
+            const F lean = in_line_x480 * t.trail;
+            across = across + lean * gt3r::ee::cos(c.roll);
+        } else if (0 < fore && l.kind == 1 && t.lean_on != 0) { // (a two-wheeler's front hub: its lean)
             F radius = c.p.tire_radius[l.axle[i] & 1];
             const F a = t.lean_row[0];
             radius = radius * gt3r::ee::tan(a);
@@ -77,6 +81,11 @@ void hub_velocities(ex::Car& c, const WheelLayout& l, const SpeedTables& t, F in
         if (side == 0) along = (-c.p.half_track[g]) * r;
         else if (side == 1) along = c.p.half_track[g] * r;
         w.hub_vx = c.speed + along;
+        if (t.tt && t.tt_lean_radius != 0 && l.camber_thrust[i] == 2) { // (Tourist Trophy's leaning tire, 0x302EC0)
+            const F r0 = c.p.tire_radius[g], lean = gt3r::ee::cos(c.roll - c.ground_roll);
+            const F drop = (t.tire_width[g] * kHalf) * (F::raw(0x3F800000) - lean);
+            w.hub_vx = (w.hub_vx * (r0 - drop)) / r0;
+        }
     }
 }
 
