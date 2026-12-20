@@ -157,6 +157,12 @@ Readers of the steering head (followed through the car record's +0x10):
 GT4R carries phase 7's factor, the steering camber, the trail and the four hub switches (sim/
 tt_bike_row.h, rules_steer, rules_speeds); the tires' widths in the race are the bike row's.
 
+The spec builder (0x3A0E74, Tourist Trophy's static block at 0x583868, Gran Turismo 4's 0x620CD8):
+for a bike the yaw, pitch and roll inertia bytes +0x24 .. +0x26 are multiplied by 10 (kept as
+bytes), then the pitch's and roll's are the yaw's x the block's +0x13F / +0x140 percent (40 and 13
+on SCUS-97502; +0x13D / +0x13E, 73 and 13, for anything else). The converter takes the yaw's and
+pitch's x 10 for a bike too (0x309C3C; 6,000 and 4,000 when 0), the ballast's pitch term aside.
+
 The roll's inertia and levers (0x309D54): for a bike the spec's byte +0x26 x 10 (2,000 when 0;
 Gran Turismo 4's x 100), plus with ballast the bike's mass x h^2 + the ballast's kg x (b - h)^2 (b
 the ballast's height +0x09 x 0.01, h its share b x kg / the total); the levers P + 0x130 / + 0x134

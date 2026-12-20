@@ -1212,11 +1212,14 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
     }
     // The inertias: yaw (the byte x 100, 6,000 when 0, with the ballast's), its inverse (of the yaw without the ballast),
     // pitch and roll (x 100; 4,000 and 2,000 when 0) and the levers.
-    F yaw = s.b(0x24) ? europe_share(program, 0x14E, int_to_f(s.b(0x24)) * kHundred) : F::raw(0x45BB8000);
+    // (Tourist Trophy's bikes, 0x309C3C: the bytes x 10)
+    const F inertia_k = tt ? F::raw(0x41200000) : kHundred;
+    F yaw = s.b(0x24) ? (tt ? int_to_f(s.b(0x24)) * inertia_k : europe_share(program, 0x14E, int_to_f(s.b(0x24)) * kHundred)) : F::raw(0x45BB8000);
     p.set_f(0x114, yaw);
     if (s.b(0x05) != 0) p.set_f(0x114, yaw + yaw_extra);
     p.set_f(0x118, kOne / yaw);
-    const F pitch = s.b(0x25) ? europe_share(program, 0x14F, int_to_f(s.b(0x25)) * kHundred) : F::raw(0x457A0000);
+    const F pitch = s.b(0x25) ? (tt ? int_to_f(s.b(0x25)) * inertia_k : europe_share(program, 0x14F, int_to_f(s.b(0x25)) * kHundred))
+                              : F::raw(0x457A0000);
     p.set_f(0x11C, p.f(0x10) / pitch), p.set_f(0x120, p.f(0x14) / pitch);
     const F roll = s.b(0x26) ? europe_share(program, 0x150, int_to_f(s.b(0x26)) * kHundred) : F::raw(0x44FA0000);
     p.set_f(0x124, p.f(0x28) / roll), p.set_f(0x128, p.f(0x2C) / roll);

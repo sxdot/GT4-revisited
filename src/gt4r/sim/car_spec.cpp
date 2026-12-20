@@ -8,6 +8,7 @@
 #include "base/ee_float.h"
 #include "gt4r/sim/convert.h"
 #include "gt4r/sim/exact_bridge.h"
+#include "gt4r/sim/tt_bike_row.h"
 
 #include <cstring>
 
@@ -347,8 +348,18 @@ void build_spec(db::SpecDb& db, const Program& program, const Equipment& eq, int
     }
     for (u32 o : {0x12u, 0x14u})
         if (s.sh(o) == 0) s.set_h(o, u32(int(s.sh(0x10)) / 2));
-    if (const u8 p = program.known() ? program.b(Program::kPitchInertiaPct) : 0) s.set_b(0x25, u32(s.b(0x24)) * p / 100);
-    if (const u8 p = program.known() ? program.b(Program::kRollInertiaPct) : 0) s.set_b(0x26, u32(s.b(0x24)) * p / 100);
+    if (const auto st = tt_static_block(program)) {
+        // Tourist Trophy's builder (0x3A0E74): a bike's three inertia bytes x 10 (as bytes), then the pitch's and roll's
+        // percentages of the yaw's from its static block, +0x13F / +0x140 for a bike, +0x13D / +0x13E otherwise.
+        const bool bike = s.b(0x02) == 1;
+        if (bike)
+            for (u32 k = 0; k < 3; ++k) s.set_b(0x24 + k, (u32(s.b(0x24 + k)) * 10) & 0xFF);
+        if (const u8 p = program.b(*st + (bike ? 0x13F : 0x13D))) s.set_b(0x25, u32(s.b(0x24)) * p / 100);
+        if (const u8 p = program.b(*st + (bike ? 0x140 : 0x13E))) s.set_b(0x26, u32(s.b(0x24)) * p / 100);
+    } else {
+        if (const u8 p = program.known() ? program.b(Program::kPitchInertiaPct) : 0) s.set_b(0x25, u32(s.b(0x24)) * p / 100);
+        if (const u8 p = program.known() ? program.b(Program::kRollInertiaPct) : 0) s.set_b(0x26, u32(s.b(0x24)) * p / 100);
+    }
     // Europe's builder (0x3F3E70 there) then raises the yaw, pitch and roll inertia bytes to the static block's +0x153 ..
     // +0x155 where those are set (0, 0, 4: the roll's at least 4). v1.01 and Japan's have no such step.
     if (program.release() == Release::Europe)

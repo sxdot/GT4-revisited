@@ -127,6 +127,14 @@ std::optional<TtRider> tt_rider(const Program& program, s16 spec_20) {
     return r;
 }
 
+std::optional<u32> tt_static_block(const Program& program) {
+    u32 lui = 0, addiu = 0;
+    if (!word(program, 0x3A0CBC, lui) || !word(program, 0x3A0E78, addiu)) return std::nullopt;
+    // lui $t7, hi / addiu $v0, $t7, lo
+    if ((lui & 0xFFFF0000u) != 0x3C0F0000u || (addiu & 0xFFFF0000u) != 0x25E20000u) return std::nullopt;
+    return (lui << 16) + u32(s32(s16(u16(addiu & 0xFFFF))));
+}
+
 std::optional<TtBalance> tt_balance(const Program& program) {
     using gt3r::ee::int_to_f;
     const auto blk = settings_block(program);
