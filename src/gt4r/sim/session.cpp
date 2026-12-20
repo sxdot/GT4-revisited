@@ -27,7 +27,6 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
-#include <cmath>
 #include <cstdlib>
 #include <stdexcept>
 
@@ -410,6 +409,16 @@ void Session::probe(size_t i, const char* where) {
     for (size_t w = 0; w < 2 && !bad; ++w)
         if (big(c.w[w].rim_speed, 300) || big(c.w[w].load, 1e5) || big(c.w[w].susp, 5)) bad = "wheel";
     const bool early = steps_ < 3 && probe_lines_ < 80;
+    // every half second, the bike's lean and steering (car 0, once a step)
+    if (!bad && !early && i == 0 && gt4_rules_ && steps_ % 30 == 0 && std::strcmp(where, "steering (phase 7)") == 0) {
+        const auto& b = gx_[i].body;
+        LOG_WARN("Bike lean: step %u v %.2f lat %.3f roll %.4f rate %.4f aim %.4f lean %.3f torque wheels %.1f rider %.1f steer %.4f "
+                 "srate %.4f yaw %.4f slip0 %.4f lat0 %.1f lat1 %.1f load %.0f %.0f",
+                 unsigned(steps_), h(c.speed), h(c.lat_speed), h(c.roll), h(c.roll_rate), h(b.rider_aim), h(b.in_line_x65c), h(b.roll_torque),
+                 h(b.rider_torque), h(c.steer_cmd), h(b.in_line_x480), h(c.yaw_rate), h(c.w[0].slip_dir), h(gx_[i].chassis.wheel_lat[0]),
+                 h(gx_[i].chassis.wheel_lat[1]), h(c.w[0].load), h(c.w[1].load));
+        return;
+    }
     if (!bad && !early) return;
     ++probe_lines_;
     LOG_WARN("Bike probe: car %zu step %u after %s%s%s: pos %.2f %.2f %.2f v %.3f (%.3f %.3f %.3f) heading %.3f pitch %.3f roll %.3f yaw %.3f "

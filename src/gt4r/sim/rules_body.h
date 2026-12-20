@@ -67,6 +67,7 @@ struct BodyExtra {
     TtBalance balance{};
     F roll_torque;                 // F + 0x6BC: the roll's torque from the wheels
     F rider_body, rider_body_rate; // F + 0x678 / + 0x67C: the rider's body across the bike
+    F rider_aim, rider_torque;     // (the step's aim and the rider's torque, for the bike probe)
 };
 template <class X, class V> void body_fields(X& x, V&& v) {
     using layout::Block;

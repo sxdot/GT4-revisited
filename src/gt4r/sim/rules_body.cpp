@@ -501,6 +501,7 @@ void tt_roll(ex::Car& c, BodyExtra& x, const ChassisExtra& ch, const WheelLayout
     if (kOne < u) u = kOne;
     else if (u < kMinusOne) u = kMinusOne;
     const F rider = -(u * b.torque_max);
+    x.rider_aim = aim, x.rider_torque = rider;
     // the rider's body across the bike (0x2FDE48) toward the lean and the answer
     {
         const F target = b.mix * x.in_line_x65c + (kOne - b.mix) * u;
