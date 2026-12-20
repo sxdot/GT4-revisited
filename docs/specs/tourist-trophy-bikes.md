@@ -139,16 +139,78 @@ Readers of the steering head (followed through the car record's +0x10):
   angle); above 0, by the switch +0x66: 0 the same, 1 c x k, else 1.
 - The steering camber P + 0x1050: the camber thrust (0x2F6EF0) and the attitude (0x3137C0), as Gran
   Turismo 4's +0x1004.
-- Phase 5, the rider's steering (0x2EB130 by 0x2EC048 -> 0x2EB7D8 -> 0x2EAFE8; also 0x4313B8): a
-  routine of Tourist Trophy's own (1352 bytes, no counterpart), reading the head's cosine, the lock,
-  P + 0x1140 / +0x1144, the row table's constants from 0x5831E8 and 0x58332C / 0x583330, the roll,
-  the yaw rate and the body's speeds.
+- Phase 5, the rider's steering (0x2EB130 by 0x2EC048 -> 0x2EB7D8 -> 0x2EAFE8; also 0x4313B8): next
+  section.
 - The trail: the hubs' speeds only (0x302EC0, by its switch).
 - P + 0x113C: the aids (0x304BC0, by 0x3046A0 from phase 9). P + 0x1138: 0x2FDF60, a dynamics
   routine of Tourist Trophy's own.
 
 GT4R carries phase 7's factor, the steering camber, the trail and the four hub switches (sim/
 tt_bike_row.h, rules_steer, rules_speeds); the tires' widths in the race are the bike row's.
+
+## The rider's steering
+
+Phase 5 for a bike (0x2EB7D8 -> 0x2EAFE8 -> 0x2EB130) takes the place of Gran Turismo 4's
+two-wheeler lean (`lean_steer`, 0x620730 on) and has its shape: a steering rate (the car record's
++0x4A0, Gran Turismo 4's +0x480) driven by torques, integrated into the command (+0x488) inside
+bounds (+0x4B8 / +0x4BC, Gran Turismo 4's +0x498 / +0x49C). The values are the settings block's
+(0x5832A8), made into words at a race's start by 0x2FF088:
+
+| Block | Word | Scale | SCUS-97502 | Use |
+| --- | --- | --- | --- | --- |
+| +0x00 (s16) | 0x5831E8 | 0.001 | 0.04 | the weight's torque |
+| +0x02 (s16) | 0x5831EC | 0.001 | 0.05 | the front tire's slip-angle force's torque |
+| +0x04 (s16) | 0x58332C | 0.001 | 0.04 | the same where P + 0x252 is 7 |
+| +0x06 (s16) | 0x5831F0 | 0.001 | 0.15 | the front wheel's gyroscope |
+| +0x08 (s16) | 0x5831F4 | 0.1 | 20 | P + 0x1140 (below) |
+| +0x0A (s16) | 0x5831F8 | 0.1 | 2.5 | P + 0x1144 (below) |
+| +0x0C (s8) | 0x5831FC | 1e-6 per degree | 0 | the rate's damping by the front tire's peak force |
+| +0x0D | 0x58335C | degrees | 3 | the lean under which the rider's lean slews |
+| +0x0E | 0x583200 | degrees | 7 | the command's band around its aim |
+| +0x0F (s8) | 0x583330 | 0.001 | 0.095 | the longitudinal force's torque |
+| +0x31 | 0x583358 | 100 / x | 3.33 | the rider's lean's slew, per second |
+| +0x5A | 0x583260 | set | 1 | the decay of this step's rate (else the last step's) |
+| +0x68 / +0x69 | 0x583280 / 0x583284 | 0.1 | 10 / 10 | the spring to the aim, moving away / toward it |
+| +0x6A / +0x6B | 0x583288 / 0x58328C | 0.1 | 0 / 0 | the rate's damping, away / toward |
+| +0x6C | 0x583294 | degrees, 40 pi where 0 | 40 pi | the rate's limit |
+| +0x6D | 0x583298 | degrees | 0 | the stick in the aim |
+| +0x6E | 0x583290 | 0.1 | 2 | the rate's decay, per second |
+| +0x6F | 0x583317 | byte | 0 | the spring only while the front tire has no load |
+| +0x70 / +0x71 | 0x5833B8 / 0x5833BC | 0.1 | 10 / 10 | the spring for a computer's bike (F +0x486 1 or 2, or +0x487 set) |
+| +0x7F | 0x583327 | byte | 1 | the converter's P + 0x1140 / + 0x1144 by the spec |
+
+The converter (0x309830, P + 0x30 = 1): with +0x7F set, m = the spec's +0x20 (s16, 150 where 0) /
+100, P + 0x1140 = m x 9.8 x 0x5831F4 and P + 0x1144 = m / 0x5831F8; with it clear 9.8 x 0x5831F4 and
+1 / 0x5831F8; for any other layout both 0.
+
+0x2EAFE8, the rider's lean (+0x6A4, read by 0x2FDF60): with the record's +0x69D bit 0 clear, the lean
+moves to the stick (+-1, the pad's +0x04 / 4096) at 0x583358 per second while the roll less the
+ground's is within 0x58335C, else takes it at once. (Bit 0 set runs 0x2EA3D8 instead.)
+
+0x2EB130, with s = -the stick, c the head's cosine (P + 0x104C), k = cos (the roll less the
+ground's), cs / sn the command's cosine and sine (0x4A6328), the front wheel W (car + 0x164):
+
+- T = -(P + 0x1140 x 0x5831E8) x sin (the roll) x cs x c
+- T -= W +0x68 (the slip-angle force) x 0x5831EC x k x cs x c
+- T -= (the longitudinal force sum F + 0x584, within +-W +0x4C the peak force) x sn x 0x583330 x c
+- T += -0x5831FC x (the rate x c) x W +0x4C x k x c, then T x= P + 0x1144
+- With +0x69D bit 2 clear: the aim = -0x583298 x (s - the speed x the yaw rate / 9.8) + W +0x30 (the
+  slip direction, brought within +-90 degrees; 0 under 10 km/h, scaled by (v - 10 km/h) x 0.36 under
+  20 km/h) / the steer factor (0x2FEB48), within +-(the lock P + 0x58 - 0x583200). With the error the
+  aim less the command and the rate on the same side "toward": T += the error x the spring (unless
+  +0x6F is set and W +0x48 the load is not 0), T -= the rate x the damping.
+- T -= (W +0x20 the rim speed / P + 0x2D0 the front radius) x cs x c x the roll rate (F + 0x5A4) x
+  0x5831F0 x P + 0x1144.
+- The rate += T x dt within +-0x583294, then less (the rate, this step's or the last's) x 0x583290 x
+  dt; where that turns its sign the step's move is cut to the crossing and the rate set to 0.
+- The bounds are the aim -+ 0x583200; the command += the rate x dt, held at a bound with the rate 0.
+
+Bit 2 set leaves the aim 0 and the bounds the lock, and adds no spring. The bits' writers (0x2EB7xx,
+0x2EC3xx) are not followed: GT4R takes both bits as clear.
+
+0x2FDF60 (from 0x2F8158) is the rider's balance: an aim for the roll from the rider's lean x P +
+0x1138 and the turn, with springs by the control source (0x583240 .., 0x58338C ..), the rider's
+body (0x2FDE48 into +0x678 / +0x67C) and the roll rate's update (0x3136C8). It is not carried.
 
 ## Plan
 

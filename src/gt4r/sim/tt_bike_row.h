@@ -53,4 +53,29 @@ struct TtBikeSettings {
 };
 std::optional<TtBikeSettings> tt_bike_settings(const Program& program);
 
+// The rider's steering (0x2EAFE8 and 0x2EB130, the input phase's for a bike): the settings block's values as the race's
+// start (0x2FF088) turns them into the words the routines read, and the converter's two (P + 0x1140 / + 0x1144).
+struct TtRider {
+    gt3r::ee::F lean_band;      // +0x0D degrees -> 0x58335C: the lean (less the ground's) under which the rider's lean slews
+    gt3r::ee::F lean_slew;      // 100 / +0x31 -> 0x583358: the rider's lean's rate toward the stick, per second
+    gt3r::ee::F gravity_gain;   // +0x00 x 0.001 -> 0x5831E8: the weight's torque on the steering (by sin (the roll))
+    gt3r::ee::F force_gain;     // +0x02 x 0.001 -> 0x5831EC: the front tire's slip-angle force's torque
+    gt3r::ee::F force_gain7;    // +0x04 x 0.001 -> 0x58332C: the same where P + 0x252 is 7
+    gt3r::ee::F gyro_gain;      // +0x06 x 0.001 -> 0x5831F0: the front wheel's spin x the roll rate
+    gt3r::ee::F rate_damp;      // +0x0C (signed) x 1e-6 per degree -> 0x5831FC: the steering rate x the front tire's peak
+    gt3r::ee::F band;           // +0x0E degrees -> 0x583200: the command's band around its aim
+    gt3r::ee::F drive_gain;     // +0x0F (signed) x 0.001 -> 0x583330: the longitudinal force x sin (the command)
+    gt3r::ee::F away, toward;   // +0x68 / +0x69 x 0.1 -> 0x583280 / 0x583284: the spring toward the aim (moving away / toward)
+    gt3r::ee::F damp_away, damp_toward; // +0x6A / +0x6B x 0.1 -> 0x583288 / 0x58328C: the rate's damping
+    gt3r::ee::F cpu_away, cpu_toward;   // +0x70 / +0x71 x 0.1 -> 0x5833B8 / 0x5833BC: the spring for a computer's bike
+    gt3r::ee::F yaw_gain;       // +0x6D degrees -> 0x583298: the stick less the lateral acceleration in g, in the aim
+    gt3r::ee::F friction;       // +0x6E x 0.1 -> 0x583290: the rate's own decay, per second
+    gt3r::ee::F rate_max;       // +0x6C degrees, or 40 pi where it is 0 -> 0x583294
+    bool friction_new = false;  // +0x5A set -> 0x583260: the decay of this step's rate (else of the last step's)
+    bool airborne_spring = false; // +0x6F -> 0x583317: the spring only while the front tire has no load
+    gt3r::ee::F weight;         // P + 0x1140: the spec's +0x20 / 100 (1.5 where 0) x 9.8 x +0x08 x 0.1 (+0x7F set; else 9.8 x that)
+    gt3r::ee::F inv_inertia;    // P + 0x1144: the spec's +0x20 / 100 (1.5 where 0) over +0x0A x 0.1 (+0x7F set; else 1 over that)
+};
+std::optional<TtRider> tt_rider(const Program& program, s16 spec_20);
+
 } // namespace gt4r::sim

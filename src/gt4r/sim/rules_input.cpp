@@ -534,6 +534,107 @@ void steer_command(ex::Car& c, sim::Extra& xx, const WheelLayout& l, const PadTa
     if (x.steer_kind < 3 && x.steer_kind != 0) x.steer_view = steer_unit(c.steer_cmd);
 }
 
+// Tourist Trophy's rider (docs/specs/tourist-trophy-bikes.md "The rider's steering"): the rider's lean after the stick
+// (0x2EAFE8, F + 0x6A4, kept where the two-wheeler's lean is, F + 0x65C), then the steering's rate by its torques and a
+// spring toward an aim (0x2EB130). The rider's states (F + 0x69D bits 0 and 2) are taken as clear.
+void tt_lean_steer(ex::Car& c, sim::Extra& xx, const PadFrame& f) {
+    const TtRider& r = xx.steer.rider;
+    const F dt = c.dt;
+    const F s = (-f_of(f.steer)) * kStick;
+    const F tilt = c.roll - c.ground_roll;
+    // 0x2EAFE8: the lean follows the stick at once while the bike leans past the band, else at the slew rate.
+    F& lean = xx.body.in_line_x65c;
+    {
+        const F aim = -s;
+        F a = tilt;
+        if (a < k0) a = -a;
+        if (a < r.lean_band) {
+            const F step = r.lean_slew * dt;
+            if (lean < aim) {
+                const F n = lean + step;
+                lean = aim < n ? aim : n;
+            } else if (aim < lean) {
+                const F n = lean - step;
+                lean = n < aim ? aim : n;
+            }
+        } else lean = aim;
+    }
+    // 0x2EB130
+    const F hc = xx.steer.head_cos;
+    const F cmd = c.steer_cmd;
+    // ❓ sincosf (0x4A6328): the shared engine's sin and cos
+    const F sn = gt3r::ee::sin(cmd), cs = gt3r::ee::cos(cmd);
+    const F k = gt3r::ee::cos(tilt); // (F + 0x6A8, the body axes' 0x302AA0)
+    const F cc = cs * hc;
+    const ex::Wheel& w0 = c.w[0];
+    F torque = k0;
+    torque = torque - ((r.weight * r.gravity_gain) * gt3r::ee::sin(c.roll)) * cc;
+    // (P + 0x252 == 7 takes force_gain7: no field of the converted block is known to hold it)
+    torque = torque - ((w0.force_a * r.force_gain) * k) * cc;
+    {
+        F d = c.drive_sum; // (F + 0x584 within the front tire's peak)
+        if (w0.peak_force < d) d = w0.peak_force;
+        else if (d < -w0.peak_force) d = -w0.peak_force;
+        torque = torque - ((d * sn) * r.drive_gain) * hc;
+    }
+    F& rate = xx.body.in_line_x480;
+    const F r0 = rate;
+    torque = torque + (((((-r.rate_damp) * (r0 * hc)) * w0.peak_force) * k) * hc);
+    torque = torque * r.inv_inertia;
+    // the aim: the front tire's slip direction (within +-90 degrees, faded in from 10 to 20 km/h) over the steer factor,
+    // less the stick against the lateral acceleration in g
+    F slip = w0.slip_dir;
+    if (kHalfPi < slip) slip = slip - F::raw(0x40490FDA);
+    else if (slip < -kHalfPi) slip = slip + F::raw(0x40490FDA);
+    const F v = c.speed;
+    if (v < F::raw(0x40B1C71B)) {
+        if (v <= F::raw(0x4031C71B)) slip = k0;
+        else slip = slip * ((v - F::raw(0x4031C71B)) * F::raw(0x3EB851ED));
+    }
+    const F yaw = s - (v * c.yaw_rate) / kGravity;
+    F factor = kOne; // 0x2FEB48
+    {
+        const u32 mode = cmd * tilt <= k0 ? 0 : xx.steer.head_mode;
+        if (mode == 0) factor = hc * (kThree - (k + k));
+        else if (mode == 1) factor = hc * k;
+    }
+    F aim = (-r.yaw_gain) * yaw + slip / factor;
+    const F lim = c.p.max_lock - r.band;
+    if (lim < aim) aim = lim;
+    else if (aim < -lim) aim = -lim;
+    const F d = aim - cmd;
+    const bool toward = (k0 < d && k0 < r0) || (d < k0 && r0 < k0);
+    if (!r.airborne_spring || w0.load == k0) {
+        const bool computer = u8(c.control - 1) < 2 || c.driver_kind != 0;
+        const F gain = toward ? (computer ? r.cpu_toward : r.toward) : (computer ? r.cpu_away : r.away);
+        torque = torque + d * gain;
+    }
+    torque = torque - r0 * (toward ? r.damp_toward : r.damp_away);
+    torque = torque - ((((c.roll_rate * ((w0.rim_speed / c.p.tire_radius[0]) * cc)) * r.gyro_gain) * r.inv_inertia));
+    F nr = r0 + torque * dt;
+    if (r.rate_max < nr) nr = r.rate_max;
+    else if (nr < -r.rate_max) nr = -r.rate_max;
+    // the rate's decay: stopped where it would turn the rate around
+    const F from = r.friction_new ? nr : r0;
+    F decayed = nr - (from * r.friction) * dt;
+    bool stop = false;
+    if (from * decayed < k0) {
+        F q = (-from) / (decayed - from);
+        stop = true;
+        if (kOne < q) q = kOne;
+        else if (q < k0) q = k0;
+        decayed = decayed * q;
+    }
+    rate = decayed;
+    // the command within the band around the aim
+    c.lock_lo = aim - r.band, c.lock_hi = aim + r.band;
+    const F next = cmd + rate * dt;
+    c.steer_cmd = next;
+    if (c.lock_hi < next) c.steer_cmd = c.lock_hi, rate = k0;
+    else if (next < c.lock_lo) c.steer_cmd = c.lock_lo, rate = k0;
+    if (stop) rate = k0;
+}
+
 void lean_steer(ex::Car& c, sim::Extra& xx, const PadTables& t, const SteerTables& g, const PadFrame& f) {
     InputExtra& x = xx.input;
     const F dt = c.dt;
@@ -655,7 +756,8 @@ void pad_controls(ex::Car& c, sim::Extra& xx, const WheelLayout& l, const PadTab
     InputExtra& x = xx.input;
     x.steer_seen = x.steer_in, x.steer_seen_last = x.steer_in_last;
     const bool wheel = f.kind == 4 || f.kind == 6;
-    if (l.kind == 1) lean_steer(c, xx, t, g, f);
+    if (l.kind == 1 && xx.steer.tt_rider) tt_lean_steer(c, xx, f);
+    else if (l.kind == 1) lean_steer(c, xx, t, g, f);
     else steer_command(c, xx, l, t, g, race, f);
 
     // the throttle and the back axis

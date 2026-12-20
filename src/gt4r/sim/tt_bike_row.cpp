@@ -57,23 +57,74 @@ F tt_trail(const TtBikeRow& row, F head_angle, F front_radius) {
     return t - row.at(0x38) / gt3r::ee::cos(head_angle);
 }
 
-std::optional<TtBikeSettings> tt_bike_settings(const Program& program) {
+static std::optional<u32> settings_block(const Program& program) {
     constexpr u32 kLui = 0x2FF4B0, kAddiu = 0x2FF4C0;
     u32 lui = 0, addiu = 0;
     if (!word(program, kLui, lui) || !word(program, kAddiu, addiu)) return std::nullopt;
     // lui $v1, hi / addiu $fp, $v1, lo
     if ((lui & 0xFFFF0000u) != 0x3C030000u || (addiu & 0xFFFF0000u) != 0x247E0000u) return std::nullopt;
-    const u32 block = (lui << 16) + u32(s32(s16(u16(addiu & 0xFFFF))));
-    auto byte = [&](u32 o) -> std::optional<u32> {
-        u32 w = 0;
-        if (!word(program, (block + o) & ~3u, w)) return std::nullopt;
-        return (w >> (8 * ((block + o) & 3))) & 0xFF;
-    };
+    return (lui << 16) + u32(s32(s16(u16(addiu & 0xFFFF))));
+}
+
+static std::optional<u32> block_byte(const Program& program, u32 block, u32 o) {
+    u32 w = 0;
+    if (!word(program, (block + o) & ~3u, w)) return std::nullopt;
+    return (w >> (8 * ((block + o) & 3))) & 0xFF;
+}
+
+std::optional<TtBikeSettings> tt_bike_settings(const Program& program) {
+    const auto blk = settings_block(program);
+    if (!blk) return std::nullopt;
+    auto byte = [&](u32 o) { return block_byte(program, *blk, o); };
     TtBikeSettings s;
     const auto a = byte(0x58), b = byte(0x59), c = byte(0x5C), d = byte(0x5E), e = byte(0x66);
     if (!a || !b || !c || !d || !e) return std::nullopt;
     s.roll_on = *a, s.trail_on = *b, s.lat_cos_on = *c, s.lean_radius_on = *d, s.steer_mode = *e;
     return s;
+}
+
+std::optional<TtRider> tt_rider(const Program& program, s16 spec_20) {
+    using gt3r::ee::int_to_f;
+    const auto blk = settings_block(program);
+    if (!blk) return std::nullopt;
+    bool ok = true;
+    auto b = [&](u32 o) -> u32 {
+        const auto v = block_byte(program, *blk, o);
+        if (!v) ok = false;
+        return v ? *v : 0;
+    };
+    auto sb = [&](u32 o) { return s32(s8(u8(b(o)))); };
+    auto sh = [&](u32 o) { return s32(s16(u16(b(o) | (b(o + 1) << 8)))); };
+    const F milli = F::raw(0x3A83126F), tenth = F::raw(0x3DCCCCCC), micro = F::raw(0x358637BB), deg = F::raw(0x3C8EFA34);
+    const F gravity = F::raw(0x411CCCCC), hundred = F::raw(0x42C80000), one = F::raw(0x3F800000);
+    TtRider r;
+    r.gravity_gain = int_to_f(sh(0x00)) * milli;
+    r.force_gain = int_to_f(sh(0x02)) * milli;
+    r.force_gain7 = int_to_f(sh(0x04)) * milli;
+    r.gyro_gain = int_to_f(sh(0x06)) * milli;
+    const F weight_k = int_to_f(sh(0x08)) * tenth, inertia_k = int_to_f(sh(0x0A)) * tenth;
+    r.rate_damp = (int_to_f(sb(0x0C)) * micro) / deg;
+    r.lean_band = int_to_f(s32(b(0x0D))) * deg;
+    r.band = int_to_f(s32(b(0x0E))) * deg;
+    r.drive_gain = int_to_f(sb(0x0F)) * milli;
+    r.lean_slew = hundred / int_to_f(s32(b(0x31)));
+    r.friction_new = b(0x5A) != 0;
+    r.away = int_to_f(s32(b(0x68))) * tenth, r.toward = int_to_f(s32(b(0x69))) * tenth;
+    r.damp_away = int_to_f(s32(b(0x6A))) * tenth, r.damp_toward = int_to_f(s32(b(0x6B))) * tenth;
+    const u32 rmax = b(0x6C);
+    r.rate_max = rmax != 0 ? int_to_f(s32(rmax)) * deg : F::raw(0x42FB53CF);
+    r.yaw_gain = int_to_f(s32(b(0x6D))) * deg;
+    r.friction = int_to_f(s32(b(0x6E))) * tenth;
+    r.airborne_spring = b(0x6F) != 0;
+    r.cpu_away = int_to_f(s32(b(0x70))) * tenth, r.cpu_toward = int_to_f(s32(b(0x71))) * tenth;
+    // The converter (0x3089F8, a bike): with +0x7F set, the spec's +0x20 (150 where 0) / 100 scales both.
+    const F gw = weight_k * gravity; // (9.8 x the setting, as 0x30985C)
+    if (b(0x7F) != 0) {
+        const F m = int_to_f(spec_20 != 0 ? s32(spec_20) : 150) / hundred;
+        r.weight = (m * gravity) * weight_k, r.inv_inertia = m / inertia_k;
+    } else r.weight = gw, r.inv_inertia = one / inertia_k;
+    if (!ok) return std::nullopt;
+    return r;
 }
 
 } // namespace gt4r::sim

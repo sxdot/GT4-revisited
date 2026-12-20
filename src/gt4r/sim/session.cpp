@@ -245,6 +245,7 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
                         speeds.tt_lat_cos = set->lat_cos_on, speeds.tt_lean_radius = set->lean_radius_on;
                         speeds.trail = tt_trail(*row, head, r.car.p.tire_radius[r.layout.group_axle[0] & 1]);
                         speeds.tire_width = r.car.p.width; // (P + 0x2D4: the bike row's)
+                        if (const auto rider = tt_rider(program, s16(specs_[i].h(0x20)))) r.x.steer.tt_rider = true, r.x.steer.rider = *rider;
                     }
             gx_[i] = r.x;
             layouts_[i] = r.layout;
@@ -430,6 +431,14 @@ void Session::probe(size_t i, const char* where) {
                  "leaning radius %u; tire widths %.3f %.3f",
                  i, st.tt_head ? "Tourist Trophy's" : "the row's", h(st.head_cos), st.head_mode, h(p.steer_camber), h(sp.trail), sp.lean_on,
                  sp.roll_on, sp.tt_lat_cos, sp.tt_lean_radius, h(sp.tire_width[0]), h(sp.tire_width[1]));
+        if (st.tt_rider) {
+            const TtRider& r = st.rider;
+            LOG_WARN("Bike probe: car %zu rider weight %.2f inv inertia %.4f gains gravity %.3f force %.3f drive %.3f gyro %.3f "
+                     "spring %.2f/%.2f damp %.2f/%.2f band %.4f lean band %.4f slew %.3f yaw %.4f friction %.2f (new %d) rate max %.2f",
+                     i, h(r.weight), h(r.inv_inertia), h(r.gravity_gain), h(r.force_gain), h(r.drive_gain), h(r.gyro_gain), h(r.away),
+                     h(r.toward), h(r.damp_away), h(r.damp_toward), h(r.band), h(r.lean_band), h(r.lean_slew), h(r.yaw_gain), h(r.friction),
+                     int(r.friction_new), h(r.rate_max));
+        }
     }
 }
 

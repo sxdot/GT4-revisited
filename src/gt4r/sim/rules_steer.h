@@ -8,6 +8,7 @@
 #include "gt4r/sim/rules.h"
 #include "gt4r/sim/rules_body.h"
 #include "gt4r/sim/rules_tires.h"
+#include "gt4r/sim/tt_bike_row.h"
 
 namespace gt4r::sim {
 struct Spec;
@@ -87,6 +88,9 @@ struct SteerExtra {
     bool tt_head = false;
     F head_cos;
     u32 head_mode = 0;
+    // and the rider's steering (0x2EAFE8 / 0x2EB130, rules_input.cpp tt_lean_steer) in place of the two-wheeler's
+    bool tt_rider = false;
+    TtRider rider{};
 };
 template <class X, class V> void steer_fields(X& x, V&& v) {
     using layout::Block;

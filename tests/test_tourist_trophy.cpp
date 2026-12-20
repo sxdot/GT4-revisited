@@ -322,4 +322,14 @@ TEST(tourist_trophy_bike_row) {
     CHECK(set.has_value());
     if (set) CHECK(set->steer_mode < 256 && set->trail_on < 256 && set->lean_radius_on < 256);
     for (Disc* gt4 : test::reference_discs()) CHECK(!sim::tt_bike_settings(sim::Program::load(*gt4)));
+    // The rider's steering: a band of a few degrees around the aim, a spring toward it, a positive weight and inertia.
+    const std::optional<sim::TtRider> rider = sim::tt_rider(sim::Program::load(*disc), 0);
+    CHECK(rider.has_value());
+    if (rider) {
+        CHECK(rider->band.host() > 0.0f && rider->band.host() < 0.5f);
+        CHECK(rider->toward.host() > 0.0f && rider->away.host() > 0.0f);
+        CHECK(rider->weight.host() > 0.0f && rider->inv_inertia.host() > 0.0f);
+        CHECK(rider->rate_max.host() > 0.0f);
+    }
+    for (Disc* gt4 : test::reference_discs()) CHECK(!sim::tt_rider(sim::Program::load(*gt4), 0));
 }
