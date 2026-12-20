@@ -438,6 +438,95 @@ void pitch_terms(const ex::Car& c, const WheelLayout& l, F& moment, F& lift) {
     moment = m, lift = up;
 }
 
+// Tourist Trophy's bike roll (docs/specs/tourist-trophy-bikes.md "The rider's balance"): the wheels' torque (the attitude's
+// bike branch, F + 0x6BC), then the rider's answer to it toward an aim from the rider's lean (0x2FDF60) and the roll's
+// step (0x3136C8). The rider's states (F + 0x69D bits 0, 2 and 5, + 0x648, + 0x6B8, car + 0x7A1) are taken as clear.
+void tt_roll(ex::Car& c, BodyExtra& x, const ChassisExtra& ch, const WheelLayout& l) {
+    using gt3r::ee::cos;
+    using gt3r::ee::sin;
+    const TtBalance& b = x.balance;
+    const int n = count(l);
+    const F dt = c.dt;
+    const F tilt = c.roll - c.ground_roll;
+    // ❓ sincosf (0x4A6328): the shared engine's
+    const F sn = sin(tilt), cs = cos(tilt);
+    F loads = k0, damp = k0, lat = k0;
+    for (int w = 0; w < n; ++w) {
+        const ex::Wheel& wh = c.w[size_t(w)];
+        const size_t a = axle_of(l, w);
+        const F hw = c.p.width[a] * kHalf;
+        const F h = ((c.p.tire_radius[a] - c.p.susp[a].offset) + wh.susp) - hw;
+        loads = loads + (wh.load * h) * sn;
+        const F arm = -(h * cs + hw);
+        F rr = c.roll_rate;
+        if (w == 0) rr = rr - c.p.steer_camber * x.in_line_x480;
+        damp = damp + (b.damp_peak * arm) * (rr * wh.peak_force);
+        lat = lat + ch.wheel_lat[size_t(w)] * arm;
+    }
+    F torque = ((k0 + loads) + damp) + lat;
+    std::array<F, 2> spin{};
+    for (int w = 0; w < n && w < 2; ++w)
+        spin[size_t(w)] = (c.w[size_t(w)].rim_speed / c.p.tire_radius[axle_of(l, w)]) * cos(c.w[size_t(w)].steer);
+    torque = torque + (b.gyro_steer * spin[0]) * x.in_line_x480;
+    const F yaw = c.yaw_rate * cos(c.roll);
+    torque = torque + (b.gyro_yaw[0] * spin[0]) * yaw;
+    torque = torque + (b.gyro_yaw[1] * spin[1]) * yaw;
+    x.roll_torque = torque;
+
+    // 0x2FDF60: the aim from the rider's lean (x P + 0x1138, 1; faded in under 10 km/h)
+    const F v = c.speed;
+    bool slow = false;
+    F lean = x.in_line_x65c;
+    if (k0 < v && v < F::raw(0x4031C71B)) slow = true, lean = lean * (v * F::raw(0x3EB851ED));
+    F aim = -ex::atan2(behaviour(), lean, kOne);
+    const bool computer = u8(c.control - 1) < 2 || c.driver_kind != 0;
+    const F most = computer ? b.cpu_aim_limit : b.aim_limit;
+    if (most - c.ground_roll < aim) aim = most - c.ground_roll;
+    else if (aim < -most - c.ground_roll) aim = -most - c.ground_roll;
+    F cancel = x.roll_torque / b.torque_max;
+    F push = (aim - tilt) * (computer ? b.cpu_spring : b.spring);
+    F damping = (c.roll_rate * (computer ? b.cpu_damp : b.damp)) * F::raw(0x3E22F984); // (1 / 2 pi)
+    const F thirty = F::raw(0x3F060A90);
+    if (slow && !computer && (thirty < tilt || tilt < -thirty)) {
+        cancel = cancel * b.slide_cancel, damping = k0, push = push * b.slide_spring;
+    } else {
+        F beta = ex::atan2(behaviour(), c.lat_speed, v);
+        if (beta < k0) beta = -beta;
+        if ((computer ? b.cpu_slide : b.slide) < beta) {
+            cancel = cancel * (computer ? b.cpu_slide_cancel : b.slide_cancel), damping = k0;
+            push = push * (computer ? b.cpu_slide_spring : b.slide_spring);
+        }
+    }
+    F u = (cancel - push) + damping;
+    if (kOne < u) u = kOne;
+    else if (u < kMinusOne) u = kMinusOne;
+    const F rider = -(u * b.torque_max);
+    // the rider's body across the bike (0x2FDE48) toward the lean and the answer
+    {
+        const F target = b.mix * x.in_line_x65c + (kOne - b.mix) * u;
+        const F x0 = x.rider_body;
+        F acc = (target - x0) * b.body_spring - x.rider_body_rate * b.body_damp;
+        if ((k0 < x0 && target < x0) || (x0 < k0 && x0 < target))
+            if (-b.body_band < tilt && tilt < b.body_band) acc = acc - x.rider_body_rate * b.body_return;
+        F r = x.rider_body_rate + acc * dt;
+        if (b.body_rate_max < r) r = b.body_rate_max;
+        else if (r < -b.body_rate_max) r = -b.body_rate_max;
+        x.rider_body_rate = r;
+        const F x1 = x0 + r * dt;
+        x.rider_body = x1;
+        if ((x0 < target && target < x1) || (target < x0 && x1 < target)) x.rider_body = target, x.rider_body_rate = k0;
+    }
+    // 0x3136C8
+    F rate = c.roll_rate + (((c.p.roll_lever[0] + c.p.roll_lever[1]) * (x.roll_torque + rider)) * dt);
+    if (kRollRate < rate) rate = kRollRate;
+    else if (rate < -kRollRate) rate = -kRollRate;
+    F angle = c.roll + rate * dt;
+    const F bike_most = F::raw(0x3F860A90); // (60 degrees for a bike; 45 for a car)
+    if (angle < -bike_most) angle = -bike_most, rate = k0;
+    else if (bike_most < angle) angle = bike_most, rate = k0;
+    c.roll = angle, c.roll_rate = rate;
+}
+
 void attitude(ex::Car& c, BodyExtra& x, const ChassisExtra& ch, const TireExtra& t, const WheelLayout& l, const BodyGlobals& g) {
     using gt3r::ee::cos;
     using gt3r::ee::sin;
@@ -457,6 +546,8 @@ void attitude(ex::Car& c, BodyExtra& x, const ChassisExtra& ch, const TireExtra&
     if (angle < -kAngle) angle = -kAngle, rate = k0;
     else if (kAngle < angle) angle = kAngle, rate = k0;
     c.pitch = angle, c.pitch_rate = rate;
+    if (l.kind == 1 && x.tt_balance) tt_roll(c, x, ch, l);
+    else {
     // Roll: the same by side (left plus, right minus) per axle.
     s = {};
     for (int w = 0; w < n; ++w) {
@@ -498,6 +589,7 @@ void attitude(ex::Car& c, BodyExtra& x, const ChassisExtra& ch, const TireExtra&
     if (angle < -kAngle) angle = -kAngle, rate = k0;
     else if (kAngle < angle) angle = kAngle, rate = k0;
     c.roll = angle, c.roll_rate = rate;
+    }
     rules::body_axes(c);
     // Heave.
     const u8 mode = g.normal_mode != 0 ? g.normal_mode : l.kind == 1 ? 1 : 0;

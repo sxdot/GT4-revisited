@@ -379,4 +379,13 @@ TEST(tourist_trophy_bike_row) {
         CHECK(rider->rate_max.host() > 0.0f);
     }
     for (Disc* gt4 : test::reference_discs()) CHECK(!sim::tt_rider(sim::Program::load(*gt4), 0));
+    // The rider's balance: a torque of some hundreds of newton meters, an aim within 90 degrees, positive gains.
+    const std::optional<sim::TtBalance> bal = sim::tt_balance(sim::Program::load(*disc));
+    CHECK(bal.has_value());
+    if (bal) {
+        CHECK(bal->torque_max.host() > 100.0f);
+        CHECK(bal->aim_limit.host() > 0.0f && bal->aim_limit.host() < 1.58f);
+        CHECK(bal->spring.host() > 0.0f && bal->damp.host() > 0.0f);
+    }
+    for (Disc* gt4 : test::reference_discs()) CHECK(!sim::tt_balance(sim::Program::load(*gt4)));
 }

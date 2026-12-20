@@ -7,6 +7,7 @@
 #include "gt4r/sim/rules.h"
 #include "gt4r/sim/rules_chassis.h"
 #include "gt4r/sim/rules_near.h"
+#include "gt4r/sim/tt_bike_row.h"
 
 namespace gt4r::sim::rules {
 
@@ -61,6 +62,11 @@ struct BodyExtra {
     std::array<F, 4> contact_up;   // wheel + 0xC8: the ground's normal . the body's up axis
     std::array<F, 4> normal_speed; // wheel + 0xD8: the hub's speed along the ground's normal
     std::array<u8, 4> contact{};   // wheel + 0xDC: 0 off the ground, 1 on it, 2 landed this step, 3 left it this step
+    // Tourist Trophy's bikes: the roll by the rider's balance (rules_body.cpp tt_roll) in place of the in-line terms
+    bool tt_balance = false;
+    TtBalance balance{};
+    F roll_torque;                 // F + 0x6BC: the roll's torque from the wheels
+    F rider_body, rider_body_rate; // F + 0x678 / + 0x67C: the rider's body across the bike
 };
 template <class X, class V> void body_fields(X& x, V&& v) {
     using layout::Block;

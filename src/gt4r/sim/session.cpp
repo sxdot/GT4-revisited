@@ -246,6 +246,7 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
                         speeds.trail = tt_trail(*row, head, r.car.p.tire_radius[r.layout.group_axle[0] & 1]);
                         speeds.tire_width = r.car.p.width; // (P + 0x2D4: the bike row's)
                         if (const auto rider = tt_rider(program, s16(specs_[i].h(0x20)))) r.x.steer.tt_rider = true, r.x.steer.rider = *rider;
+                        if (const auto bal = tt_balance(program)) r.x.body.tt_balance = true, r.x.body.balance = *bal;
                     }
             gx_[i] = r.x;
             layouts_[i] = r.layout;
@@ -438,6 +439,13 @@ void Session::probe(size_t i, const char* where) {
                      i, h(r.weight), h(r.inv_inertia), h(r.gravity_gain), h(r.force_gain), h(r.drive_gain), h(r.gyro_gain), h(r.away),
                      h(r.toward), h(r.damp_away), h(r.damp_toward), h(r.band), h(r.lean_band), h(r.lean_slew), h(r.yaw_gain), h(r.friction),
                      int(r.friction_new), h(r.rate_max));
+        }
+        if (gx_[i].body.tt_balance) {
+            const TtBalance& b = gx_[i].body.balance;
+            LOG_WARN("Bike probe: car %zu balance torque %.1f spring %.3f damp %.3f aim limit %.4f slide %.4f (%.2f %.2f) damp peak %.4f "
+                     "gyro %.2f %.2f %.2f roll levers %.5f %.5f",
+                     i, h(b.torque_max), h(b.spring), h(b.damp), h(b.aim_limit), h(b.slide), h(b.slide_cancel), h(b.slide_spring),
+                     h(b.damp_peak), h(b.gyro_steer), h(b.gyro_yaw[0]), h(b.gyro_yaw[1]), h(p.roll_lever[0]), h(p.roll_lever[1]));
         }
     }
 }

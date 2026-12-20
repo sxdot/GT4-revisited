@@ -127,4 +127,35 @@ std::optional<TtRider> tt_rider(const Program& program, s16 spec_20) {
     return r;
 }
 
+std::optional<TtBalance> tt_balance(const Program& program) {
+    using gt3r::ee::int_to_f;
+    const auto blk = settings_block(program);
+    if (!blk) return std::nullopt;
+    bool ok = true;
+    auto b = [&](u32 o) -> s32 {
+        const auto v = block_byte(program, *blk, o);
+        if (!v) ok = false;
+        return v ? s32(*v) : 0;
+    };
+    auto sb = [&](u32 o) { return s32(int8_t(u8(b(o)))); };
+    const F hundredth = F::raw(0x3C23D70A), tenth = F::raw(0x3DCCCCCC), deg = F::raw(0x3C8EFA34), quarter = F::raw(0x3F490FD9);
+    TtBalance r;
+    r.torque_max = int_to_f(b(0x30)) * F::raw(0x411CCCCC);
+    r.damp_peak = int_to_f(sb(0x3D)) * F::raw(0x3C9C74A8);
+    r.gyro_steer = int_to_f(sb(0x43)) * tenth;
+    r.gyro_yaw = {int_to_f(sb(0x44)) * tenth, int_to_f(sb(0x45)) * tenth};
+    r.aim_limit = int_to_f(b(0x46)) * deg, r.cpu_aim_limit = int_to_f(b(0x47)) * deg;
+    r.spring = (int_to_f(b(0x32)) * hundredth) / quarter, r.damp = int_to_f(b(0x36)) * hundredth;
+    r.cpu_spring = (int_to_f(b(0x33)) * hundredth) / quarter, r.cpu_damp = int_to_f(b(0x37)) * hundredth;
+    r.slide = int_to_f(b(0x3A)) * deg, r.slide_cancel = int_to_f(b(0x3B)) * hundredth, r.slide_spring = int_to_f(b(0x3C)) * hundredth;
+    r.cpu_slide = int_to_f(b(0x4F)) * deg, r.cpu_slide_cancel = int_to_f(b(0x50)) * hundredth;
+    r.cpu_slide_spring = int_to_f(b(0x51)) * hundredth;
+    r.mix = int_to_f(b(0x17)) * hundredth;
+    r.body_spring = int_to_f(b(0x12)) * F::raw(0x3F000000), r.body_damp = int_to_f(b(0x13)) * tenth;
+    r.body_rate_max = int_to_f(b(0x15));
+    r.body_band = int_to_f(b(0x1A)) * deg, r.body_return = int_to_f(b(0x1B));
+    if (!ok) return std::nullopt;
+    return r;
+}
+
 } // namespace gt4r::sim

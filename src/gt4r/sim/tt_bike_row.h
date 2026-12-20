@@ -78,4 +78,23 @@ struct TtRider {
 };
 std::optional<TtRider> tt_rider(const Program& program, s16 spec_20);
 
+// The rider's balance (0x2FDF60, by 0x2F8158 for a bike) and the bike's roll torque it answers (the attitude 0x3137C0's
+// bike branch, into F + 0x6BC): the settings block's values as 0x2FF088 makes them.
+struct TtBalance {
+    gt3r::ee::F torque_max;          // +0x30 x 9.8 -> 0x583230: the rider's most torque on the roll
+    gt3r::ee::F damp_peak;           // +0x3D (signed) x 0.0191 -> 0x583234: the roll rate x each tire's peak force
+    gt3r::ee::F gyro_steer;          // +0x43 (signed) x 0.1 -> 0x58324C: the front wheel's spin x the steering rate
+    std::array<gt3r::ee::F, 2> gyro_yaw; // +0x44 / +0x45 (signed) x 0.1 -> 0x583250 / 0x583254: each wheel's spin x the yaw
+    gt3r::ee::F aim_limit, cpu_aim_limit; // +0x46 / +0x47 degrees -> 0x583384 / 0x583388: the roll's aim at most
+    gt3r::ee::F spring, damp;        // the rider's gains (F + 0x6C0 / + 0x6C4): 0x583364 (+0x32 x 0.01 / (pi / 4)) and
+                                     // 0x583374 (+0x36 x 0.01), the middle rows of the tables the setup blends ❓
+    gt3r::ee::F cpu_spring, cpu_damp; // +0x33 x 0.01 / (pi / 4), +0x37 x 0.01 -> 0x58337C / 0x583380
+    gt3r::ee::F slide, slide_cancel, slide_spring; // +0x3A degrees, +0x3B / +0x3C x 0.01 -> 0x583240 / 44 / 48
+    gt3r::ee::F cpu_slide, cpu_slide_cancel, cpu_slide_spring; // +0x4F degrees, +0x50 / +0x51 x 0.01 -> 0x58338C / 90 / 94
+    gt3r::ee::F mix;                 // +0x17 x 0.01 -> 0x583204: the rider's lean in the body's aim
+    gt3r::ee::F body_spring, body_damp, body_rate_max; // +0x12 x 0.5, +0x13 x 0.1, +0x15 -> 0x583208 / 0C / 10
+    gt3r::ee::F body_band, body_return; // +0x1A degrees, +0x1B -> 0x583214 / 0x583218
+};
+std::optional<TtBalance> tt_balance(const Program& program);
+
 } // namespace gt4r::sim

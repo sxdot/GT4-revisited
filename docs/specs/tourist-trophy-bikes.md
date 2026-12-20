@@ -217,9 +217,64 @@ ground's), cs / sn the command's cosine and sine (0x4A6328), the front wheel W (
 Bit 2 set leaves the aim 0 and the bounds the lock, and adds no spring. The bits' writers (0x2EB7xx,
 0x2EC3xx) are not followed: GT4R takes both bits as clear.
 
-0x2FDF60 (from 0x2F8158) is the rider's balance: an aim for the roll from the rider's lean x P +
-0x1138 and the turn, with springs by the control source (0x583240 .., 0x58338C ..), the rider's
-body (0x2FDE48 into +0x678 / +0x67C) and the roll rate's update (0x3136C8). It is not carried.
+## The rider's balance
+
+A bike's roll does not come from the axles' body forces. The attitude step (0x3137C0), for a bike
+with +0x69D bit 5 clear, only works out the wheels' torque on the roll into +0x6BC; the next step
+(0x2F8158) starts with the rider's balance 0x2FDF60, which steps the roll. With t the roll less the
+ground's, and for each wheel w on axle a (the wheel record is 0xF4 bytes, Gran Turismo 4's
+fields to +0xD4 at the same offsets):
+
+- h = (the tire's radius P + 0x2D0 - the suspension block's +0x0C, P + 0x320 + 0x74 a) + W +0x94
+  (the travel) - half the width (P + 0x2E0); the arm = -(h cos t + half the width)
+- +0x6BC = the sum of W +0x48 (the load) x h x sin t, of 0x583234 x the arm x (the roll rate, for
+  the front wheel less P + 0x1050 x the steering rate) x W +0x4C, and of W +0xD4 (the force across
+  the car) x the arm; plus 0x58324C x the front wheel's spin (W +0x20 / its radius x cos (its
+  steer)) x the steering rate, plus 0x583250 / 0x583254 x the front and rear spins x the yaw rate x
+  cos (the roll).
+
+0x2FDF60 (with +0x69D bit 2 clear):
+
+- The aim: -atan2 (the rider's lean x P + 0x1138 (1.0), 1), the lean scaled by v x 0.36 under 10
+  km/h; within +-0x583384 (a computer's 0x583388) of level, less the ground's roll.
+- With the computer's values for a computer's bike: cancel = +0x6BC / 0x583230, push = (the aim - t)
+  x the spring (F +0x6C0; a computer's 0x58337C), damping = the roll rate x F +0x6C4 (0x583380) / 2
+  pi.
+- A slide: under 10 km/h with t past 30 degrees (the player), or the body's slip angle atan2 (the
+  sideways speed, the speed) past 0x583240 (0x58338C): cancel x= 0x583244 (0x583390), push x=
+  0x583248 (0x583394), no damping. (+0x6B8 set takes 0x583398 .. 0x5833A0, the same values.)
+- u = cancel - push + damping within +-1; the rider's torque = -u x 0x583230 (x 0.8 with car +
+  0x7A1 bit 1, and +0x648 mixes in 0x5833A4 / 0x5833A8 and the lean x 0.2).
+- The rider's body +0x678 (its rate +0x67C, 0x2FDE48) follows 0x583204 x the lean + (1 - 0x583204)
+  x u: a spring 0x583208, damping 0x58320C, more damping 0x583218 while it comes back toward the
+  middle and t is within 0x583214, its rate within +-0x583210, stopped at its aim. (0x2FDD60 moves
+  that aim by 0x583348 in some race states, car +0x32 3 or 4 above 0x58334C over car +0x3C: not
+  followed.)
+- The roll rate += (P + 0x130 + P + 0x134, the roll levers) x (+0x6BC + the rider's torque) x dt
+  within +-4 pi; the roll += the rate x dt within +-60 degrees for a bike (45 otherwise), the rate 0
+  there, unless the word 0x582D1C is set (0x3136C8).
+
+| Block | Word | Scale | SCUS-97502 | Use |
+| --- | --- | --- | --- | --- |
+| +0x30 | 0x583230 | 9.8 | 1225 | the rider's most torque |
+| +0x3D (s8) | 0x583234 | 0.0191 | 0 | the roll rate x the peak force |
+| +0x43 .. +0x45 (s8) | 0x58324C .. 0x583254 | 0.1 | 2, 2, 2 | the spins' terms |
+| +0x46 / +0x47 | 0x583384 / 0x583388 | degrees | 60 / 60 | the aim's limit |
+| +0x3A / +0x3B / +0x3C | 0x583240 / 44 / 48 | degrees, 0.01, 0.01 | 23, 0, 0.3 | the slide |
+| +0x4F / +0x50 / +0x51 | 0x58338C / 90 / 94 | degrees, 0.01, 0.01 | 45, 0, 0.3 | a computer's slide |
+| +0x33 / +0x37 | 0x58337C / 0x583380 | 0.01 / (pi / 4), 0.01 | 1.146 / 1.7 | a computer's spring and damping |
+| +0x34, +0x32, +0x35 | 0x583360 .. 0x583368 | 0.01 / (pi / 4) | 0.866, 0.993, 1.337 | the player's spring table |
+| +0x3E, +0x36, +0x3F | 0x583370 .. 0x583378 | 0.01 | 1.8, 1.9, 2.0 | the player's damping table |
+| +0x17 | 0x583204 | 0.01 | 0.7 | the lean in the body's aim |
+| +0x12 / +0x13 / +0x15 | 0x583208 / 0C / 10 | 0.5, 0.1, 1 | 30, 5, 50 | the body's follower |
+| +0x1A / +0x1B | 0x583214 / 0x583218 | degrees, 1 | 40, 10 | its return damping |
+
+The player's F +0x6C0 / +0x6C4 are set once (0x30B0F0) by blending neighboring rows of the two
+tables by a measure of the bike and rider's shape (over 0.635 the first row; 0.585 .. 0.635 and
+0.555 .. 0.585 blends). GT4R takes the middle rows (0.993, 1.9) until that measure is followed.
+
+GT4R steps the roll in the attitude step itself, with that step's +0x6BC, where the program waits for
+the next step's start; the rider's states are taken as clear.
 
 ## Plan
 
