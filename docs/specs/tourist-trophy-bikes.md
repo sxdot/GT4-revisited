@@ -14,6 +14,15 @@ Seca the Honda FTR '05 rides at 80 to 100 km/h, shifts, steers, leans and brakes
 - At rest the bike falls over.
 - The rider's steering (0x2EB130, below) is not carried, nor the converter's suspension travel for a
   bike.
+- No rider is drawn: the bike files have none (info +0x34 is 0); the rider is a figure of its own.
+
+## The bike as drawn
+
+A race bike's body (`car/open/<model>`) draws its steering head, fork and swingarm in frames the race sets each frame
+from the hubs and the steering, and its wheels in them: [model.md](../formats/model.md) "A bike's moving parts"
+(callbacks 20, 21 and 22 of Tourist Trophy's car callback 0x41D438, set by 0x41B548; the wheels by callbacks 48 and 49).
+The frames' bounds are the bike file's own geometry, not the bike row's, so each bike's fork travel, steering lock and
+swingarm swing are its own; the hubs come from the simulation (`race/car_pose.h` `bike_frames`).
 
 ## The converter
 

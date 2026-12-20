@@ -595,6 +595,23 @@ CarVisual::CarVisual(render::GpuContext& ctx, ByteSpan file, ByteSpan pat, const
         for (const scene::Mesh& mesh : m.meshes) any |= !mesh.indices.empty();
         if (any) to_gpu(link_parts_[k], std::move(m));
     }
+    // A bike's moving parts (docs/formats/model.md "A bike's moving parts"): the shapes the body's program draws under
+    // callback 20 but not 21 (the steering head), under 21 (the fork's lower legs) and under 22 (the swingarm), each an
+    // item of its own drawn in its frame (bike_frames). A script's turn among them is drawn as made.
+    if (bike_ && reads.callbacks.count(20) && reads.callbacks.count(21) && reads.callbacks.count(22)) {
+        const u16 ids[3] = {20, 21, 22};
+        for (size_t k = 0; k < 3; ++k) {
+            mdls::Scene sc = body_scene(false, opt.lamp_level);
+            sc.callback_values[ids[k]] = 0;
+            if (k == 1) sc.callback_values[20] = 0;
+            sc.only_inside = ids[k];
+            mdls::Converted parts(body, sc, &shared);
+            scene::Model m = build_levels(parts, 0, kLevels, 0, name + "/bike");
+            bool any = false;
+            for (const scene::Mesh& mesh : m.meshes) any |= !mesh.indices.empty();
+            if (any) to_gpu(bike_parts_[k], std::move(m));
+        }
+    }
     // Wheels and tires, still and turning. Both sets are in units of the rim's radius, modelled
     // as a left wheel with the outer face at x = 0.
     if (fitted_rim || !wheel_set.empty()) {
@@ -616,7 +633,9 @@ CarVisual::CarVisual(render::GpuContext& ctx, ByteSpan file, ByteSpan pat, const
                     // The turning tire is the set's second list of pictures.
                     mdls::Converted& converted = tires.try_emplace(tire_at, tire_set, ts, &shared).first->second;
                     scene::Model tire = build_levels(converted, th.models > u32(side) ? side : 0, kWheelLevels, th.texture_lists > 1 ? turning : 0, "tire");
-                    reshape_tire(tire, spec.tire_width[axle], spec.rim_radius[axle], spec.tire_radius[axle]);
+                    // (a bike's: its file's tire, centered on the axle, in units of the file's rim)
+                    if (bike_) car::size_bike_tire(tire, *bike_, axle, bike_->rim_radius[axle]);
+                    else reshape_tire(tire, spec.tire_width[axle], spec.rim_radius[axle], spec.tire_radius[axle]);
                     gt3r::course::append_model(both, std::move(tire));
                 }
                 // The face is drawn through outside slot 2: the still picture the level asks for or the
@@ -639,7 +658,7 @@ CarVisual::CarVisual(render::GpuContext& ctx, ByteSpan file, ByteSpan pat, const
                 }
                 bool any = false;
                 for (const scene::Mesh& mesh : both.meshes) any |= !mesh.indices.empty();
-                scale_wheel_normals(both, spec.rim_radius[axle]);
+                scale_wheel_normals(both, bike_ ? bike_->rim_radius[axle] : spec.rim_radius[axle]);
                 if (any) to_gpu(wheels_[w][size_t(turning)], std::move(both));
             }
         }
@@ -678,7 +697,9 @@ CarVisual::CarVisual(render::GpuContext& ctx, ByteSpan file, ByteSpan pat, const
                     ts.resolve_callbacks = true;
                     mdls::Converted& converted = tires.try_emplace(tire_at, tire_set, ts, &shared).first->second;
                     tire = build_levels(converted, th.models > u32(side) ? side : 0, 1, 0, "tire");
-                    reshape_tire(tire, spec.tire_width[axle], spec.rim_radius[axle], spec.tire_radius[axle]);
+                    // (a bike's: its file's tire, centered on the axle, in units of the file's rim)
+                    if (bike_) car::size_bike_tire(tire, *bike_, axle, bike_->rim_radius[axle]);
+                    else reshape_tire(tire, spec.tire_width[axle], spec.rim_radius[axle], spec.tire_radius[axle]);
                 }
                 {
                     gt3r::gtm1::Options o = car_options();
@@ -1171,6 +1192,13 @@ void CarVisual::add_items(std::vector<render::DrawItem>& items, const CarState& 
         for (size_t k = 0; k < link_parts_.size() && k < frames.size(); ++k)
             if (link_parts_[k]) items.push_back({link_parts_[k].get(), body * frames[k], lod});
     }
+    std::optional<BikeFrames> bike;
+    if (bike_) {
+        bike = bike_frames(s, spec_, *bike_);
+        const Mat4* frame[3] = {&bike->head, &bike->fork, &bike->swingarm};
+        for (size_t k = 0; k < 3; ++k)
+            if (bike_parts_[k]) items.push_back({bike_parts_[k].get(), body * *frame[k], lod});
+    }
     for (int w = 0; w < 4; ++w) {
         if (bike_ && (w & 1)) continue;
         // The brake parts in the wheel's frame; the tire and the wheel turned and scaled in it, with
@@ -1205,7 +1233,11 @@ void CarVisual::add_items(std::vector<render::DrawItem>& items, const CarState& 
         const render::GpuModel* wheel = wheels_[size_t(w)][turning ? 1 : 0] ? wheels_[size_t(w)][turning ? 1 : 0].get() : wheels_[size_t(w)][0].get();
         // (The program's matrix at the wheel's callback is in the body's frame: taken into the course's around the body.)
         Mat4 m = wheel_matrix(s, spec_, w);
-        if (wheel_program_[size_t(w)].m != Mat4{}.m) m = body * wheel_program_[size_t(w)] * render::inverse(body) * m;
+        if (bike) {
+            // (a bike's: the front wheel at the fork's frame, the rear at the swingarm's end, both on the middle line)
+            const float r = bike_->rim_radius[w / 2];
+            m = body * (w == 0 ? bike->fork : bike->rear_wheel) * render::rotate_x(-s.wheels[w].spin) * render::scale({r, r, r});
+        } else if (wheel_program_[size_t(w)].m != Mat4{}.m) m = body * wheel_program_[size_t(w)] * render::inverse(body) * m;
         if (const render::GpuModel* near = showroom_wheels_[size_t(w)].get(); near && lod == 0) {
             // The showroom wheel, its turning shown by copies of it turned back over the last step's turn about its axle
             // (+x; the right wheels' frame turned half a turn about y, so their turn the other way).
@@ -1311,8 +1343,10 @@ bool rim_hidden(const gt3r::race::Occluder& body, const gt3r::race::RimDisc& dis
 void CarVisual::add_loose_wheel(std::vector<render::DrawItem>& items, int wheel, const Mat4& hub) const {
     const size_t w = size_t(wheel) & 3;
     if (!wheels_[w][0]) return;
-    const float r = spec_.rim_radius[w / 2];
-    items.push_back({wheels_[w][0].get(), hub * render::translate({-0.5f * spec_.tire_width[w / 2], 0, 0}) * render::scale({r, r, r}), 0});
+    // (a bike's wheel and tire are centered on the axle, in units of its file's rim)
+    const float r = bike_ ? bike_->rim_radius[w / 2] : spec_.rim_radius[w / 2];
+    const float out = bike_ ? 0.0f : -0.5f * spec_.tire_width[w / 2];
+    items.push_back({wheels_[w][0].get(), hub * render::translate({out, 0, 0}) * render::scale({r, r, r}), 0});
 }
 
 void wheel_ground(const CarState& s, const float (&tire_radius)[2], const course::Runway* road, render::Vec3 (&out)[4]) {

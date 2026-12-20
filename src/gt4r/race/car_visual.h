@@ -278,6 +278,8 @@ private:
     // The suspension links (open-wheel cars) and their parts: the shapes the body's program draws in each link's frame.
     std::vector<car::SuspensionLink> links_;
     std::vector<std::unique_ptr<render::GpuModel>> link_parts_;
+    // A bike's moving parts (bike_frames): the steering head, the fork's lower legs, the swingarm.
+    std::array<std::unique_ptr<render::GpuModel>, 3> bike_parts_;
     float glow_gain_ = 0;
     std::array<std::array<std::unique_ptr<render::GpuModel>, 2>, 4> wheels_; // [wheel][turning]: tire and wheel
     // Showroom wheels (Options::showroom_car): the nearest level's tire and wheel per wheel, and the masks of their spin

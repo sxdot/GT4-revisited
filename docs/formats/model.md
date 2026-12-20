@@ -293,7 +293,8 @@ to two cars when the open top is chosen. Offsets from the file's start:
   file `<model>.pat` beside it), with the wheel and tire sets. `car/lod/<model>` has no body (+0x18 is 0): only the
   wheel set and the two tire sets. No bike file has a wing or a driver. `ttap0001`'s showroom body is 0.75 m wide,
   1.10 m high and 1.85 m long without its wheels. The wheel set's four models are kept; a bike draws model 0 in front
-  and model 2 behind, one wheel on each axle on the middle line, where its [geometry](#bike-geometry) puts them.
+  and model 2 behind, one wheel on each axle on the middle line, where its [geometry](#bike-geometry) puts them (in a race,
+  on its [moving parts](#a-bikes-moving-parts)).
 
 ### Bike geometry
 
@@ -304,17 +305,21 @@ set"). Checked on all 264 `car/menu` and `car/open` files; no Gran Turismo 4 car
 block.
 
 ```
-+0x00 f32 x3  0, y, z: the steering axis's top     (R1 ttya0001: 0.523, -0.492)
-+0x10 f32 x3  0, y, z: a lower point of that axis  (-0.105, -0.789)
-+0x1C f32 x2  y, z ❓                               (0.042, 0.723)
-+0x24 f32 x2  a range ❓                            (-0.06, 0.06)
-+0x2C f32 x2  a range, radians ❓                   (-0.367, 0.367)
-+0x34 f32 x3  0, y, z: the rear axle                (-0.101, 0.580)
-+0x40 f32 x2  a range, radians ❓                   (-0.131, 0.105)
++0x00 f32     0
++0x04 f32 x3  x, y, z: the steering axis's top, the head (R1 ttya0001: 0, 0.523, -0.492)
++0x10 f32 x3  x, y, z: a lower point of that axis      (0, -0.105, -0.789)
++0x1C f32     the fork's offset: the front axle ahead of the axis (0.042)
++0x20 f32     the fork's length: the front axle below the head along the axis (0.723)
++0x24 f32 x2  the fork's bounds (-0.06, 0.06)
++0x2C f32 x2  the steering's bounds, radians (-0.367, 0.367)
++0x34 f32 x3  x, y, z: the rear axle                  (0, -0.101, 0.580)
++0x40 f32 x2  the swingarm's bounds about its angle at rest, radians (-0.131, 0.105)
 +0x48 f32 x3  front wheel: rim radius, tire radius, half the tire's width (0.216, 0.300, 0.060)
 +0x54 f32 x3  rear wheel: the same                  (0.216, 0.311, 0.095)
 ```
 
+The model's origin is the swingarm's pivot. Over the 264 files: the fork's offset 0 to 0.09 m, its length 0.62 to 0.90
+m, each pair of bounds about 0 and the steering's the same both ways (0.26 to 0.73 radians).
 - The axis through the two points leans back by the bike's rake: 25.3 degrees on the R1, 29.0 on
   the BMW K1200S, 20 to 32 on every bike.
 - Both tires stand on one ground, the rear axle's height less the rear tire's radius (the R1's at
@@ -331,6 +336,41 @@ block.
 - The brake discs', sprockets' and chain's pictures are cut-outs (texel alpha 0 or 255) that the
   bike's draw programs alpha-test; a bike's body, wheels and tires are built with the program's
   test and culling, as a race car's are, so their clear texels leave holes.
+
+### A bike's moving parts
+
+Code: `car_pose.*` (`bike_frames`), `car_visual.cpp`. A bike's body draws its steering head, fork and swingarm under
+callbacks of its own and its two wheels where the program calls for them. Tourist Trophy's car callback (0x41D438, the
+same object as Gran Turismo 4's with 67 ids) answers:
+
+| Id | What it does |
+|---|---|
+| 20-35 | Multiplies by matrix id - 20 of CarModel +0x1A0 (0x40 bytes each), reads 0: a car's suspension links, a bike's parts (below) |
+| 48, 49 | Draws the front (48) or rear (49) wheel, wheel 0 or 2: in the program's matrix (49: moved the swingarm's length, the rear axle's distance from the origin, along +z), turned about x by its spin, scaled by the geometry's rim radius; its tire set, then its wheel model, as callbacks 15 and 36 draw a car's. No move to an outer face: a bike's wheel and tire are drawn centered on the axle |
+| 56, 57, 62-65 | Morph weights (CarModel +0x80, +0x84; 62-65: +0xDC + 0x3C (id - 62): the fork's place in its travel is +0xDC, the swingarm's +0x154, 0..1). No bike body has a morphed shape |
+| 66 | Reads CarModel +0x90 |
+
+On every one of the 132 race bodies (`car/open`) the program draws callback 21 inside callback 20, the front wheel (48)
+inside 21, and the rear wheel (49) inside callback 22, apart from them. The shapes under 20 (the fork's top, the bars,
+the headlamp) and under 21 (the fork's legs) are modelled in place: the program moves into the head's frame before them
+with the head's inverse (the FTR's (0, -0.371, 0.658) and -25.09 degrees about x for its head and 25.37 degree rake).
+The swingarm's shapes are modelled along +z from the pivot.
+
+Each frame (0x41B548, after the links' 0x41B270, from 0x4193F8), in the model's frame:
+
+- **20, the steering head** (0x41B428): translate(the head), turn about x by the rake (CarModel +0x5E0 = atan((the
+  axis point's z - the head's z) / (its y - the head's y)), set with +0x5E4 at load, 0x41AA04), turn about y by the
+  front wheel's steering angle (wheel +0x10, degrees) held within the steering's bounds.
+- **21, the fork**: the front hub put into the head's frame (20's inverse); its y + the fork's length held within (-the
+  bounds' second, -the first), less the fork's length, is the fork's slide along the axis: translate(0, that, -the
+  fork's offset). CarModel +0xDC: that place's share of the travel.
+- **22, the swingarm**: turn about x by -atan(the rear hub's y / its z), held within the bounds about its angle at rest
+  (CarModel +0x5E4 = -atan(the rear axle's y / its z)). CarModel +0x154: its share of the bounds.
+
+The hubs are the wheels' own (wheel 0 and 2 of the model, +0xAC and +0x124), so the wheels stay on the fork and the
+swingarm wherever the simulation puts the hubs, within those bounds. Here: the shapes under 20 but not 21, under 21 and
+under 22 are items of their own drawn in those frames (`Scene::only_inside`), the wheels in the fork's frame and at the
+swingarm's end. A body's script turn among the head's shapes (the FTR's shape 18) is drawn as made.
 
 ### Car info (+0x10)
 

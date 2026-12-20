@@ -10,6 +10,7 @@
 #include "gt4r/formats/db/specdb.h"
 #include "gt4r/formats/model/car_model.h"
 #include "gt4r/menu/layout.h"
+#include "gt4r/race/car_pose.h"
 #include "gt4r/script/adc.h"
 #include "gt4r/sim/program.h"
 #include "gt4r/sim/tt_bike_row.h"
@@ -152,7 +153,7 @@ TEST(tourist_trophy_bike_wheels) {
 }
 
 // Every bike file's geometry (car_model.h BikeGeometry): a steering axis leaning back 20 to 32 degrees, the rear axle
-// behind the head, 17-inch rims on most. The Yamaha YZF-R1 '05 (ttya0001): 25.3 degrees, the rear axle 0.580 behind
+// behind the head, 17-inch rims on most, the fork's, the steering's and the swingarm's bounds about 0. The Yamaha YZF-R1 '05 (ttya0001): 25.3 degrees, the rear axle 0.580 behind
 // the origin and 0.101 below it.
 TEST(tourist_trophy_bike_geometry) {
     const auto disc = tt_disc();
@@ -171,6 +172,10 @@ TEST(tourist_trophy_bike_geometry) {
             const float rake = std::atan2(g->head[1] - g->axis[1], g->head[0] - g->axis[0]) * 57.2958f;
             CHECK(rake > 20 && rake < 32);
             CHECK(g->rear_axle[1] > 0 && g->head[1] < 0);
+            // The moving parts' bounds (race/car_pose.h bike_frames): each about 0, the lock the same both ways.
+            CHECK(g->fork_length > 0.6f && g->fork_length < 0.95f && g->fork_offset >= 0 && g->fork_offset < 0.1f);
+            CHECK(g->travel[0] < 0 && g->travel[1] > 0 && g->swing[0] < 0 && g->swing[1] > 0);
+            CHECK(g->lock[1] > 0.25f && g->lock[1] < 0.75f && g->lock[0] == -g->lock[1]);
         }
     CHECK(bikes == 2 * 132);
     const std::optional<Bytes> r1 = read_file(*disc, "car/menu/ttya0001");
@@ -193,6 +198,48 @@ TEST(cars_have_no_bike_geometry) {
             CHECK(!car::bike_geometry(*file, car::CarFile::parse(*file)));
         }
     if (!cars) SKIP("GT4R_DISC not set");
+}
+
+// A bike's moving parts' frames (race/car_pose.h bike_frames) on a made-up geometry with the Honda FTR '05's numbers: with
+// the hubs where its model has its axles the front wheel is drawn at the front hub and the rear one at the rear hub; the
+// steering stops at the lock, the fork at its travel and the swingarm at its bounds.
+TEST(bike_part_frames) {
+    namespace render = gt3r::render;
+    car::BikeGeometry g;
+    g.head[0] = 0.6146f, g.head[1] = -0.4384f, g.axis[0] = 0.4271f, g.axis[1] = -0.5273f;
+    g.fork_offset = 0.072f, g.fork_length = 0.75f, g.travel[0] = -0.1f, g.travel[1] = 0.1f, g.lock[0] = -0.6283f, g.lock[1] = 0.6283f;
+    g.rear_axle[0] = -0.0325f, g.rear_axle[1] = 0.5644f, g.swing[0] = -0.1745f, g.swing[1] = 0.1745f;
+    // The front axle at rest: the fork's length down the axis from the head, the offset ahead of it.
+    const float rake = g.rake();
+    CHECK(std::abs(rake * 57.2958f - 25.37f) < 0.05f);
+    const render::Vec3 front{0, g.head[0] - g.fork_length * std::cos(rake) + g.fork_offset * std::sin(rake),
+                             g.head[1] - g.fork_length * std::sin(rake) - g.fork_offset * std::cos(rake)};
+    const render::Vec3 rear{0, g.rear_axle[0], g.rear_axle[1]};
+    // A bike standing on the course's axes: the model's frame is the course's with z turned round.
+    race::CarState s;
+    s.body_placed = true;
+    s.wheels[0].center = {front.x, front.y, -front.z};
+    s.wheels[2].center = {rear.x, rear.y, -rear.z};
+    const race::CarSpec spec;
+    const auto origin = [](const render::Mat4& m) { return render::Vec3{m.m[12], m.m[13], m.m[14]}; };
+    const auto near = [](const render::Vec3& a, const render::Vec3& b) { return render::length(a - b) < 1e-4f; };
+    race::BikeFrames f = race::bike_frames(s, spec, g);
+    CHECK(near(origin(f.head), {0, g.head[0], g.head[1]}));
+    CHECK(near(origin(f.fork), front));
+    CHECK(near(origin(f.rear_wheel), rear));
+    CHECK(near(origin(f.swingarm), {0, 0, 0}));
+    // Steered past the lock: turned by the lock about the axis, the front axle still on the fork.
+    s.wheels[0].steer = 1.0f;
+    f = race::bike_frames(s, spec, g);
+    const render::Mat4 locked = render::translate({0, g.head[0], g.head[1]}) * render::rotate_x(rake) * render::rotate_y(g.lock[0]);
+    for (int k = 0; k < 16; ++k) CHECK(std::abs(f.head.m[size_t(k)] - locked.m[size_t(k)]) < 1e-5f);
+    // A front hub far below and a rear one far above: the fork at its longest, the swingarm at its bound.
+    s.wheels[0].steer = 0;
+    s.wheels[0].center.y -= 1.0f, s.wheels[2].center.y += 1.0f;
+    f = race::bike_frames(s, spec, g);
+    CHECK(std::abs(render::inverse(f.head).transform_point(origin(f.fork)).y + g.fork_length + g.travel[1]) < 1e-4f);
+    const render::Vec3 up = origin(f.rear_wheel);
+    CHECK(std::abs(-std::atan(up.y / up.z) - (g.swing_rest() + g.swing[0])) < 1e-4f);
 }
 
 // A showroom bike (car/menu/<model>): the body with one wheel and tire on each axle, on the middle line, both tires

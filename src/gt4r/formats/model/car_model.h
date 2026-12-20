@@ -50,19 +50,36 @@ struct TireTops {
 TireTops tire_tops(ByteSpan file, const CarFile& c);
 
 // A bike's geometry (Tourist Trophy's bike files: info +0x60 -> 24 floats; docs/formats/model.md
-// "Bike geometry"), in the model's frame (y up, the front at -z), metres. The steering axis runs
-// through `head` and `axis`; both tires stand on one ground, the rear one under `rear_axle`.
+// "Bike geometry"), in the model's frame (y up, the front at -z), metres and radians. The steering axis
+// runs through `head` and `axis`; both tires stand on one ground, the rear one under `rear_axle`. The
+// model's origin is the swingarm's pivot.
 struct BikeGeometry {
     float head[2] = {};      // +0x08: y, z of a point at the steering axis's top
     float axis[2] = {};      // +0x14: y, z of a lower point on the steering axis
+    float fork_offset = 0;   // +0x1C: the front axle ahead of the steering axis
+    float fork_length = 0;   // +0x20: the front axle below `head` along the axis
+    float travel[2] = {};    // +0x24, +0x28: the fork's bounds (the axle's place along the axis, negated)
+    float lock[2] = {};      // +0x2C, +0x30: the steering's bounds
     float rear_axle[2] = {}; // +0x38: y, z
+    float swing[2] = {};     // +0x40, +0x44: the swingarm's bounds about its angle at rest
     float rim_radius[2] = {}, tire_radius[2] = {}, half_width[2] = {}; // +0x48: front, then rear
     // The ground's height: under the rear tire.
     float ground() const { return rear_axle[0] - tire_radius[1]; }
     // The front axle's y, z: its tire on the ground, `wheelbase` ahead of the rear axle (0: where
     // the steering axis is at that height).
     void front_axle(float wheelbase, float out[2]) const;
+    // The steering axis's lean back from upright.
+    float rake() const;
+    // The swingarm's angle at rest (about x, from the pivot back to the rear axle) and its length.
+    float swing_rest() const;
+    float swing_length() const;
 };
+// A bike's tire set (in units of its rim's radius, the tire from about 0.84 to 1.30, its inside within
+// the rim) reshaped to axle `axle`'s tire in units of `unit` (1: metres; the rim's radius: the wheel's
+// own units): the part inside the rim scaled by the rim's radius, the rest stretched to reach the
+// tire's; across, the set's width made the tire's, centered on the axle.
+void size_bike_tire(gt3r::scene::Model& tire, const BikeGeometry& g, int axle, float unit);
+
 // Nothing for a file without one (every car's).
 std::optional<BikeGeometry> bike_geometry(ByteSpan file, const CarFile& c);
 

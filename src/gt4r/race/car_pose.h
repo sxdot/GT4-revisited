@@ -46,6 +46,19 @@ void scale_wheel_normals(gt3r::scene::Model& m, float rim_radius);
 // with no camber), one of a link in that earlier link's frame.
 std::vector<gt3r::render::Mat4> link_frames(const CarState& s, const CarSpec& spec, const std::vector<car::SuspensionLink>& links);
 
+// A bike's moving parts in the model's frame (docs/formats/model.md "A bike's moving parts"), from the
+// front and rear hubs (drawn_hub) and the steering of wheel 0:
+// - `head`: the steering head, turning with the steering about the steering axis (its y): the parts the
+//   body draws under callback 20 (the fork's top, the bars, the headlamp);
+// - `fork`: the fork's lower legs, sliding along that axis to the front hub within the fork's travel
+//   (callback 21), the front wheel at its origin;
+// - `swingarm`: turned about x through the pivot (the origin) toward the rear hub within its bounds
+//   (callback 22); `rear_wheel` its length along it.
+struct BikeFrames {
+    gt3r::render::Mat4 head, fork, swingarm, rear_wheel;
+};
+BikeFrames bike_frames(const CarState& s, const CarSpec& spec, const car::BikeGeometry& g);
+
 // A state between two steps' for a frame shown between them (`t` 0 at `a`, 1 at `b`): the body's
 // place and axes, the wheels' places, steering, roll and travel blended; the rest is `b`'s.
 CarState blend_states(const CarState& a, const CarState& b, float t);

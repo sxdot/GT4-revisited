@@ -95,6 +95,38 @@ std::vector<Mat4> link_frames(const CarState& s, const CarSpec& spec, const std:
     return out;
 }
 
+BikeFrames bike_frames(const CarState& s, const CarSpec& spec, const car::BikeGeometry& g) {
+    // The hubs in the model's frame.
+    const Mat4 body = body_matrix(s, spec);
+    const render::Vec3 origin{body.m[12], body.m[13], body.m[14]};
+    const render::Vec3 axes[3] = {{body.m[0], body.m[1], body.m[2]}, {body.m[4], body.m[5], body.m[6]}, {body.m[8], body.m[9], body.m[10]}};
+    const auto hub = [&](int w) {
+        const render::Vec3 c = drawn_hub(s, spec, w) - origin;
+        return render::Vec3{render::dot(c, axes[0]), render::dot(c, axes[1]), render::dot(c, axes[2])};
+    };
+    BikeFrames f;
+    // The head: at the axis's top, leaned back by the rake about x, turned about the axis by the steering within
+    // the lock (a positive steering angle turns the front to the right: a negative turn about +y).
+    float steer = -s.wheels[0].steer;
+    if (steer < g.lock[0]) steer = g.lock[0];
+    else if (g.lock[1] < steer) steer = g.lock[1];
+    f.head = render::translate({0, g.head[0], g.head[1]}) * render::rotate_x(g.rake()) * render::rotate_y(steer);
+    // The fork: the front hub's place along the axis, within the travel; the axle the fork's offset ahead of it.
+    float along = render::inverse(f.head).transform_point(hub(0)).y + g.fork_length;
+    if (-g.travel[0] < along) along = -g.travel[0];
+    else if (along < -g.travel[1]) along = -g.travel[1];
+    f.fork = f.head * render::translate({0, along - g.fork_length, -g.fork_offset});
+    // The swingarm: toward the rear hub, its turn from rest within the bounds.
+    const render::Vec3 rear = hub(2);
+    const float rest = g.swing_rest();
+    float turn = std::fabs(rear.z) > 1e-4f ? -std::atan(rear.y / rear.z) - rest : 0.0f;
+    if (turn < g.swing[0]) turn = g.swing[0];
+    else if (g.swing[1] < turn) turn = g.swing[1];
+    f.swingarm = render::rotate_x(turn + rest);
+    f.rear_wheel = f.swingarm * render::translate({0, 0, g.swing_length()});
+    return f;
+}
+
 bool wheel_turning(const WheelState& w, float step) { return std::fabs(w.spin_rate * step) * (180.0f / kPi) > 5.0f; }
 
 namespace {
