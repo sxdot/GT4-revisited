@@ -1007,6 +1007,7 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
     if (tt) p.set_f(0x18, tt->wheelbase90);
     F yaw_extra = kZero;
     F ballast_height = kZero; // (Tourist Trophy's bikes: the ballast's height byte +0x09 x 0.01, by its share of the mass)
+    F roll_extra = kZero;     // (and the roll inertia the ballast's height adds)
     // Ballast: the mass, and the front's share and the yaw inertia moved by its place.
     if (s.b(0x05) != 0) {
         const F share = front, at = int_to_f(50 - s32(s8(s.b(0x06)))) * kCenti, kg = int_to_f(s.b(0x05));
@@ -1017,7 +1018,12 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
         front = ((mass * share) + (kg * at)) / total;
         const F db = wb * (front - at), dc = wb * (share - front);
         yaw_extra = ((mass * dc) * dc) + ((kg * db) * db);
-        if (tt) ballast_height = ((int_to_f(s8(s.b(0x09))) * kCenti) * kg) / total;
+        if (tt) {
+            const F hb = int_to_f(s8(s.b(0x09))) * kCenti;
+            ballast_height = (hb * kg) / total;
+            const F d = hb - ballast_height;
+            roll_extra = ((mass * ballast_height) * ballast_height) + ((kg * d) * d);
+        }
     }
     {
         const F wb = p.f(0x18);
@@ -1214,6 +1220,14 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
     p.set_f(0x11C, p.f(0x10) / pitch), p.set_f(0x120, p.f(0x14) / pitch);
     const F roll = s.b(0x26) ? europe_share(program, 0x150, int_to_f(s.b(0x26)) * kHundred) : F::raw(0x44FA0000);
     p.set_f(0x124, p.f(0x28) / roll), p.set_f(0x128, p.f(0x2C) / roll);
+    // Tourist Trophy's bikes (0x309D54): the roll inertia the byte x 10 (2,000 when 0) with the ballast's, and on wheel
+    // layout kind 1 both levers 0.5 over it.
+    if (tt) {
+        F bike_roll = s.b(0x26) ? int_to_f(s.b(0x26)) * F::raw(0x41200000) : F::raw(0x44FA0000);
+        if (s.b(0x05) != 0) bike_roll = bike_roll + roll_extra;
+        p.set_f(0x124, p.f(0x28) / bike_roll), p.set_f(0x128, p.f(0x2C) / bike_roll);
+        if (program.b(layout_row(p)) == 1) p.set_f(0x124, kHalf / bike_roll), p.set_f(0x128, kHalf / bike_roll);
+    }
     // 0x360A78: the dampers' square-law table.
     if (g) {
         const u32 S = Program::kStatic;

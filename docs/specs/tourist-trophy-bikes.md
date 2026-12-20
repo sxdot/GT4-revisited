@@ -157,6 +157,11 @@ Readers of the steering head (followed through the car record's +0x10):
 GT4R carries phase 7's factor, the steering camber, the trail and the four hub switches (sim/
 tt_bike_row.h, rules_steer, rules_speeds); the tires' widths in the race are the bike row's.
 
+The roll's inertia and levers (0x309D54): for a bike the spec's byte +0x26 x 10 (2,000 when 0;
+Gran Turismo 4's x 100), plus with ballast the bike's mass x h^2 + the ballast's kg x (b - h)^2 (b
+the ballast's height +0x09 x 0.01, h its share b x kg / the total); the levers P + 0x130 / + 0x134
+the half tracks P + 0x28 / + 0x2C over it, and on wheel layout kind 1 both 0.5 over it.
+
 ## The rider's steering
 
 Phase 5 for a bike (0x2EB7D8 -> 0x2EAFE8 -> 0x2EB130) takes the place of Gran Turismo 4's
