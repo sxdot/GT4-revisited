@@ -93,7 +93,7 @@ std::optional<TtRider> tt_rider(const Program& program, s16 spec_20) {
         if (!v) ok = false;
         return v ? *v : 0;
     };
-    auto sb = [&](u32 o) { return s32(s8(u8(b(o)))); };
+    auto sb = [&](u32 o) { return s32(int8_t(u8(b(o)))); };
     auto sh = [&](u32 o) { return s32(s16(u16(b(o) | (b(o + 1) << 8)))); };
     const F milli = F::raw(0x3A83126F), tenth = F::raw(0x3DCCCCCC), micro = F::raw(0x358637BB), deg = F::raw(0x3C8EFA34);
     const F gravity = F::raw(0x411CCCCC), hundred = F::raw(0x42C80000), one = F::raw(0x3F800000);
