@@ -190,6 +190,7 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
         equipment_[i] = e.equipment;
         build_spec(db, program, e.equipment, course_kind_, specs_[i]);
         bike_.resize(entries.size()), bike_state_.resize(entries.size());
+        if (i == 0) tt_static_found_ = tt_static_block(program).has_value();
         bike_[i] = bike::is_bike(specs_[i].sh(0x1C), specs_[i].sh(0x1E)) ? 1 : 0;
         if (i == 0) {
             const char* on = std::getenv("GT4R_TT_BIKES");
@@ -452,9 +453,11 @@ void Session::probe(size_t i, const char* where) {
         if (gx_[i].body.tt_balance) {
             const TtBalance& b = gx_[i].body.balance;
             LOG_WARN("Bike probe: car %zu balance torque %.1f spring %.3f damp %.3f aim limit %.4f slide %.4f (%.2f %.2f) damp peak %.4f "
-                     "gyro %.2f %.2f %.2f roll levers %.5f %.5f",
+                     "gyro %.2f %.2f %.2f roll levers %.5f %.5f; spec kind %u inertia bytes %u %u %u ballast %u static %s",
                      i, h(b.torque_max), h(b.spring), h(b.damp), h(b.aim_limit), h(b.slide), h(b.slide_cancel), h(b.slide_spring),
-                     h(b.damp_peak), h(b.gyro_steer), h(b.gyro_yaw[0]), h(b.gyro_yaw[1]), h(p.roll_lever[0]), h(p.roll_lever[1]));
+                     h(b.damp_peak), h(b.gyro_steer), h(b.gyro_yaw[0]), h(b.gyro_yaw[1]), h(p.roll_lever[0]), h(p.roll_lever[1]),
+                     unsigned(specs_[i].b(0x02)), unsigned(specs_[i].b(0x24)), unsigned(specs_[i].b(0x25)), unsigned(specs_[i].b(0x26)),
+                     unsigned(specs_[i].b(0x05)), tt_static_found_ ? "found" : "none");
         }
     }
 }

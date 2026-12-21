@@ -467,7 +467,7 @@ private:
     bool bike(size_t i) const { return i < bike_.size() && bike_[i] && !bikes_on_gt4_; }
     // The bikes run on Gran Turismo 4's own two-wheeler (the car rules, wheel layout 1); GT4R_TT_BIKES=standin: on bike.h;
     // GT4R_BIKE_PROBE: each step's phases checked on the bikes, the first runaway value and the first steps' state logged.
-    bool bikes_on_gt4_ = false, bike_probe_ = false;
+    bool bikes_on_gt4_ = false, bike_probe_ = false, tt_static_found_ = false;
     std::vector<u8> probe_told_;
     int probe_lines_ = 0;
     void probe(size_t i, const char* where);
