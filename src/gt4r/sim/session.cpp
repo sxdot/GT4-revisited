@@ -413,7 +413,7 @@ void Session::probe(size_t i, const char* where) {
         if (big(c.w[w].rim_speed, 300) || big(c.w[w].load, 1e5) || big(c.w[w].susp, 5)) bad = "wheel";
     const bool early = steps_ < 3 && probe_lines_ < 80;
     // every half second, the bike's lean and steering (car 0, once a step)
-    if (!bad && !early && i == 0 && gt4_rules_ && steps_ % 30 == 0 && std::strcmp(where, "steering (phase 7)") == 0) {
+    if (!bad && !early && i == 0 && gt4_rules_ && (steps_ % 30 == 0 || (std::getenv("GT4R_BIKE_DENSE") && steps_ >= 430 && steps_ <= 560)) && std::strcmp(where, "steering (phase 7)") == 0) {
         const auto& b = gx_[i].body;
         LOG_WARN("Bike lean: step %u v %.2f lat %.3f roll %.4f rate %.4f aim %.4f lean %.3f torque wheels %.1f rider %.1f steer %.4f "
                  "srate %.4f yaw %.4f slip0 %.4f lat0 %.1f lat1 %.1f load %.0f %.0f cam %.1f %.1f",
@@ -421,6 +421,9 @@ void Session::probe(size_t i, const char* where) {
                  h(b.rider_torque), h(c.steer_cmd), h(b.in_line_x480), h(c.yaw_rate), h(c.w[0].slip_dir), h(gx_[i].chassis.wheel_lat[0]),
                  h(gx_[i].chassis.wheel_lat[1]), h(c.w[0].load), h(c.w[1].load),
                  h(gx_[i].tires.camber_force[0]), h(gx_[i].tires.camber_force[1]));
+        LOG_WARN("Bike legs: step %u pitch %.4f prate %.4f vz %.3f z %.3f upz %.4f susp %.4f %.4f x_ground %.4f %.4f dv %.3f %.3f",
+                 unsigned(steps_), h(c.pitch), h(c.pitch_rate), h(c.vel.z), h(c.pos.z), h(c.up.z), h(c.w[0].susp), h(c.w[1].susp),
+                 h(c.susp_x[0]), h(c.susp_x[1]), h(c.w[0].damper_v), h(c.w[1].damper_v));
         return;
     }
     if (!bad && !early) return;
