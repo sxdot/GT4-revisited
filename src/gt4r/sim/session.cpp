@@ -248,6 +248,7 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
                         if (const auto rider = tt_rider(program, s16(specs_[i].h(0x20)))) r.x.steer.tt_rider = true, r.x.steer.rider = *rider;
                         if (const auto bal = tt_balance(program)) r.x.body.tt_balance = true, r.x.body.balance = *bal;
                         if (const auto cam = tt_camber(program)) r.x.tires.tt_camber = true, r.x.tires.camber = *cam;
+                        r.x.body.tt_wheels = true;
                     }
             gx_[i] = r.x;
             layouts_[i] = r.layout;

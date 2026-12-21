@@ -64,6 +64,7 @@ struct BodyExtra {
     std::array<u8, 4> contact{};   // wheel + 0xDC: 0 off the ground, 1 on it, 2 landed this step, 3 left it this step
     // Tourist Trophy's bikes: the roll by the rider's balance (rules_body.cpp tt_roll) in place of the in-line terms
     bool tt_balance = false;
+    bool tt_wheels = false;        // Tourist Trophy's bike: its wheels' places (0x312420) and travel (0x312010)
     TtBalance balance{};
     F roll_torque;                 // F + 0x6BC: the roll's torque from the wheels
     F rider_body, rider_body_rate; // F + 0x678 / + 0x67C: the rider's body across the bike

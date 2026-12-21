@@ -81,14 +81,34 @@ void wheel(ex::Car& c, BodyExtra& x, const BodyGlobals& g, const SuspensionCar& 
     const AxleBody& b = x.axle[a];
     const F droop = c.hold != 0 ? b.hold_droop : s.droop;
     const F dt = c.dt;
-    F free = wh.susp + (wh.damper_v + (((wh.spring_f + wh.damper_f) / b.wheel_mass) * kHalf) * dt) * dt;
+    F free, acc = k0;
+    if (x.tt_wheels) {
+        // Tourist Trophy's (0x312010): the wheel's own weight along the body's up axis in its acceleration, and where that
+        // leaves it off the ground, the step again on the mean of that and the acceleration at the place it reaches.
+        const F weight = c.up.z * F::raw(0x411CCCCC); // (9.8)
+        acc = ((wh.spring_f + wh.damper_f) / b.wheel_mass) + weight;
+        free = wh.susp + (wh.damper_v + (acc * kHalf) * dt) * dt;
+        if (free < x_ground) {
+            const F v = wh.damper_v;
+            const F a2 = ((-free * k + damper(s, b, g, v, u32(a))) / b.wheel_mass) + weight;
+            const F mean = (acc + a2) * kHalf;
+            free = wh.susp + ((v + acc * dt) + (mean * kHalf) * dt) * dt;
+            acc = mean;
+        }
+    } else
+        free = wh.susp + (wh.damper_v + (((wh.spring_f + wh.damper_f) / b.wheel_mass) * kHalf) * dt) * dt;
     if (droop < free) free = droop;
     else if (free < s.bump_limit) free = s.bump_limit;
     if (free < x_ground) { // off the ground
         const F at = free;
         wh.spring_f = -at * k;
         if (at == droop) wh.damper_v = k0;
-        else {
+        else if (x.tt_wheels) { // (❓ as the program has it: the speed plus the acceleration plus the step's length)
+            F v = wh.damper_v + (acc + dt);
+            if (kOne < v) v = kOne;
+            else if (v < kMinusOne) v = kMinusOne;
+            wh.damper_v = v;
+        } else {
             F v = c.inv_dt * (at - wh.susp);
             if (kOne < v) v = kOne;
             else if (v < kMinusOne) v = kMinusOne;
@@ -258,6 +278,15 @@ void susp_coords(ex::Car& c, const BodyExtra& x, const WheelLayout& l) {
         const F hub = (c.pos.z + wh.hub.z) + c.up.z * drop; // 0x369760
         const size_t a = axle_of(l, w);
         F h = hub - (wh.ground + wh.bump);
+        if (x.tt_wheels) {
+            // Tourist Trophy's (0x312420): the tire's round crown, half its width on a wheel of camber kind 2, against the
+            // ground's up z, and the rest of its radius by cos (the roll), less the radius along the body's up axis.
+            const F half = l.camber_thrust[size_t(w)] == 2 ? c.p.width[a] * kHalf : k0;
+            const F r = c.p.tire_radius[a];
+            F under = (wh.ground + wh.bump) + half * c.ground_up.z;
+            under = under + (r - half) * gt3r::ee::cos(c.roll);
+            h = hub - (under - r * c.up.z);
+        }
         h = (h * c.ground_up.z) / x.contact_up[size_t(w)];
         c.susp_x[size_t(w)] = ((h - c.p.tire_radius[a]) + c.p.susp[a].offset) - drop;
     }

@@ -287,6 +287,24 @@ tables by a measure of the bike and rider's shape (over 0.635 the first row; 0.5
 GT4R steps the roll in the attitude step itself, with that step's +0x6BC, where the program waits for
 the next step's start; the rider's states are taken as clear.
 
+## The wheels on the ground
+
+Each wheel's place along its travel at its ground (0x312420, Gran Turismo 4's 0x36A080, run by the
+terrain step 0x312918): the hub's height over its ground less a tire's round crown. For a wheel of
+camber kind 2, half its tire's width (P + 0x2E0, Gran Turismo 4's + 0x2D4) stands at the ground's up z
+and the rest of the radius goes by cos (the roll); the radius along the body's up axis comes back:
+h = hub - (ground + bump + w / 2 x up_ground.z + (r - w / 2) x cos (roll) - r x up.z), then as Gran
+Turismo 4's, x up_ground.z / (the wheel's normal . up) - r + the axle's offset - the rest drop. A
+leaning bike's wheel so meets the road (w / 2) x (1 - cos (lean)) lower than a flat tire would. (A
+wheel of the car whose record's byte +0x7A1 has bit 5 set stands at 3 m.)
+
+The wheel's travel (0x312010, Gran Turismo 4's 0x369DE8) adds the wheel's own weight, 9.8 x the
+body's up z, to its acceleration; where the step leaves it off the ground it is taken again on the
+mean of that and the acceleration at the place reached (the spring there and the damper at the
+speed it had). Off the ground its speed becomes the old one + that acceleration + the step's length
+❓ (as the program adds them), held to [-1, 1]. The settings' +0x5F (0x583270, 0 on SCUS-97502)
+would divide the spring and damper by cos (the lean).
+
 ## The tires' camber force
 
 The slip-angle forces' routine (0x2F6EF0, Gran Turismo 4's 0x352408) has its own camber force for
