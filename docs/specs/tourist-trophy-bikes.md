@@ -334,6 +334,17 @@ gt4count.ins, roadnoiz.es, sdvol.dat, the shutter banks) are in `sound_tt/sound/
 effect index is `se.inf`. GT4R serves a `sound/...` name from those folders when the disc has no
 `sound/` of its own (`disc_sound_path`, sound_library.h).
 
+The race's mix reads the program's own tables. The views' gains (0x584BD8, read by 0x3A0B48 into
+floats x 0.01) are Gran Turismo 4's five rows of 24 words with columns 17 to 21 filled for sounds of
+its own (view 0: 900, 1100, 250, 600, 130), so only the last two columns hold 100; the first 17 are
+Gran Turismo 4's (the engine 6.5, the exhaust 7.0 from the rider's own view). The block of numbers
+(0x584ED0, after the same twelve curve records; 0x2F3D30 makes it into floats) is 0x40 bytes: the
+whine p[0..4] as Gran Turismo 4's, two bytes 0, the road's roar p[8..0xF], two records of 0x10 for
+the wind and the rider's rush (+0x10, +0x20: drag 70 and 120, then Gran Turismo 4's wind bytes, a
+byte of its own (80, 40) ❓, and the rush's six), the levels p[0x30..0x33] (10, 10, 20, 25) and the
+contacts p[0x3A], p[0x3C], p[0x3D]: the same values as Gran Turismo 4's. Without the gains every
+channel stood at 1.0, a sixth of the engine's and exhaust's own.
+
 ## Plan
 
 Run the bikes on Gran Turismo 4's own two-wheeler (the car rules with layout 1), then change each

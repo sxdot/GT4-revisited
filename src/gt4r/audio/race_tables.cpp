@@ -22,19 +22,28 @@ s16 s16_at(ByteSpan d, size_t o) { return s16(rd16(d, o)); }
 // and hold 100 in every row, which is what the table is known by.
 constexpr size_t kGainRow = 2 * RaceSoundTables::kChannels, kSpare = 7;
 
-bool find_gains(ByteSpan d, RaceSoundTables& t, size_t* where = nullptr) {
+// Tourist Trophy's table (its 0x3A0B48 reads it, at 0x584BD8 in SCUS-97502) has the same five rows with five more
+// columns of its own sounds, so only its last two hold 100; it is known by that and by the other views' silent
+// columns as well: the turbo's two (2, 3) from views 1 and 3, the in-car rush (7) from every view but the first.
+bool find_gains(ByteSpan d, RaceSoundTables& t, size_t* where = nullptr, size_t spare = kSpare) {
     u8 tail[2 * kSpare];
-    for (size_t i = 0; i < kSpare; ++i) tail[2 * i] = 100, tail[2 * i + 1] = 0;
-    const size_t size = kGainRow * RaceSoundTables::kViews, lead = kGainRow - sizeof tail;
+    for (size_t i = 0; i < spare; ++i) tail[2 * i] = 100, tail[2 * i + 1] = 0;
+    const size_t tail_size = 2 * spare;
+    const size_t size = kGainRow * RaceSoundTables::kViews, lead = kGainRow - tail_size;
     const u8* const begin = d.data();
     const u8* const end = begin + d.size();
     for (const u8* p = begin;;) {
-        p = std::search(p, end, tail, tail + sizeof tail);
+        p = std::search(p, end, tail, tail + tail_size);
         if (p == end) return false;
         const size_t at = size_t(p - begin);
         bool ok = at >= lead && (at - lead) % 2 == 0 && at - lead + size <= d.size();
-        for (int v = 1; ok && v < RaceSoundTables::kViews; ++v) ok = std::memcmp(p + kGainRow * size_t(v), tail, sizeof tail) == 0;
+        for (int v = 1; ok && v < RaceSoundTables::kViews; ++v) ok = std::memcmp(p + kGainRow * size_t(v), tail, tail_size) == 0;
         for (size_t k = 0; ok && k < size; k += 2) ok = s16_at(d, at - lead + k) >= 0;
+        if (ok && spare != kSpare) {
+            const auto g = [&](size_t v, size_t c) { return s16_at(d, at - lead + kGainRow * v + 2 * c); };
+            ok = g(0, 0) > 0 && g(0, 7) > 0 && g(1, 2) == 0 && g(1, 3) == 0 && g(3, 2) == 0 && g(3, 3) == 0;
+            for (size_t v = 1; ok && v < size_t(RaceSoundTables::kViews); ++v) ok = g(v, 7) == 0;
+        }
         if (ok) {
             for (int v = 0; v < RaceSoundTables::kViews; ++v)
                 for (int c = 0; c < RaceSoundTables::kChannels; ++c)
@@ -110,6 +119,44 @@ constexpr size_t kRecord = 0x28, kBlock = 0x2A;
 
 bool curve_record(ByteSpan d, size_t at) { return at + kRecord <= d.size() && d[at] <= 1 && d[at + 1] == 4 && d[at + 2] == 4 && d[at + 3] == 4; }
 
+// Tourist Trophy's block (its 0x2F3D30 makes it into floats; 0x584ED0 in SCUS-97502), 0x40 bytes: the whine p[0..4] as
+// Gran Turismo 4's; two bytes then the road's roar p[8..0xF]; two records of 0x10 for the wind and the rider's rush
+// (+0x10 and +0x20, the first used here: drag / 10, (factor / 1000)², speeds x 10 km/h, revs x 100, the most / 10, a
+// byte / 100 of its own ❓, then the rush's six as Gran Turismo 4's p[0x16..0x1B]); the levels p[0x30..0x33] and the
+// contacts' p[0x3A], p[0x3C], p[0x3D] in Gran Turismo 4's scales.
+bool tt_params(const u8* p, size_t left, RaceSoundTables& t) {
+    if (left < 0x40) return false;
+    const u8* w = p + 0x10;
+    if (p[0x02] == 0 || p[0x06] != 0 || p[0x07] != 0 || p[0x0B] >= p[0x0C] || w[0x02] >= w[0x03] || w[0x04] > w[0x05] || w[0x0A] >= w[0x0B] ||
+        p[0x30] == 0 || p[0x31] == 0 || std::memcmp(w + 0x08, p + 0x28, 7) != 0)
+        return false;
+    RaceSoundTables::Params& o = t.params;
+    const float kmh10 = 10.0f / 3.6f;
+    const float drag = float(w[0x00]) / 10.0f;
+    const auto square = [](float v) { return v * v; };
+    o.wind_gain = drag * square(float(w[0x01]) / 10.0f / 100.0f);
+    o.wind_speed_lo = float(w[0x02]) * kmh10, o.wind_speed_hi = float(w[0x03]) * kmh10;
+    o.wind_rpm_lo = float(w[0x04]) * 100.0f, o.wind_rpm_hi = float(w[0x05]) * 100.0f;
+    o.wind_max = float(w[0x06]) / 10.0f;
+    o.incar_gain = drag * square(float(w[0x09]) / 10.0f / 100.0f);
+    o.incar_speed_lo = float(w[0x0A]) * kmh10, o.incar_speed_hi = float(w[0x0B]) * kmh10;
+    o.incar_pitch_lo = float(w[0x0C]) / 100.0f, o.incar_pitch_hi = float(w[0x0D]) / 100.0f;
+    o.incar_max = float(w[0x0E]) / 10.0f;
+    o.roar_narrow = float(p[0x08]) / 100.0f, o.roar_wide = float(p[0x09]) / 100.0f;
+    o.roar_gain = float(p[0x0A]) / 100.0f;
+    o.roar_speed_lo = float(p[0x0B]) * kmh10, o.roar_speed_hi = float(p[0x0C]) * kmh10;
+    o.roar_pitch_lo = float(p[0x0D]) / 100.0f, o.roar_pitch_hi = float(p[0x0E]) / 100.0f;
+    o.roar_max = float(p[0x0F]) / 10.0f;
+    o.whine_gain_lo = float(p[0x00]) / 100.0f, o.whine_gain_hi = float(p[0x01]) / 100.0f;
+    o.whine_torque = float(p[0x02]) * 9.8f;
+    o.whine_pitch_lo = float(p[0x04]) / 10.0f;
+    o.whine_pitch_rate = (float(p[0x03]) / 10.0f - o.whine_pitch_lo) / 1047.1976f;
+    o.engine_level = float(p[0x30]) / 100.0f, o.exhaust_level = float(p[0x31]) / 100.0f;
+    o.turbine_level = float(p[0x32]) / 100.0f, o.blowoff_scale = float(p[0x33]) / 10.0f;
+    o.clash_scale = float(p[0x3A]) / 100.0f, o.clash_mid = float(p[0x3C]) / 100.0f, o.clash_hard = float(p[0x3D]) / 100.0f;
+    return true;
+}
+
 bool find_params(ByteSpan d, RaceSoundTables& t) {
     for (size_t at = 0; at + kRecord <= d.size(); at += 4) {
         if (!curve_record(d, at) || (at >= kRecord && curve_record(d, at - kRecord))) continue;
@@ -119,6 +166,7 @@ bool find_params(ByteSpan d, RaceSoundTables& t) {
         const size_t b = at + kRecord * n;
         if (b + kBlock > d.size()) continue;
         const u8* p = d.data() + b;
+        if (tt_params(p, size_t(d.data() + d.size() - p), t)) return true;
         // (the wind's and the cabin's speeds and revs rise; the whine's torque is not 0)
         if (p[0x02] == 0 || p[0x10] >= p[0x11] || p[0x12] > p[0x13] || p[0x17] >= p[0x18] || p[0x09] >= p[0x0A]) continue;
         RaceSoundTables::Params& o = t.params;
@@ -174,6 +222,7 @@ RaceSoundTables RaceSoundTables::find(ByteSpan image) {
     size_t gains = 0;
     t.found_gains = find_gains(image, t, &gains);
     t.found_afterfire = t.found_gains && find_afterfire(image, gains, t);
+    if (!t.found_gains) t.found_gains = find_gains(image, t, &gains, 2); // (Tourist Trophy's: no afterfire table before it)
     if (!t.found_gains && find_float_gains(image, t)) t.found_gains = true, t.option_level = false, t.layer_adsr1 = LayerPlayer::kPrologueAdsr1, t.prologue = true;
     t.found_mics = find_mics(image, t);
     t.found_params = find_params(image, t);
