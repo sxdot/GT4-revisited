@@ -53,6 +53,23 @@ struct TtBikeSettings {
 };
 std::optional<TtBikeSettings> tt_bike_settings(const Program& program);
 
+// A bike tire's camber force (0x2F6EF0, the slip-angle forces' routine, for a wheel of camber kind 2): the settings block's
+// values as the race's start (0x2FF088) turns them into words.
+struct TtCamber {
+    gt3r::ee::F inv_ref;     // 1 / +0x20 -> 0x58321C: the lean (in degrees) at which the force is whole
+    gt3r::ee::F gain;        // +0x21 x 0.01 -> 0x583220
+    gt3r::ee::F ramp_lo, ramp_hi, ramp_slope; // +0x22 / +0x23 km/h -> 0x583224 / 0x583228, 0x58322C: the force fades in
+                                               // with the rim's speed between them
+    gt3r::ee::F slide_lo, slide_hi, slide_floor, slide_slope; // +0x26 / +0x27 km/h, 1 - (100 - +0x28) x 0.01 -> 0x7673E4 ..
+                                                              // 0x7673F0: the factor of the hub's sideways speed (0x2FF020)
+    u32 slide_both = 0;      // +0x29 -> 0x583350: that factor on the slip-angle force too
+    u32 combined = 0;        // +0x64 -> 0x583274: the camber force held so the sum of both is within the friction circle
+};
+std::optional<TtCamber> tt_camber(const Program& program);
+// 0x2FEFB8: the camber force's share at the rim's speed v. 0x2FF020: its factor at the hub's sideways speed v.
+gt3r::ee::F tt_camber_ramp(const TtCamber& k, gt3r::ee::F v);
+gt3r::ee::F tt_camber_slide(const TtCamber& k, gt3r::ee::F v);
+
 // The rider's steering (0x2EAFE8 and 0x2EB130, the input phase's for a bike): the settings block's values as the race's
 // start (0x2FF088) turns them into the words the routines read, and the converter's two (P + 0x1140 / + 0x1144).
 struct TtRider {

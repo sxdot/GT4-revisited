@@ -83,6 +83,45 @@ std::optional<TtBikeSettings> tt_bike_settings(const Program& program) {
     return s;
 }
 
+std::optional<TtCamber> tt_camber(const Program& program) {
+    using gt3r::ee::int_to_f;
+    const auto blk = settings_block(program);
+    if (!blk) return std::nullopt;
+    bool ok = true;
+    auto b = [&](u32 o) -> u32 {
+        const auto v = block_byte(program, *blk, o);
+        if (!v) ok = false;
+        return v ? *v : 0;
+    };
+    const F one = F::raw(0x3F800000), centi = F::raw(0x3C23D70A), kmh = F::raw(0x3E8E38E3);
+    TtCamber k;
+    k.inv_ref = b(0x20) ? one / int_to_f(s32(b(0x20))) : F();
+    k.gain = int_to_f(s32(b(0x21))) * centi;
+    k.ramp_lo = int_to_f(s32(b(0x22))) * kmh, k.ramp_hi = int_to_f(s32(b(0x23))) * kmh;
+    k.ramp_slope = k.ramp_lo < k.ramp_hi ? one / (k.ramp_hi - k.ramp_lo) : F();
+    k.slide_lo = int_to_f(s32(b(0x26))) * kmh, k.slide_hi = int_to_f(s32(b(0x27))) * kmh;
+    k.slide_floor = one - int_to_f(100 - s32(b(0x28))) * centi;
+    k.slide_slope = b(0x26) < b(0x27) ? (k.slide_floor - one) / (k.slide_hi - k.slide_lo) : F();
+    k.slide_both = b(0x29), k.combined = b(0x64);
+    if (!ok) return std::nullopt;
+    return k;
+}
+
+F tt_camber_ramp(const TtCamber& k, F v) {
+    if (v < F()) v = -v;
+    if (v <= k.ramp_lo) return F();
+    if (k.ramp_hi <= v) return F::raw(0x3F800000);
+    return (v - k.ramp_lo) * k.ramp_slope;
+}
+
+F tt_camber_slide(const TtCamber& k, F v) {
+    if (v < F()) v = -v;
+    if (v <= k.slide_lo) return F::raw(0x3F800000);
+    if (k.slide_hi <= v) return k.slide_floor;
+    // ❓ as the program has it: above 1 between the two speeds (the slope is the floor less 1 over the band)
+    return F::raw(0x3F800000) - (v - k.slide_lo) * k.slide_slope;
+}
+
 std::optional<TtRider> tt_rider(const Program& program, s16 spec_20) {
     using gt3r::ee::int_to_f;
     const auto blk = settings_block(program);

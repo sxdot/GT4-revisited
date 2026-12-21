@@ -5,6 +5,7 @@
 
 #include "gt4r/sim/car_layout.h"
 #include "gt4r/sim/rules.h"
+#include "gt4r/sim/tt_bike_row.h"
 
 namespace gt4r::sim::rules {
 
@@ -46,6 +47,8 @@ struct TireExtra {
     std::array<F, 4> curve_a;                       // wheel +0x5C: curve A at the slip angle
     std::array<F, 4> camber_force;                  // car + 0x534 + 4 w: the camber's lateral force
     F mean_slip;                                    // F + 0x46C: the mean slip angle of the wheels ahead of the center of gravity
+    bool tt_camber = false;                         // Tourist Trophy's bike: its camber force (tt_bike_row.h TtCamber)
+    TtCamber camber{};
 };
 
 // Every member of TireExtra with its place in Gran Turismo 4's record: v(name, index (-1: single),

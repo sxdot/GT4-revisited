@@ -287,6 +287,24 @@ tables by a measure of the bike and rider's shape (over 0.635 the first row; 0.5
 GT4R steps the roll in the attitude step itself, with that step's +0x6BC, where the program waits for
 the next step's start; the rider's states are taken as clear.
 
+## The tires' camber force
+
+The slip-angle forces' routine (0x2F6EF0, Gran Turismo 4's 0x352408) has its own camber force for
+a wheel of camber kind 2 (both of a bike's). The lean e is the roll less the ground's, plus the
+wheel's camber on side 1; a front wheel (fore-aft byte above 0) on the middle line takes away the
+steering command x the steering camber P + 0x1050 x cos (the lean). Then:
+
+- u = e x (1 / +0x20) x -180 / pi, held to [-1, 1]: whole at +0x20 degrees (40 on SCUS-97502);
+- x +0x21 x 0.01 (0.6), x the share at the rim's speed (0x2FEFB8): 0 up to +0x22 km/h (10), 1
+  from +0x23 (60), straight between;
+- where the hub's sideways speed (wheel +0x2C) x u is above 0, x its factor there (0x2FF020): 1 up
+  to +0x26 km/h (25), 1 - (100 - +0x28) x 0.01 (0.3) from +0x27 (30); between, 1 less (v - the
+  first) x (that less 1) / (the band), which rises above 1 ❓; on the slip-angle force too where +0x29
+  is set (1);
+- x the low-speed fade where the tire is not of the direct kind; with tire byte +0x1DA 1 the
+  slip-angle force and then the camber force are each held within the friction circle (+0x64 set:
+  their sum), and the camber force x the peak force is the wheel's.
+
 ## The bikes' sounds
 
 The program names a bike's banks with the format strings `%s/engine/%05d` and `%s/%s/%05d`

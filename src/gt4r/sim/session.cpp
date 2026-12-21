@@ -247,6 +247,7 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
                         speeds.tire_width = r.car.p.width; // (P + 0x2D4: the bike row's)
                         if (const auto rider = tt_rider(program, s16(specs_[i].h(0x20)))) r.x.steer.tt_rider = true, r.x.steer.rider = *rider;
                         if (const auto bal = tt_balance(program)) r.x.body.tt_balance = true, r.x.body.balance = *bal;
+                        if (const auto cam = tt_camber(program)) r.x.tires.tt_camber = true, r.x.tires.camber = *cam;
                     }
             gx_[i] = r.x;
             layouts_[i] = r.layout;
@@ -414,10 +415,11 @@ void Session::probe(size_t i, const char* where) {
     if (!bad && !early && i == 0 && gt4_rules_ && steps_ % 30 == 0 && std::strcmp(where, "steering (phase 7)") == 0) {
         const auto& b = gx_[i].body;
         LOG_WARN("Bike lean: step %u v %.2f lat %.3f roll %.4f rate %.4f aim %.4f lean %.3f torque wheels %.1f rider %.1f steer %.4f "
-                 "srate %.4f yaw %.4f slip0 %.4f lat0 %.1f lat1 %.1f load %.0f %.0f",
+                 "srate %.4f yaw %.4f slip0 %.4f lat0 %.1f lat1 %.1f load %.0f %.0f cam %.1f %.1f",
                  unsigned(steps_), h(c.speed), h(c.lat_speed), h(c.roll), h(c.roll_rate), h(b.rider_aim), h(b.in_line_x65c), h(b.roll_torque),
                  h(b.rider_torque), h(c.steer_cmd), h(b.in_line_x480), h(c.yaw_rate), h(c.w[0].slip_dir), h(gx_[i].chassis.wheel_lat[0]),
-                 h(gx_[i].chassis.wheel_lat[1]), h(c.w[0].load), h(c.w[1].load));
+                 h(gx_[i].chassis.wheel_lat[1]), h(c.w[0].load), h(c.w[1].load),
+                 h(gx_[i].tires.camber_force[0]), h(gx_[i].tires.camber_force[1]));
         return;
     }
     if (!bad && !early) return;

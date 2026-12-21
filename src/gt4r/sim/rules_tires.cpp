@@ -255,7 +255,26 @@ void tire_slip_force(ex::Car& c, TireExtra& x, const WheelLayout& l, const SlipF
         x.curve_a[size_t(i)] = ca;
         F u1 = sign * ca;
         F cam = F();
-        if (l.camber_thrust[size_t(i)] == 2) {
+        if (l.camber_thrust[size_t(i)] == 2 && x.tt_camber) {
+            // Tourist Trophy's (0x2F6EF0): the lean less the ground's, the wheel's camber on side 1, a front wheel on the
+            // middle line less the command x the steering camber x cos (the lean); whole at the reference angle, x the gain, x
+            // its share at the rim's speed, and x its factor at the hub's sideways speed where that pushes the same way.
+            const TtCamber& k = x.camber;
+            const F d = c.roll - c.ground_roll;
+            F e = d;
+            const u8 side = l.side[size_t(i)];
+            if (side == 1) e = d + w.camber;
+            else if (side != 0 && s8(l.fore_aft[size_t(i)]) > 0) e = d - c.steer_cmd * (c.p.steer_camber * gt3r::ee::cos(d));
+            e = e * (k.inv_ref * F::raw(0xC2652EE2)); // (x -180 / pi)
+            if (kOne < e) e = kOne;
+            else if (e < kMinusOne) e = kMinusOne;
+            cam = (e * k.gain) * tt_camber_ramp(k, w.rim_speed);
+            if (F() < w.hub_vy * cam) {
+                const F f = tt_camber_slide(k, w.hub_vy);
+                cam = cam * f;
+                if (k.slide_both) u1 = u1 * f;
+            }
+        } else if (l.camber_thrust[size_t(i)] == 2) {
             const F d = c.roll - c.ground_roll;
             F e = l.side[size_t(i)] == 1 ? d + w.camber : d - w.camber;
             e = e / (g.camber_ref * kDegree);
@@ -267,6 +286,15 @@ void tire_slip_force(ex::Car& c, TireExtra& x, const WheelLayout& l, const SlipF
         if (r.x1da == 1) {
             if (w.circle < u1) u1 = w.circle;
             else if (u1 < -w.circle) u1 = -w.circle;
+            if (x.tt_camber && l.camber_thrust[size_t(i)] == 2) { // (Tourist Trophy's: the camber force within the circle too)
+                if (x.camber.combined) {
+                    F sum = u1 + cam;
+                    if (w.circle < sum) sum = w.circle;
+                    else if (sum < -w.circle) sum = -w.circle;
+                    cam = sum - u1;
+                } else if (w.circle < cam) cam = w.circle;
+                else if (cam < -w.circle) cam = -w.circle;
+            }
             w.force_a = u1 * w.peak_force;
             x.camber_force[size_t(i)] = cam * w.peak_force;
             w.force_b = F();

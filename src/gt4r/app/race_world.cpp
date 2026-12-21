@@ -485,7 +485,12 @@ RaceWorld::RaceWorld(App& app, const WorldSetup& setup) : app_(app), setup_(setu
             if (app.disc()) program = app.disc()->program_image();
         } catch (const std::exception&) { // (the sound's tables stay flat)
         }
-        m.sound = std::make_unique<audio::RaceSound>(vfs, engine.voices(), sound->driver(), sound->library_ptr(), audio::RaceSoundTables::from_program(program ? ByteSpan(program->program) : ByteSpan{}), music);
+        const audio::RaceSoundTables sound_tables = audio::RaceSoundTables::from_program(program ? ByteSpan(program->program) : ByteSpan{});
+        if (audio::sound_log())
+            LOG_INFO("Sound: the program's tables: gains %d mics %d params %d afterfire %d; engine level %.3f exhaust %.3f",
+                     int(sound_tables.found_gains), int(sound_tables.found_mics), int(sound_tables.found_params),
+                     int(sound_tables.found_afterfire), double(sound_tables.params.engine_level), double(sound_tables.params.exhaust_level));
+        m.sound = std::make_unique<audio::RaceSound>(vfs, engine.voices(), sound->driver(), sound->library_ptr(), sound_tables, music);
         for (const WorldEntry& e : setup.entries)
             if (!m.sound->add_car(*app.db(), e.label, e.equipment ? &*e.equipment : nullptr)) LOG_WARN("Drive: no engine sound for %s", e.label.c_str());
         m.sound->set_course(course_->section(course::kSlotSound), std::make_shared<const course::Runway>(course_->road()));
