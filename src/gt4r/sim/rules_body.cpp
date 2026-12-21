@@ -303,10 +303,12 @@ void terrain(ex::Car& c, BodyExtra& x, const WheelLayout& l) {
     d = d + c.ground_up.x * c.up.x;
     d = d + c.ground_up.y * c.up.y;
     d = d + c.ground_up.z * c.up.z;
+    if (x.tt_wheels && d < kHalf) d = kHalf; // (Tourist Trophy's 0x312918: each held to 0.5 at least)
     c.terrain = d;
     for (int w = 0; w < count(l); ++w) {
         const ex::Vec3& n = c.g[size_t(w)].normal;
         x.contact_up[size_t(w)] = ((n.x * c.up.x) - (n.z * c.up.y)) + (n.y * c.up.z);
+        if (x.tt_wheels && x.contact_up[size_t(w)] < kHalf) x.contact_up[size_t(w)] = kHalf;
     }
     susp_coords(c, x, l);
     c.bump_mask = u8(bump_mask(c, l, 0));
