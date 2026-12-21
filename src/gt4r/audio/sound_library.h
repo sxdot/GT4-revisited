@@ -29,6 +29,12 @@ bool sound_log();
 // holds a music index. Empty when the disc has none.
 std::string sound_region(gt3r::Vfs& vfs);
 
+// Where the disc keeps a sound file named as Gran Turismo 4 names it ("sound/..."). Tourist
+// Trophy's disc keeps the bikes' engine and exhaust banks under motosound/ (engine/<id>,
+// normal0 .. normal3/<id>) and the rest under sound_tt/sound/, with the effect index named
+// se.inf. A path the disc has as named, or has nowhere else, is returned as it is.
+std::string disc_sound_path(const gt3r::Vfs& vfs, const std::string& path);
+
 // A bank of the sequenced music with its sequences.
 struct MusicBank {
     std::shared_ptr<const sound::InstBank> bank;

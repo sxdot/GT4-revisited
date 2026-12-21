@@ -287,6 +287,17 @@ tables by a measure of the bike and rider's shape (over 0.635 the first row; 0.5
 GT4R steps the roll in the attitude step itself, with that step's +0x6BC, where the program waits for
 the next step's start; the rider's states are taken as clear.
 
+## The bikes' sounds
+
+The program names a bike's banks with the format strings `%s/engine/%05d` and `%s/%s/%05d`
+(the variant normal0 .. normal3 or turbo0 .. turbo3), the root `motosound` (the strings sit
+beside `carsound`). The number is the ENGINE row's u16 at +0x18, as on Gran Turismo 4: 1205 for
+the Honda FTR (`motosound/engine/01205`), 804 for the Yamaha TW225. The disc has 102 engine
+banks and 80 to 93 in each variant folder. The race's other sound files (gt4race.ins,
+gt4count.ins, roadnoiz.es, sdvol.dat, the shutter banks) are in `sound_tt/sound/`, where the
+effect index is `se.inf`. GT4R serves a `sound/...` name from those folders when the disc has no
+`sound/` of its own (`disc_sound_path`, sound_library.h).
+
 ## Plan
 
 Run the bikes on Gran Turismo 4's own two-wheeler (the car rules with layout 1), then change each

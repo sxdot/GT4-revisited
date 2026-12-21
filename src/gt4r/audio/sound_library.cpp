@@ -1,5 +1,7 @@
 #include "gt4r/audio/sound_library.h"
 
+#include <vector>
+
 #include "base/log.h"
 #include "vfs/vfs.h"
 
@@ -35,11 +37,24 @@ std::string sound_region(gt3r::Vfs& vfs) {
     return {};
 }
 
+std::string disc_sound_path(const gt3r::Vfs& vfs, const std::string& path) {
+    static const std::string kSound = "sound/";
+    if (path.compare(0, kSound.size(), kSound) != 0 || vfs.exists(path)) return path;
+    const std::string rest = path.substr(kSound.size());
+    std::vector<std::string> tries;
+    if (rest.rfind("engine/", 0) == 0 || rest.rfind("normal", 0) == 0 || rest.rfind("turbo", 0) == 0) tries.push_back("motosound/" + rest);
+    tries.push_back("sound_tt/sound/" + rest);
+    if (rest == "gt4se.inf") tries.push_back("sound_tt/sound/se.inf");
+    for (const std::string& t : tries)
+        if (vfs.exists(t)) return t;
+    return path;
+}
+
 SoundLibrary::SoundLibrary(gt3r::Vfs& vfs, std::string region) : vfs_(vfs), region_(std::move(region)) {
     if (region_.empty()) region_ = sound_region(vfs);
 }
 
-std::optional<Bytes> SoundLibrary::read(const std::string& path) const { return vfs_.read(path); }
+std::optional<Bytes> SoundLibrary::read(const std::string& path) const { return vfs_.read(disc_sound_path(vfs_, path)); }
 
 const sound::EffectIndex& SoundLibrary::effects() {
     std::lock_guard lock(mutex_);
@@ -63,7 +78,7 @@ std::shared_ptr<const sound::InstBank> SoundLibrary::effect_bank(int bank) {
         std::string path = sound::effect_bank_file(u8(bank));
         if (bank == 4 && !shutter_.empty()) path = "sound/gt4shutter" + shutter_ + ".ins";
         // Prologue's fourth bank is the pod's effects.
-        if (bank == 3 && !vfs_.exists(path)) path = "sound/gt4pod.ins";
+        if (bank == 3 && !vfs_.exists(disc_sound_path(vfs_, path))) path = "sound/gt4pod.ins";
         try {
             if (const auto d = read(path)) banks_[i] = std::make_shared<const sound::InstBank>(sound::InstBank::parse(*d));
         } catch (const std::exception& e) {
