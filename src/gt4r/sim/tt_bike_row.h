@@ -100,5 +100,7 @@ std::optional<TtBalance> tt_balance(const Program& program);
 // Tourist Trophy's static block (Gran Turismo 4's 0x620CD8), found through the spec builder's lui / addiu at 0x3A0CBC /
 // 0x3A0E78; none for any other program.
 std::optional<u32> tt_static_block(const Program& program);
+// A byte of Tourist Trophy's program image (Program::b serves only Gran Turismo 4's tables).
+u8 tt_program_byte(const Program& program, u32 addr);
 
 } // namespace gt4r::sim

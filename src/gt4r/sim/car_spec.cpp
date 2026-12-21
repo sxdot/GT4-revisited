@@ -354,8 +354,8 @@ void build_spec(db::SpecDb& db, const Program& program, const Equipment& eq, int
         const bool bike = s.b(0x02) == 1;
         if (bike)
             for (u32 k = 0; k < 3; ++k) s.set_b(0x24 + k, (u32(s.b(0x24 + k)) * 10) & 0xFF);
-        if (const u8 p = program.b(*st + (bike ? 0x13F : 0x13D))) s.set_b(0x25, u32(s.b(0x24)) * p / 100);
-        if (const u8 p = program.b(*st + (bike ? 0x140 : 0x13E))) s.set_b(0x26, u32(s.b(0x24)) * p / 100);
+        if (const u8 p = tt_program_byte(program, *st + (bike ? 0x13F : 0x13D))) s.set_b(0x25, u32(s.b(0x24)) * p / 100);
+        if (const u8 p = tt_program_byte(program, *st + (bike ? 0x140 : 0x13E))) s.set_b(0x26, u32(s.b(0x24)) * p / 100);
     } else {
         if (const u8 p = program.known() ? program.b(Program::kPitchInertiaPct) : 0) s.set_b(0x25, u32(s.b(0x24)) * p / 100);
         if (const u8 p = program.known() ? program.b(Program::kRollInertiaPct) : 0) s.set_b(0x26, u32(s.b(0x24)) * p / 100);

@@ -127,6 +127,12 @@ std::optional<TtRider> tt_rider(const Program& program, s16 spec_20) {
     return r;
 }
 
+u8 tt_program_byte(const Program& program, u32 addr) {
+    const ByteSpan img = program.image();
+    if (addr < program.base() || addr - program.base() >= img.size()) return 0;
+    return img[addr - program.base()];
+}
+
 std::optional<u32> tt_static_block(const Program& program) {
     u32 lui = 0, addiu = 0;
     if (!word(program, 0x3A0CBC, lui) || !word(program, 0x3A0E78, addiu)) return std::nullopt;
