@@ -77,6 +77,9 @@ private:
     std::shared_ptr<const TableCheck> check_;     // (shared likewise: made once per image)
     u32 base_ = 0;
     bool known_ = false, ours_ = false, release_known_ = false, prologue_ = false;
+    // Tourist Trophy's program: Gran Turismo 4's physics block area (0x620AD8 .. its end) served from its own place
+    // there, the same layout with its own values; every other table stays ours.
+    u32 own_from_ = 0, own_to_ = 0, own_at_ = 0;
     bool scaj20066_ = false; // Prologue's Traditional Chinese build: a read outside our tables is at its own place
     Release release_ = Release::Us;
     std::string issue_ = "no program";

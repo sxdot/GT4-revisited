@@ -112,6 +112,24 @@ Program Program::from_core(std::shared_ptr<const gt3r::CoreImage> core, bool pro
     p.check_ = checked(p.core_);
     p.release_known_ = p.check_->release.has_value();
     p.release_ = p.check_->release.value_or(Release::Us);
+    // Tourist Trophy's (CORE.TT: its spec builder's lui / addiu of its static block at 0x3A0CBC / 0x3A0E78).
+    auto word = [&](u32 a) -> u32 {
+        const ByteSpan img = p.core_->program;
+        if (a < p.base_ || a - p.base_ + 4 > img.size()) return 0;
+        const u32 o = a - p.base_;
+        return u32(img[o]) | (u32(img[o + 1]) << 8) | (u32(img[o + 2]) << 16) | (u32(img[o + 3]) << 24);
+    };
+    if (word(0x3A0CBC) == 0x3C0F0058u && (word(0x3A0E78) & 0xFFFF0000u) == 0x25E20000u)
+        for (const TableCheck::Row& r : p.check_->rows)
+            if (r.table && r.table->address == 0x620AD8 && r.found && !r.gap) {
+                p.own_from_ = r.table->address, p.own_to_ = r.table->address + u32(r.table->bytes.size()), p.own_at_ = r.found;
+                static std::atomic<int> told{0};
+                if (told.fetch_add(1) == 0)
+                    for (u32 a = p.own_from_; a < p.own_to_; ++a)
+                        if (const u8 mine = p.core_->program[p.own_at_ + (a - p.own_from_) - p.base_]; mine != r.table->bytes[a - p.own_from_])
+                            LOG_INFO("Program tables: Tourist Trophy's physics block +0x%03X: %u (ours %u)", a - p.own_from_, unsigned(mine),
+                                     unsigned(r.table->bytes[a - p.own_from_]));
+            }
     return p;
 }
 
@@ -129,6 +147,7 @@ const TableCheck& Program::check() const { return check_ ? *check_ : kNoCheck; }
 
 u8 Program::b(u32 addr) const {
     if (ours_) {
+        if (own_to_ && addr >= own_from_ && addr < own_to_) return core_->program[own_at_ + (addr - own_from_) - base_];
         if (const ProgramTable* t = gt4_table_at(addr, release_)) return t->bytes[addr - t->address];
         if (core_ && addr >= base_ && addr - base_ < core_->program.size()) {
             static std::atomic<int> told{0};
