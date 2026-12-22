@@ -345,6 +345,54 @@ byte of its own (80, 40) ❓, and the rush's six), the levels p[0x30..0x33] (10,
 contacts p[0x3A], p[0x3C], p[0x3D]: the same values as Gran Turismo 4's. Without the gains every
 channel stood at 1.0, a sixth of the engine's and exhaust's own.
 
+## The pitch and the tires' braking grip
+
+The attitude step (0x3137C0) takes the pitch's terms from the tires' forces through 0x313440 (Gran
+Turismo 4's 0x36AF30); for a bike (wheel layout kind 1) that routine passes over a wheel with no load,
+and for each other wheel, with f = cos (its steer) x its driving and braking forces (W +0x70, +0x74)
+x its tire's radius r over its axle's distance L (P + 0x10 / + 0x14):
+
+- the pitch moment gains f x r x the pitch lever (Gran Turismo 4's: the force x r x the lever);
+- d = f x r / L leaves the lift with the opposite sign to Gran Turismo 4's (a wheel ahead of the
+  center of gravity -d, one behind +d) and is moved onto that wheel's load (W +0x48, none below 0)
+  the same way: braking loads the front tire, driving the rear.
+
+The pitch's step then, for a bike with F +0x69D bit 2 clear: with d the pitch less the ground's
+(F +0x588 - F +0x594), where d x the pitch rate is below 0 (on its way back) and the bike is on one
+wheel (d above 0 with the front's load 0 and the rear's above 0, or d below 0 with the front's above 0
+and the rear's 0), the torque less the rate x 0x583354 (the settings block's +0x7D x 0.1: 5.0). The
+rate is held within pi for wheel layout kind 1 (pi / 2 for any other), the pitch within pi / 4 unless
+the word 0x582D1C is set.
+
+The tire curves' routine (0x2F6070, Gran Turismo 4's 0x351850) for a bike with +0x69D bit 2 clear
+multiplies each wheel's curve C (W +0x54, the longitudinal force's share) by cos (the roll less the
+ground's) by the mode 0x5833B0 (the settings block's +0x2B, the player's) or 0x5833B4 (+0x2C, a
+computer's: F +0x486 1 or 2, or +0x487 set): 0 not at all, 2 always, any other where the slip ratio
+(W +0x38) is below 0. Both are 1 on SCUS-97502: a leaning bike brakes with cos (the lean) of its
+grip. With F +0x6B8 set the rear's curve D is cut further by F +0x6C9 / +0x6CA and 0x5833D4 /
+0x5833E0: a rider's state GT4R takes as clear.
+
+The suspension step (0x312C40) gives a bike's wheels no steering camber (Gran Turismo 4's
+0x36A758 gives a two-wheeler's the command x P + 0x1004 x cos (the lean)). Its scaling of the
+longitudinal force's load shift by 0x583334 / 0x583338 depends on car + 0x7A1 bits 3 and 4, also
+taken as clear.
+
+Not carried: 0x2F6A50 (Gran Turismo 4's 0x351FA8) takes, for a bike in gear 0 (F +0x540, Gran
+Turismo 4's +0x520), P + 0x48 (the mass) x 2.45 x the throttle (F +0x4B4) off the force along the
+body: the rider walking the bike back. The brakes and clutch (0x2F59C0) are Gran Turismo 4's
+0x3511A0 with the fields moved. 0x2F7870, after the forces across the body and the yaw, is the
+standstill hold with the rider's foot down (it sets F +0x69D bit 0 under 1 km/h): not followed.
+
+## The exhaust
+
+A bike has no afterfire. The flame object's strength (0x3A0580, Gran Turismo 4's 0x3F33A8) is 0 for
+a bike; for anything else it is P + 0x1128 while car + 0x6E0 is 1, as Gran Turismo 4's. P + 0x1128
+is set by 0x3A03D8 (Gran Turismo 4's 0x3F3278, its table at 0x584BB0, the same bytes as Gran Turismo
+4's 0x622320) and for a bike then 1.0 (the spec's +0x120 at 0 or below) or 0.5, but nothing reads it
+for one there. The bike's own exhaust effect (0x2FE5A0, drawn by 0x3CB5E0) is the throttle pedal
+(F +0x4A8, 0 in gear 0), at least 0.2 x (2 idle - rpm) / idle under twice the idle, times the rpm
+(F +0x51A) over the rev limit (the engine block's +0xCC / +0xCE), within [0, 1], x P + 0x1128.
+
 ## Plan
 
 Run the bikes on Gran Turismo 4's own two-wheeler (the car rules with layout 1), then change each
