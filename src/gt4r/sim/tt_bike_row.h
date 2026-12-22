@@ -66,6 +66,9 @@ struct TtCamber {
     u32 combined = 0;        // +0x64 -> 0x583274: the camber force held so the sum of both is within the friction circle
 };
 std::optional<TtCamber> tt_camber(const Program& program);
+// A bike tire's longitudinal grip by the lean (0x2F6070, the tire curves' routine): the settings block's +0x2B (the player's,
+// -> 0x5833B0) and +0x2C (a computer's, -> 0x5833B4): 0 none, 2 curve C x cos (the lean) always, any other while braking.
+std::optional<std::array<u8, 2>> tt_lean_grip(const Program& program);
 // 0x2FEFB8: the camber force's share at the rim's speed v. 0x2FF020: its factor at the hub's sideways speed v.
 gt3r::ee::F tt_camber_ramp(const TtCamber& k, gt3r::ee::F v);
 gt3r::ee::F tt_camber_slide(const TtCamber& k, gt3r::ee::F v);
@@ -111,6 +114,7 @@ struct TtBalance {
     gt3r::ee::F mix;                 // +0x17 x 0.01 -> 0x583204: the rider's lean in the body's aim
     gt3r::ee::F body_spring, body_damp, body_rate_max; // +0x12 x 0.5, +0x13 x 0.1, +0x15 -> 0x583208 / 0C / 10
     gt3r::ee::F body_band, body_return; // +0x1A degrees, +0x1B -> 0x583214 / 0x583218
+    gt3r::ee::F pitch_return;        // +0x7D x 0.1 -> 0x583354: the pitch rate's damping on its way back from one wheel
 };
 std::optional<TtBalance> tt_balance(const Program& program);
 

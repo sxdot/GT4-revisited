@@ -16,6 +16,7 @@ const F kTen = F::raw(0x41200000), kTenth = F::raw(0x3DCCCCCC);
 const F kGravity = F::raw(0x411CCCCC);                                     // 9.8, a unit low
 const F kPitchRate = F::raw(0x3FC90FDA), kRollRate = F::raw(0x41490FDA); // pi / 2 and 4 pi per second
 const F kAngle = F::raw(0x3F490FD9);                                       // pi / 4
+const F kPi = F::raw(0x40490FDA);
 
 int count(const WheelLayout& l) { return l.count < 4 ? l.count : 4; }
 // A wheel's axle, as the program reads it (0 past the layout's count).
@@ -397,7 +398,8 @@ void suspension(ex::Car& c, BodyExtra& x, const ChassisExtra& ch, const WheelLay
         x.contact[size_t(w)] = state;
         const F travel = wh.susp - c.p.susp[a].x_static;
         wh.half_track = half_track(c, l, w, travel);
-        if (l.kind == 1) wh.camber = c.steer_cmd * (c.p.steer_camber * gt3r::ee::cos(c.roll - c.ground_roll));
+        if (l.kind == 1 && x.tt_wheels) {} // (Tourist Trophy's 0x312C40 leaves a bike's wheels' camber)
+        else if (l.kind == 1) wh.camber = c.steer_cmd * (c.p.steer_camber * gt3r::ee::cos(c.roll - c.ground_roll));
         else wh.camber = camber(c, l, w, c.steer_cmd, travel);
     }
     // The anti-roll bars, per wheel group (0x36A048).
@@ -465,6 +467,30 @@ void pitch_terms(const ex::Car& c, const WheelLayout& l, F& moment, F& lift) {
         const F dist = geo ? c.p.dist_rear : c.p.dist_front;
         if (fa > 0) up = up + f / dist;
         else if (fa < 0) up = up - f / dist;
+    }
+    moment = m, lift = up;
+}
+
+// Tourist Trophy's (0x313440) for a bike: a wheel with no load is passed over; its share of the lift, the force x the radius
+// over the distance, is taken again x the radius over the distance, given with the opposite sign and moved onto the wheel's
+// load (none below 0); the pitch moment is the force x the radius over the distance x the radius x the pitch lever.
+static void tt_pitch_terms(ex::Car& c, const WheelLayout& l, F& moment, F& lift) {
+    F m = k0, up = k0;
+    for (int w = 0; w < count(l); ++w) {
+        ex::Wheel& wh = c.w[size_t(w)];
+        if (wh.load == k0) continue;
+        const size_t a = axle_of(l, w), geo = l.geometry[size_t(w)];
+        const F dist = geo ? c.p.dist_rear : c.p.dist_front;
+        const F q = ((gt3r::ee::cos(wh.steer) * (wh.fx_drive + wh.fx_brake)) * c.p.tire_radius[a]) / dist;
+        const F f = q * c.p.tire_radius[a];
+        m = m + f * c.p.pitch_tire[geo];
+        const F d = f / dist;
+        const s8 fa = fore_aft(l, w);
+        F to = k0;
+        if (fa > 0) to = to - d, up = up - d;
+        else if (fa < 0) to = to + d, up = up + d;
+        const F load = wh.load + to;
+        wh.load = load < k0 ? k0 : load;
     }
     moment = m, lift = up;
 }
@@ -565,15 +591,28 @@ void attitude(ex::Car& c, BodyExtra& x, const ChassisExtra& ch, const TireExtra&
     const int n = count(l);
     const F dt = c.dt;
     F moment, lift;
-    pitch_terms(c, l, moment, lift);
+    const bool tt_bike = l.kind == 1 && x.tt_balance;
+    if (tt_bike) tt_pitch_terms(c, l, moment, lift);
+    else pitch_terms(c, l, moment, lift);
     auto damper_of = [&](int w) { return c.w[size_t(w)].load == k0 ? k0 : c.w[size_t(w)].damper_f; };
     // Pitch: the axles' body forces and dampers about their levers, and the tires' moment.
     std::array<F, 4> s{};
     for (int w = 0; w < n; ++w) s[l.axle[size_t(w)] & 3] = s[l.axle[size_t(w)] & 3] + c.body_force[size_t(w)];
     for (int w = 0; w < n; ++w) s[l.axle[size_t(w)] & 3] = s[l.axle[size_t(w)] & 3] + damper_of(w);
-    F rate = c.pitch_rate + (((s[0] * c.p.pitch_lever[0]) - (s[1] * c.p.pitch_lever[1])) + moment) * dt;
-    if (kPitchRate < rate) rate = kPitchRate;
-    else if (rate < -kPitchRate) rate = -kPitchRate;
+    F torque = ((s[0] * c.p.pitch_lever[0]) - (s[1] * c.p.pitch_lever[1])) + moment;
+    F rate_max = kPitchRate;
+    if (tt_bike) {
+        // Tourist Trophy's (0x3137C0): on one wheel (the front off the ground nose up, or the rear nose down) with the pitch
+        // on its way back toward the ground's, its rate damped by 0x583354; the rate within pi for a bike.
+        const F d = c.pitch - c.ground_pitch;
+        const F front = c.w[0].load, rear = c.w[1].load;
+        if (d * c.pitch_rate < k0 && ((k0 < d && front == k0 && k0 < rear) || (d < k0 && k0 < front && rear == k0)))
+            torque = torque - c.pitch_rate * x.balance.pitch_return;
+        rate_max = kPi;
+    }
+    F rate = c.pitch_rate + torque * dt;
+    if (rate_max < rate) rate = rate_max;
+    else if (rate < -rate_max) rate = -rate_max;
     F angle = c.pitch + rate * dt;
     if (angle < -kAngle) angle = -kAngle, rate = k0;
     else if (kAngle < angle) angle = kAngle, rate = k0;

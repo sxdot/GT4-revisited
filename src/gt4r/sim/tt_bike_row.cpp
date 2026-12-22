@@ -207,8 +207,17 @@ std::optional<TtBalance> tt_balance(const Program& program) {
     r.body_spring = int_to_f(b(0x12)) * F::raw(0x3F000000), r.body_damp = int_to_f(b(0x13)) * tenth;
     r.body_rate_max = int_to_f(b(0x15));
     r.body_band = int_to_f(b(0x1A)) * deg, r.body_return = int_to_f(b(0x1B));
+    r.pitch_return = int_to_f(b(0x7D)) * tenth;
     if (!ok) return std::nullopt;
     return r;
+}
+
+std::optional<std::array<u8, 2>> tt_lean_grip(const Program& program) {
+    const auto blk = settings_block(program);
+    if (!blk) return std::nullopt;
+    const auto p = block_byte(program, *blk, 0x2B), q = block_byte(program, *blk, 0x2C);
+    if (!p || !q) return std::nullopt;
+    return std::array<u8, 2>{u8(*p), u8(*q)};
 }
 
 } // namespace gt4r::sim

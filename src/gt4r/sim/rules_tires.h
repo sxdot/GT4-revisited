@@ -49,6 +49,7 @@ struct TireExtra {
     F mean_slip;                                    // F + 0x46C: the mean slip angle of the wheels ahead of the center of gravity
     bool tt_camber = false;                         // Tourist Trophy's bike: its camber force (tt_bike_row.h TtCamber)
     TtCamber camber{};
+    std::array<u8, 2> tt_lean_grip{}; // Tourist Trophy's bike: curve C by the lean, the player's and a computer's (tt_lean_grip)
 };
 
 // Every member of TireExtra with its place in Gran Turismo 4's record: v(name, index (-1: single),

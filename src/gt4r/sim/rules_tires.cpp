@@ -170,6 +170,14 @@ void tire_curves(ex::Car& c, const TireExtra& x, const WheelLayout& l) {
         const Tire& r = tire_record(x, l, i, w.surface);
         lookup2(r.curve_c, r.curve_d, w.slip_ratio, c.t[size_t(i)].long_frac, w.circle);
     }
+    // Tourist Trophy's bike (0x2F6070): curve C x cos (the lean less the ground's), by its mode (a computer's where the control
+    // source is 1 or 2 or a driver kind is set): 2 always, any other above 0 where the slip ratio is below 0.
+    if (l.kind != 1) return;
+    const u8 mode = x.tt_lean_grip[(c.control == 1 || c.control == 2 || c.driver_kind != 0) ? 1 : 0];
+    if (mode == 0) return;
+    const F k = gt3r::ee::cos(c.roll - c.ground_roll);
+    for (int i = 0; i < l.count && i < 4; ++i)
+        if (mode == 2 || c.w[size_t(i)].slip_ratio < F()) c.t[size_t(i)].long_frac = c.t[size_t(i)].long_frac * k;
 }
 
 void tire_long_force(ex::Car& c, const WheelLayout& l, const SlipBytes& sb) {
