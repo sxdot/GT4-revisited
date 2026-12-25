@@ -188,6 +188,10 @@ race's driver sets.
   slot, 0 none); then groups until the count: u8 count (| 0x80: another group follows), u8 4, u8
   bone[4]; per vertex s16 position[3] x scale, s8 normal[3] / 127 (when they have a place), s8
   weight[4] / 127 (summing to 127): 13 bytes, 10 without normals.
+- **Tourist Trophy's packed block** (flags 0xE000; all 2,873 packets of the riders' clothes): f32 position scale, u8 vertices, u8 the
+  normals' place, u8 vertices, u8 0xFD (a 4 there in the block above), 8 bytes; a DMA tag (u16 quadwords, u16 0x7000, u32) and
+  its VIF unpacks, for each batch of up to 32 vertices a run of s16 position[3] (to 0x80), of s8 normal[3] / 127 (0x81), of u16
+  weights (0x82: three of 5 bits, sixteenths, summing to 16) and of u8 bone[3] (0x83: the palette slot x 4, 0xFF none).
 - **The float block**: u16 vertices, u16 the normals' place; groups: u16 count (| 0x8000), u16 4,
   u8 bone[4]; per vertex f32 position[3], normal[3], weight[4].
 - The program blends a group's vertices in VU0 (micro-routine 0x2E8, 0x460 without normals; the micro
@@ -299,7 +303,7 @@ to two cars when the open top is chosen. Offsets from the file's start:
 ### Bike geometry
 
 Code: `car_model.*` (`bike_geometry`, `build_car`). A bike file's info block has one more offset,
-**+0x60 -> 24 floats**, in the model's frame (y up, the front at -z, metres). The same numbers are
+**+0x60 -> 24 floats** of its geometry, then 24 of the rider's places, in the model's frame (y up, the front at -z, metres). The same numbers are
 the bike's `CHASSIS` row's floats in another order ([database.md](database.md) "Tourist Trophy's
 set"). Checked on all 264 `car/menu` and `car/open` files; no Gran Turismo 4 car has the offset's
 block.
@@ -316,6 +320,12 @@ block.
 +0x40 f32 x2  the swingarm's bounds about its angle at rest, radians (-0.131, 0.105)
 +0x48 f32 x3  front wheel: rim radius, tire radius, half the tire's width (0.216, 0.300, 0.060)
 +0x54 f32 x3  rear wheel: the same                  (0.216, 0.311, 0.095)
++0x84 f32 x3  x, y, z: the seat                      (ttap0001: 0, 0.414, 0.203)
++0x90 f32 x3  the pillion's seat                     (0, 0.449, 0.360)
++0x9C f32 x6  the right grip in the steering head's frame, the bar's direction outward there
+              (0.296, -0.037, 0.034; 0.873, -0.104, 0.476)
++0xB4 f32 x6  the left grip: the same with x negated
++0xCC f32 x6  the right peg, the left peg            (+-0.206, -0.007, 0.125)
 ```
 
 The model's origin is the swingarm's pivot. Over the 264 files: the fork's offset 0 to 0.09 m, its length 0.62 to 0.90
@@ -883,6 +893,51 @@ operand 0x8000 + i.
 
 The script's two "ask the game" opcodes (0xC0, 0xC1) go to the callback's third and fourth
 entry points, which a car leaves at their defaults (0).
+
+### The rider on a bike
+
+Code: `race/rider_figure.*`, `app/race_world.cpp` (`add_rider`, `add_riders`), the solver `race/posture_solver.*`.
+
+**What a rider wears** is a file a part, `rider/lod/<model>`, the model a row's label in `RIDER_EQUIPMENT`
+([database.md](database.md) "Riders"). A helmet has no bones and one symbol, `CRANIUM`: its model is drawn at that node. The
+suits, jackets, pants, gloves and boots have 19 bones (a car driver's names, without `PELVIS`) and the symbol `SKINNING`.
+None has a skeleton of its own (the drivers' record 0x800000): all are drawn by the one skeleton of the rider.
+
+**`character/driver.bin`** ("RPA0", from +0x20 pairs of u32 number, f32 value) has the rider's sizes and the riding forms:
+
+| Number | What |
+|---|---|
+| 0xE000 .. 0xE00E, 0xE100 .. 0xE10E | A small and a tall rider's 15 sizes, in the order of the drivers' record ("The posture's solver") |
+| 0xE200 .., 0xE300 .. | 0.91 or 0.99 and 1.01 for each size: ❓ the bounds of a height's scale |
+| 0xF0nn, 0xF1nn, 0xF2nn, 0xF3nn | The riding forms `IN`, `WITH`, `OUT` and `DIRT` (`MRidingForm`): nn below |
+
+The clothes' bones are the tall rider's sizes times 0.952 on every limb: the port makes the skeleton at that height (`fit_rider`).
+❓ The rider's height of the menus (160 to 190 cm) and a form changed in them are not used yet: every rider is
+`WITH`, the menus' first choice.
+
+| nn | What | `IN` | `WITH` | `OUT` | `DIRT` |
+|---|---|---|---|---|---|
+| 02 | The seat's most to the side, m | 0.17 | 0.13 | 0.14 | 0.05 |
+| 04 | The body's lean at a lean of 45 degrees, radians | -0.035 | 0.157 | 0.401 | 0.157 |
+| 05 | The inner knee's opening | 0.4 | 0.4 | 0.4 | 0.6 |
+| 06 | The head's pitch | 0.122 | 0.066 | 0.005 | -0.021 |
+| 07 | The body's twist at a lean of 45 degrees | -0.035 | -0.105 | -0.436 | -0.105 |
+| 08 | The elbows, 0 in to 1 out | 0.55 | 0.5 | 0.55 | 0.84 |
+| 09, 10 | The seat's drop, moved over all the way | 0 | 0 | 0 | 0 |
+| 11, 13 | The back's further lean, moved over all the way and upright ❓ (which is which) | 0.297, 0.157 | 0.175, 0.157 | 0.157, 0.157 | 0.175, 0.175 |
+| 12 | How far the head stays level in a lean | 0.88 | 0.63 | 0.79 | 0.62 |
+| 14 | The seat's place along the bike, m | 0.008 | 0 | 0 | -0.05 |
+
+**The posture** is solved in the bike's frame from its lean and steering. The rider moves over toward the lean over 30 degrees (-1 .. 1) on
+a spring (100 / s², damping 20 / s). The hands' places are the grips (1.5 cm over, 2 cm ahead), turned with the steering
+head; the feet's the pegs; the pelvis's the seat, moved to the side by half the share past 0.05, at most the form's.
+The back leans to the angle at which the arms' length reaches the bars, plus the form's, at most 20 degrees short of the line to
+them. The body is solved first; then the arms and legs again with the elbows out and each knee opened as far as its
+peg asks, or as the lean does (from 10 degrees, the form's most at 20).
+
+This is the way the program poses a rider on a bike that stands, with the race's lean and steering in it. ❓ In a race the
+program adds a simulation of the body's own movement (0x3AF120, 0x3B0F80: tucking in, braking, bumps): not in the port.
+A rider is not drawn in the view over the handlebars, nor with the bike in the front view, which draws none.
 
 ### The driver in the car (+0x34)
 

@@ -62,7 +62,53 @@ std::vector<Symbol> read_symbols(ByteSpan d) {
     return out;
 }
 
+namespace {
+
+// Tourist Trophy's packed block: f32 scale, u8 vertices, u8 the normals' place, u8 vertices, u8 0xFD, 8 bytes; a DMA tag (u16
+// quadwords, u16 0x7000, u32) and its unpacks, a batch of up to 32 vertices after another: s16 position[3] x scale, s8 normal[3] / 127,
+// u16 weights (three of 5 bits, sixteenths), u8 bone[3] x 4 (0xFF none). Each run is padded to 4 bytes.
+bool is_unpacks_block(ByteSpan d, size_t at) { return at + 28 <= d.size() && d[at + 7] == 0xFD && rd16(d, at + 18) == 0x7000; }
+
+SkinBlock read_unpacks_block(ByteSpan d, size_t at) {
+    SkinBlock b;
+    const float scale = f32_at(d, at);
+    const u32 n = d[at + 4];
+    b.dest = d[at + 5];
+    b.end = at + 32 + size_t(rd16(d, at + 16)) * 16;
+    need(d, at, b.end - at);
+    b.vertices.resize(n);
+    size_t done[4] = {}; // the vertices whose position, normal, weights, bones have been read
+    for (size_t p = at + 24; p + 4 <= b.end;) {
+        const u32 code = rd32(d, p), command = (code >> 24) & 0x7F, count = (code >> 16) & 0xFF, to = code & 3;
+        p += 4;
+        if (command < 0x60) continue; // (no data)
+        const size_t bytes = command == 0x69 ? 6 : command == 0x6A ? 3 : command == 0x6F ? 2 : 0;
+        const bool known = to == 0 ? command == 0x69 : to == 2 ? command == 0x6F : command == 0x6A;
+        if (!known || done[to] + count > n || p + bytes * count > b.end) throw FormatError("MDLS skin: an unpack out of place");
+        for (u32 i = 0; i < count; ++i) {
+            SkinVertex& v = b.vertices[done[to]++];
+            const size_t o = p + bytes * i;
+            if (to == 2) {
+                const u32 w = rd16(d, o);
+                for (size_t k = 0; k < 3; ++k) v.weights[k] = float((w >> (5 * k)) & 31) / 16.0f;
+                continue;
+            }
+            for (size_t k = 0; k < 3; ++k)
+                if (to == 0) v.pos[k] = float(s16(rd16(d, o + 2 * k))) * scale;
+                else if (to == 1) v.normal[k] = float(std::int8_t(d[o + k])) / 127.0f;
+                else v.bones[k] = d[o + k] == 0xFF ? u8(0) : u8(d[o + k] / 4);
+        }
+        p += (bytes * count + 3) & ~size_t(3);
+    }
+    for (const size_t k : done)
+        if (k != n) throw FormatError("MDLS skin: fewer vertices than counted");
+    return b;
+}
+
+} // namespace
+
 SkinBlock read_skin_block(ByteSpan d, size_t at, bool packed) {
+    if (packed && is_unpacks_block(d, at)) return read_unpacks_block(d, at);
     SkinBlock b;
     if (packed) {
         // f32 scale, u8 vertices, u8 the normals' place; groups: u8 count (| 0x80: another

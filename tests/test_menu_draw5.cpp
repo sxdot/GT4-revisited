@@ -62,6 +62,41 @@ TEST(mdls_skin_packed_block) {
     CHECK(throws([&] { mdls::read_skin_block(b, 0, true); }));
 }
 
+// Tourist Trophy's packed block: the same vertices as ready-made unpacks, a run each of positions, normals, weights in
+// sixteenths and bones x 4.
+TEST(mdls_skin_unpacks_block) {
+    Bytes b;
+    const auto put32 = [&](u32 v) { put16(b, v & 0xFFFF), put16(b, v >> 16); };
+    putf(b, 0.001f);
+    b.push_back(3), b.push_back(0x80), b.push_back(3), b.push_back(0xFD);
+    put32(0), put32(0);
+    put16(b, 0), put16(b, 0x7000), put32(0x00200003);
+    put32(0x01000104);
+    for (int from = 0; from < 3; from += 2) { // (a batch of two, one of one)
+        const u32 count = from ? 1 : 2;
+        const auto pad = [&] { while (b.size() & 3) b.push_back(0); };
+        put32(0x69000080 | count << 16);
+        for (u32 i = 0; i < count; ++i) put16(b, 1000 * (u32(from) + i + 1)), put16(b, u32(-500 & 0xFFFF)), put16(b, 0);
+        pad(), put32(0x6A000081 | count << 16);
+        for (u32 i = 0; i < count; ++i) b.push_back(0), b.push_back(127), b.push_back(0);
+        pad(), put32(0x6F000082 | count << 16);
+        for (u32 i = 0; i < count; ++i) put16(b, 9 | 6 << 5 | 1 << 10);
+        pad(), put32(0xEA004083 | count << 16);
+        for (u32 i = 0; i < count; ++i) b.push_back(u8(4 * (from + 5))), b.push_back(u8(4 * 18)), b.push_back(0xFF);
+        pad();
+    }
+    while (b.size() & 15) b.push_back(0);
+    const u32 quads = u32(b.size() / 16 - 2);
+    b[16] = u8(quads);
+    const mdls::SkinBlock s = mdls::read_skin_block(b, 0, true);
+    CHECK(s.dest == 0x80 && s.vertices.size() == 3 && s.end == b.size());
+    CHECK(std::fabs(s.vertices[2].pos[0] - 3.0f) < 1e-5f && std::fabs(s.vertices[1].pos[1] + 0.5f) < 1e-5f);
+    CHECK(s.vertices[1].normal[1] == 1.0f && s.vertices[1].bones[0] == 5 && s.vertices[2].bones[0] == 7 && s.vertices[2].bones[1] == 18);
+    CHECK(s.vertices[0].weights[0] == 9 / 16.0f && s.vertices[0].weights[1] == 6 / 16.0f && s.vertices[0].weights[2] == 1 / 16.0f);
+    b[4] = 4;
+    CHECK(throws([&] { mdls::read_skin_block(b, 0, true); }));
+}
+
 // A motion's clock: time 0 until played, 1/60 s a picture, held past the end without a loop,
 // back by length - loop start with one.
 TEST(menu_model_motion_clock) {

@@ -227,7 +227,16 @@ Code: `src/gt4r/formats/db/specdb_tourist_trophy.*`. Tourist Trophy's `specdb/TT
 files, table numbers and labels (bikes like `yamaha_yzf_r1_05`, parts like `ch_yamaha_yzf_r1_05_a`), 55 tables and
 5,583 rows. It adds `RIDER_SET` (33 x 28), `RIDER_SET_ASSIGN` (26 x 24) and `RIDER_EQUIPMENT<language>` (214 x 16).
 `GENERIC_CAR` (27), `SUSPENSION` (115), `GEAR` (49) and `RACE` (154) have rows of other sizes than Gran Turismo 4's;
-their columns are not read yet. 132 bikes.
+the columns of the last three are not read yet. 132 bikes.
+
+- **`GENERIC_CAR`** (27): Gran Turismo 4's columns with the engine's displacement (u16, cc) at +0x0E, so those after it
+  (country, maker, category ...) stand two bytes further. The set is read with it moved to the row's end. The category
+  (+0x13): 76 bikes 0 (`NORMAL`), 55 racing bikes 1, one 101.
+- **Riders**: `RIDER_EQUIPMENT<language>`: +0x00 u32 the name (a text), +0x08 u32 the kind (1 helmet, 2 suit, 3 jacket, 4 pants,
+  5 gloves, 6 boots), +0x0C u32 the maker; the label is the model's file in `rider/lod`. `RIDER_SET`: from +0x04 u32 rows of
+  that table, by kind (0 none); `arcade00` .. are whole outfits, one suit with its helmet, gloves and boots.
+  `RIDER_SET_ASSIGN`, labelled by bike: up to six `RIDER_SET` rows that go with it (26 bikes have one). An opponent's rider
+  wears a set of its bike's, else one of the `arcade` outfits.
 
 - **`CHASSIS`** (117): u8[8] (0 on every bike), f32[18] of the bike's geometry (the bike file's block, model.md "Bike geometry", in another order; the race's own geometry, [tourist-trophy-bikes.md](../specs/tourist-trophy-bikes.md) "The converter"), then Gran Turismo 4's 37 columns
   from +0x50. Checked on the Yamaha YZF-R1 '05 (length 2,065, height 1,105, wheelbase 1,395 mm, 172 kg) and the
