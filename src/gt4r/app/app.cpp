@@ -472,7 +472,7 @@ db::SpecDb* App::db() {
         try {
             db_ = std::make_unique<db::SpecDb>([vfs](const std::string& path) { return vfs->read(path); },
                                                [vfs](const std::string& dir) { return vfs->list_dir(dir); });
-            if (disc_ && disc_->info().game == Game::GT4) try { // (a mod car's maker by its name: the program's makers)
+            if (disc_ && disc_->info().game != Game::Prologue) try { // (a mod car's maker by its name, a bike's badge: the program's makers)
                     const std::shared_ptr<const gt3r::CoreImage> image = disc_->program_image();
                     const menu::ProgramTables names = menu::ProgramTables::of(image);
                     db_->set_names(names.makers, names.tuners, names.countries); // (the mods' makers numbered after them)

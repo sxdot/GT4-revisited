@@ -363,6 +363,7 @@ struct RaceHud::Impl {
         float tail = -0.3097f, tip = 0.9613f, base_width = 0.02256f, tip_width = 0.01288f;
         float red_at = 0.6833f, red_width = 0.3109f; // the red zone's band
         u8 red = 0x99;
+        u8 edge = 0x40, middle = 0xC8; // the needle's reds: its sides, along its middle
     };
     void draw_dial(const DisplayRect& at, const std::string& face, const DialShape& shape, float value, float min, float max, float a0,
                    float a1, float red_from, float& last_angle, float opacity);
@@ -1206,7 +1207,7 @@ void RaceHud::Impl::draw_bike_center(const HudState& s) {
         // From straight down round 240 degrees.
         draw_sector(picture("TT_meterC_mask"), dial, 90 + 240 * std::clamp(s.red_line / face->max, 0.0f, 1.0f), 90 + 240, o);
         const std::string name = "TT_meterC_" + face->picture.substr(face->picture.rfind('_') + 1);
-        const DialShape shape{.ox = 3, .oy = -5, .radius = 68};
+        const DialShape shape{.ox = 3, .oy = -5, .radius = 68, .base_width = 0.034f, .tip_width = 0.022f, .edge = 0xC0, .middle = 0xC0};
         draw_dial(dial, name, shape, s.rpm, 0, face->max, 0, 240, 1e30f, needle_from[1], o);
     }
     draw_bike_speed(s, x2 - 12, at.y + 111);
@@ -1437,10 +1438,10 @@ void RaceHud::Impl::draw_dial(const DisplayRect& at, const std::string& face, co
         const SDL_FPoint d = dir(a), n{-d.y, d.x};
         const float n0 = shape.tail * radius, n1 = shape.tip * radius, w0 = shape.base_width * radius, w1 = shape.tip_width * radius;
         const float alpha = opacity * 0.3f; // (five copies: together about five sixths)
-        const SDL_Vertex base_l = vertex(cx + d.x * n0 + n.x * w0, cy + d.y * n0 + n.y * w0, 0x40, 0, 0, alpha), base_m = vertex(cx + d.x * n0, cy + d.y * n0, 0xC8, 0, 0, alpha),
-                         base_r = vertex(cx + d.x * n0 - n.x * w0, cy + d.y * n0 - n.y * w0, 0x40, 0, 0, alpha);
-        const SDL_Vertex tip_l = vertex(cx + d.x * n1 + n.x * w1, cy + d.y * n1 + n.y * w1, 0x40, 0, 0, alpha), tip_m = vertex(cx + d.x * n1, cy + d.y * n1, 0xC8, 0, 0, alpha),
-                         tip_r = vertex(cx + d.x * n1 - n.x * w1, cy + d.y * n1 - n.y * w1, 0x40, 0, 0, alpha);
+        const SDL_Vertex base_l = vertex(cx + d.x * n0 + n.x * w0, cy + d.y * n0 + n.y * w0, shape.edge, 0, 0, alpha), base_m = vertex(cx + d.x * n0, cy + d.y * n0, shape.middle, 0, 0, alpha),
+                         base_r = vertex(cx + d.x * n0 - n.x * w0, cy + d.y * n0 - n.y * w0, shape.edge, 0, 0, alpha);
+        const SDL_Vertex tip_l = vertex(cx + d.x * n1 + n.x * w1, cy + d.y * n1 + n.y * w1, shape.edge, 0, 0, alpha), tip_m = vertex(cx + d.x * n1, cy + d.y * n1, shape.middle, 0, 0, alpha),
+                         tip_r = vertex(cx + d.x * n1 - n.x * w1, cy + d.y * n1 - n.y * w1, shape.edge, 0, 0, alpha);
         v.insert(v.end(), {base_l, base_m, tip_m, base_l, tip_m, tip_l, base_m, base_r, tip_r, base_m, tip_r, tip_m});
     }
     triangles(v);

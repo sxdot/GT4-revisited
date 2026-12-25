@@ -860,6 +860,24 @@ option).
 Here `RaceHud::draw` with `HudState::split` 1 (stacked) or 2 (side by side). On a picture narrower than 16:9 the halves are stacked
 whatever the option says; on a wider one a half's display keeps to the screen's sides as the single race's does (stacked), or to its half's left (side by side) (ours).
 
+## Tourist Trophy's bikes
+
+Code: `RaceHud::Impl::draw_bike_*` (`HudState::on_bike`), `race/race_display.*`. The place, lap, times and course map are Gran
+Turismo 4's. A bike has no mirror, and its meter goes by the view (checked on the original's three views):
+
+| View | Meter | Place |
+|---|---|---|
+| Behind the bike | `RaceTTCombinationMeter` (0x364570): the rev counter's lit marks round 180 degrees (`tt_meter_mask` uncovered up to the engine speed, its second picture from the red line on), the speed in digits, gear, odometer | 164 x 164, right 620, bottom 480 |
+| Front | `RaceTTCenterMeter` (0x364E68): a dial (`TT_meterC_base`) with a needle from straight down round 240 degrees, the maker's badge (`mlogo_<maker>`), the speed in digits | 210 x 172 at x 234, bottom 480 |
+| Over the handlebars | `RaceTTSimpleMeter` (0x3653F8): the speed in digits over a bar, whose whole is the red line x 4 / 3 | Right 600, bottom 480 |
+| A two-player half | The simple meter | Stacked: 240 lower in the half's frame; side by side: right 400 |
+
+- **The face** is the first of the rev counters' whose maximum holds the rev limit, as a car's is.
+- **Digits**: unlit eights in 0x26000000 under the figures (`TTmeter`). The gear is preceded by the suggested one and an arrow.
+- **The shift lamp** (`tt_meter_shift`, `TT_meterC_tng`) and the empty tank's (`tt_meter_gas`, `TT_meterC_gas`) are drawn dark at 0.3 while off.
+- **The tires and brakes** (x 32, bottom 480): the front and rear tires in the middle, each brake's bar beside them, over them an arrow
+  (`air_reg`, drawn blue ❓ what turns it off).
+
 ## License tests
 
 The original's B-1 (reference `05-gtmode/37_license_test_b1_driving.png`): the laps "1/1", the map,
