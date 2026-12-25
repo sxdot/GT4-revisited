@@ -132,7 +132,10 @@ TEST(tourist_trophy_component_faces) {
     }
   }
   children [1] {
-    RootWindow { name string {"Page"} children [1] { 'Panel' { name string {"Head"} geometry rectangle {0 0 400 20} } } }
+    RootWindow { name string {"Page"} children [2] {
+      'Panel' { name string {"Head"} geometry rectangle {0 0 400 20} }
+      'Panel' { name string {"Named"} geometry rectangle {0 40 400 20} children [1] { 'Panel::title' { name string {"title"} } } }
+    } }
   }
 })"));
     const std::shared_ptr<menu::LiveWidget> top = menu::LiveWidget::build(layout, nullptr);
@@ -141,4 +144,5 @@ TEST(tourist_trophy_component_faces) {
     if (!page || !page->child("Head")) return;
     menu::pack_page_tourist_trophy(*page);
     CHECK(is_at(page->child("Head")->child("title"), 12.5f, 2, 375, 19));
+    CHECK(is_at(page->child("Named")->child("title"), 12.5f, 2, 375, 19)); // (named again by the layout, without a rectangle)
 }

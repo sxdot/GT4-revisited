@@ -253,11 +253,16 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
                         if (const auto bal = tt_balance(program)) r.x.body.tt_balance = true, r.x.body.balance = *bal;
                         // (P + 0x3C with P + 0x54, which is less what the roll center raises the ride heights by)
                         const F raised = r.car.p.ride_height[0] - (row->rear_radius() - row->at(0x18));
+                        r.x.body.tt_raised = raised;
                         if (const auto most = tt_lean_limit(program, r.car.p.cog_height - raised, r.car.p.width[0], e.contact_points))
                             r.x.body.lean_most = most->tangent;
                         if (const auto cam = tt_camber(program)) r.x.tires.tt_camber = true, r.x.tires.camber = *cam;
                         if (const auto lg = tt_lean_grip(program)) r.x.tires.tt_lean_grip = *lg;
                         r.x.body.tt_wheels = true;
+                        if (specs_[i].b(0x29) == 0) { // (the head's angle is the row's)
+                            const F c1 = gt3r::ee::cos(head);
+                            r.x.body.hub_ratio[0] = F::raw(0x3F800000) / (c1 * c1), r.x.body.hub_anchor = {row->at88, row->at(0x18)};
+                        }
                     }
             gx_[i] = r.x;
             layouts_[i] = r.layout;
@@ -452,6 +457,9 @@ void Session::probe(size_t i, const char* where) {
                  "yaw inertia %.2f tire radii %.3f %.3f max lock %.3f",
                  i, int(layouts_[i].kind), int(layouts_[i].count), h(p.mass), h(p.wheelbase), h(p.dist_front), h(p.dist_rear), h(p.half_track[0]),
                  h(p.half_track[1]), h(p.cog_height), h(p.yaw_inertia), h(p.tire_radius[0]), h(p.tire_radius[1]), h(p.max_lock));
+        const rules::BodyExtra& drawn = gx_[i].body;
+        LOG_WARN("Bike hubs: car %zu offset %.4f %.4f raised %.4f ratio %.4f anchor %.4f %.4f pivot %.4f", i, h(p.susp[0].offset), h(p.susp[1].offset),
+                 h(drawn.tt_raised), h(drawn.hub_ratio[0]), h(drawn.hub_anchor[0]), h(drawn.hub_anchor[1]), h(p.x54));
         const rules::SteerExtra& st = gx_[i].steer;
         const rules::SpeedTables& sp = speed_tables_[i];
         LOG_WARN("Bike probe: car %zu steering head %s cos %.4f mode %u; steer camber %.4f; trail %.4f (on %u) roll %u lat cos %u "
@@ -1129,7 +1137,7 @@ void Session::step_once(std::span<const race::CarInput> inputs, const Decider& d
             const ex::Aids* driver = (in.computer || (c.driver_kind != 0 && c.hold == 0)) && driver_aids_[i] ? &*driver_aids_[i] : nullptr;
             sim::Extra& g = gx_[i];
             aid_race_.start_speed = pace_kmh_[i];
-            rules::aids(c, g.aids, g.tires, g.drive, layouts_[i], tables_.aids, aid_race_, driver);
+            rules::aids(c, g.aids, g.tires, g.drive, layouts_[i], tables_.aids, aid_race_, driver, layouts_[i].kind == 1 && g.body.tt_balance);
         } else { // Prologue's (0x3E0838)
             if ((in.computer || c.driver_kind != 0) && driver_aids_[i]) c.ai.aids = *driver_aids_[i];
             prologue::AidRace r;
@@ -1216,7 +1224,11 @@ void Session::publish(size_t i) {
     // model's origin). The record keeps the center of mass: the middle is P +0x54 behind it, and it is at its
     // own height above the road; the underside is the ride height above it.
     const Vec3 cog = to_course(c.pos);
-    const float back = c.p.x54.host(), lift = (c.p.ride_height[0].host() + c.p.ride_height[1].host()) * 0.5f - c.p.cog_height.host();
+    // A Tourist Trophy bike's origin is its swingarm's pivot: the center of gravity less the roll center's height, which the
+    // converter adds to it (P + 0x54, 0x2E51D0).
+    const bool tt_bike = gx_[i].body.tt_wheels;
+    const float back = c.p.x54.host();
+    const float lift = tt_bike ? -gx_[i].body.tt_raised.host() : (c.p.ride_height[0].host() + c.p.ride_height[1].host()) * 0.5f - c.p.cog_height.host();
     s.position = {cog.x - s.forward.x * back + s.up.x * lift, cog.y - s.forward.y * back + s.up.y * lift, cog.z - s.forward.z * back + s.up.z * lift};
     // (A film's CPRM virtual 8: the lower of the program's two drawn points (car + 0x894 against + 0x888, ex::Car draw_ground /
     // draw_pos, kept as x, z, -y), this far below.)
@@ -1271,9 +1283,20 @@ void Session::publish(size_t i) {
             // (the layout's byte +0x3C + w above 0), behind for one behind, none at it.
             const rules::WheelLayout& l = layouts_[i];
             const gt3r::s8 fore = gt3r::s8(l.fore_aft[w]);
-            const float across = wheel.half_track.host(), up = c.p.susp[l.axle[w] & 1].offset.host() - wheel.susp.host();
-            const float along = fore > 0 ? c.p.wheelbase.host() * 0.5f : fore < 0 ? -c.p.wheelbase.host() * 0.5f : 0.0f;
-            const Vec3 at{cog.x - s.forward.x * back, cog.y - s.forward.y * back, cog.z - s.forward.z * back};
+            const float across = wheel.half_track.host();
+            float up = c.p.susp[l.axle[w] & 1].offset.host() - wheel.susp.host();
+            float along = fore > 0 ? c.p.wheelbase.host() * 0.5f : fore < 0 ? -c.p.wheelbase.host() * 0.5f : 0.0f;
+            Vec3 at{cog.x - s.forward.x * back, cog.y - s.forward.y * back, cog.z - s.forward.z * back};
+            if (tt_bike && l.kind == 1) {
+                // Tourist Trophy's (0x2E6A90, 0x2E6B38): from the pivot, the axles' own distances from the center of gravity along
+                // the bike, and up it along the fork's slope in front.
+                const rules::BodyExtra& b = gx_[i].body;
+                const size_t axle = l.axle[w] & 1;
+                const float anchor = b.hub_anchor[axle].host();
+                up = (up - lift - anchor) * b.hub_ratio[axle].host() + anchor;
+                along = fore > 0 ? c.p.dist_front.host() + back : fore < 0 ? back - c.p.dist_rear.host() : 0.0f;
+                at = s.position;
+            }
             o.center = {at.x + s.right.x * across + s.forward.x * along + s.up.x * up, at.y + s.right.y * across + s.forward.y * along + s.up.y * up,
                         at.z + s.right.z * across + s.forward.z * along + s.up.z * up};
         } else if (o.on_ground) {

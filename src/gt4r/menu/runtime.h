@@ -340,6 +340,7 @@ private:
     int prologue_ = -1; // is_prologue(): not yet asked
     int tourist_trophy_ = -1; // is_tourist_trophy(): not yet asked
     void name_colors(LiveWidget& root);
+    std::map<std::string, std::vector<std::string>> named_colors_;
     struct Running {
         std::shared_ptr<script::Task> task;
         std::function<void(const script::Value&)> done;

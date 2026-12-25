@@ -220,16 +220,20 @@ Widget instantiate(const Widget& instance, const Widget& components, int depth) 
     w.type = part->type;
     w.properties = part->properties;
     // The component's faces are fractions of its own size, not of the size the layout gives this one: noted with them
-    // (`pack_pw`, `pack_ph`: packing.cpp's).
+    // (`pack_pw`, `pack_ph`: packing.cpp's), and with a face the layout names again (by its path) without a rectangle.
+    const auto note = [](Widget& c, const Rect& of) {
+        const bool face = c.has("is_face") ? c.number("is_face") != 0 : c.type.ends_with("Face");
+        if (!face || !c.rect("geometry") || c.has("pack_pw")) return;
+        c.properties.push_back({"pack_pw", "digit", {std::to_string(of.w)}, {}, {}, false});
+        c.properties.push_back({"pack_ph", "digit", {std::to_string(of.h)}, {}, {}, false});
+    };
     if (const std::optional<Rect> own = part->rect("geometry"); own && instance.rect("geometry"))
         for (Property& p : w.properties)
             if (p.name == "children")
-                for (Widget& c : p.widgets) {
-                    const bool face = c.has("is_face") ? c.number("is_face") != 0 : c.type.ends_with("Face");
-                    if (!face || !c.rect("geometry")) continue;
-                    c.properties.push_back({"pack_pw", "digit", {std::to_string(own->w)}, {}, {}, false});
-                    c.properties.push_back({"pack_ph", "digit", {std::to_string(own->h)}, {}, {}, false});
-                }
+                for (Widget& c : p.widgets) note(c, *own);
+    if (const size_t up = path.rfind("::"); up != std::string::npos && !instance.rect("geometry"))
+        if (const Widget* above = component_part(components, path.substr(0, up)))
+            if (const std::optional<Rect> of = above->rect("geometry")) note(w, *of);
     for (const Property& p : instance.properties) {
         const auto it = std::find_if(w.properties.begin(), w.properties.end(), [&](const Property& q) { return q.name == p.name; });
         if (it != w.properties.end()) *it = p;

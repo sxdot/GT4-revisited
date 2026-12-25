@@ -66,6 +66,10 @@ struct BodyExtra {
     bool tt_balance = false;
     bool tt_wheels = false;        // Tourist Trophy's bike: its wheels' places (0x312420) and travel (0x312010)
     TtBalance balance{};
+    // Where a bike's hub is drawn (0x2E6A90): its place up the body less `hub_anchor`, x `hub_ratio`, by axle (the suspension
+    // block's +0x58 and +0x54): in front the fork's slope (1 / cos squared of the steering head's angle) about the row's +0x88.
+    F tt_raised; // - P + 0x54: what the roll center raises the ride heights and the center of gravity by
+    std::array<F, 2> hub_ratio{F::raw(0x3F800000), F::raw(0x3F800000)}, hub_anchor{};
     F lean_most = F::raw(0x3F800000); // P + 0x1138: the tangent of the most the bike leans (tt_lean_limit)
     bool foot_down = false;        // F + 0x69D bit 0: a rider's foot on the ground, the bike held upright (rules_chassis.h foot_down)
     F roll_torque;                 // F + 0x6BC: the roll's torque from the wheels

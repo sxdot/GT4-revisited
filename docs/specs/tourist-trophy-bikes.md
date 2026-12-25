@@ -25,6 +25,13 @@ from the hubs and the steering, and its wheels in them: [model.md](../formats/mo
 The frames' bounds are the bike file's own geometry, not the bike row's, so each bike's fork travel, steering lock and
 swingarm swing are its own; the hubs come from the simulation (`race/car_pose.h` `bike_frames`).
 
+The place it is drawn at (0x2E51D0) is the swingarm's pivot: the center of gravity less P + 0x50 along the bike, plus P + 0x54 (what the
+roll center raises it by, negative) up it. The hubs from there (0x37B830): up the bike (0x2E6A90) h = the axle's offset (its suspension
+block's +0x0C) less the travel, less P + 0x54, and then (h - the block's +0x58) x its +0x54 + its +0x58, so the front hub moves along the
+fork's slope; along it (0x2E6B38) the axle's distance from the center of gravity (P + 0x10 in front, + 0x14 behind) less P + 0x50. The
+swingarm is turned toward the rear hub from there, so a hub a car's way (half the wheelbase behind, the roll center's height left in)
+holds it against one end of its bounds.
+
 ## The converter
 
 Tourist Trophy's converter is 0x3089F8 (Gran Turismo 4's 0x361908). Its parameter block is Gran
@@ -431,6 +438,14 @@ and then, for a two-wheeler with bit 2 clear and not in the air, the rider's foo
 - While it is down the balance 0x2FDF60 aims at 0 (upright) and skips the slide, which a bike standing
   still would otherwise count as (atan2 of the sideways speed over none), so its spring and damping hold
   the bike up; the steering is the follower's (above).
+
+## Walking back
+
+A bike has no engine in reverse. The reverse button puts gear 0 in at a stop, and the rider, his foot down,
+pushes the bike back: F +0x584 takes away weight x 0.25 g x the throttle (0x2F6AFC). For a two-wheeler in gear
+0 the speed cap is 4 km/h whatever the race's own caps are (0x2EF72C), held by 0x2EEFB8's other formula: the
+throttle that meets the resistances (F +0x5D8 over the push at full throttle) less the speed past the cap +
+0.5 km/h per 10 km/h. ✔ Held from a stop on the game itself: 0.95 m/s after 1.5 s, 1.24 m/s after 5 s.
 
 ## The exhaust
 

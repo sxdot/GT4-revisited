@@ -99,7 +99,7 @@ void dynamics(ex::Car& c, Extra& x, const WheelLayout& l, const Tables& t, const
     tire_slip_force(c, x.tires, l, t.globals);
     // (a bike in reverse has no engine for it: 0.25 g of its weight by the throttle)
     const bool tt_bike = l.kind == 1 && x.body.tt_balance;
-    forward_step(c, x.chassis, x.tires, l, tt_bike && c.gear == 0 ? (c.p.mass * F::raw(0x401CCCCC)) * c.throttle : F());
+    forward_step(c, x.chassis, x.tires, l, tt_bike && c.gear == 0 ? (c.p.mass * kRiderPush) * c.throttle : F());
     wheel_torques(c, x.drive, l);
     if (x.drive.d.layout == 7) front_motors(c, x.drive, x.tires, l, t.drive.motors); // (0x356418, in 0x36D2F8)
     vectoring(c, x.drive, l);

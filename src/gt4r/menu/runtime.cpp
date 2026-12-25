@@ -848,18 +848,19 @@ bool Runtime::is_tourist_trophy() {
 }
 
 // Tourist Trophy's layouts give some colors by name (`color color_name { "basic_color_panel_item_light" }`): the scripts' table
-// menu::BasicColormap has each name with its red, green, blue and alpha.
+// menu::BasicColormap has each name with its red, green, blue and alpha. The common project's script defines it, and a project's
+// own `menu` can hide it: it is kept from the first time it is seen.
 void Runtime::name_colors(LiveWidget& root) {
     if (!is_tourist_trophy()) return;
+    std::map<std::string, std::vector<std::string>>& named = named_colors_;
     const Value table = vm_->lookup("menu::BasicColormap");
-    const auto rows = table.as<script::Array>();
-    if (!rows) return;
-    std::map<std::string, std::vector<std::string>> named;
-    for (const Value& v : rows->items)
-        if (const auto row = v.as<script::Array>(); row && row->items.size() >= 5) {
-            std::vector<std::string>& rgba = named[row->items[0].as_string()];
-            for (size_t i = 1; i < 5; ++i) rgba.push_back(std::to_string(int(row->items[i].as_float())));
-        }
+    if (const auto rows = table.as<script::Array>(); rows && named.empty())
+        for (const Value& v : rows->items)
+            if (const auto row = v.as<script::Array>(); row && row->items.size() >= 5) {
+                std::vector<std::string>& rgba = named[row->items[0].as_string()];
+                for (size_t i = 1; i < 5; ++i) rgba.push_back(std::to_string(int(row->items[i].as_float())));
+            }
+    if (named.empty()) return;
     std::function<void(LiveWidget&)> walk = [&](LiveWidget& w) {
         for (Property& p : w.data.properties) {
             if (p.type != "color_name" || p.values.empty()) continue;

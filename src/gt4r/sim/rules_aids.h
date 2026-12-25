@@ -131,6 +131,10 @@ struct AidRace {
                                       // else the rule block's +0x4E
     F lap_length;                     // 0x34C230: the course's lap (its road +0x14)
 };
+// A Tourist Trophy bike in reverse is pushed by its rider's feet: 0.25 g of its weight at full throttle, and at
+// most 4 km/h whatever other cap there is (0x2EF72C).
+inline constexpr F kRiderPush = F::raw(0x401CCCCC);
+inline constexpr u32 kRiderPushCap = 4;
 
 // 0x3F9CD0: 1 when the block's TCS gain is not 0.
 u8 block_tcs_on(const ex::Aids& a);
@@ -161,6 +165,9 @@ void indicators(ex::Car& c, AidExtra& x, const TireExtra& t, const WheelLayout& 
 // over the engine's full torque (both through the gear's speed factor), less the speed past target + 0.5 km/h per
 // 5 km/h; 0 .. 1 (1 without torque).
 F hold_throttle(const ex::Car& c, const AidExtra& x, const DriveExtra& d, F target);
+// 0x2EF060: the same for a bike walked back: the push that meets the resistances, less the speed past target + 0.5 km/h
+// per 10 km/h.
+F hold_push(const ex::Car& c, const AidExtra& x, F target);
 // 0x3F7880: a rolling start's pace for a car of driver kind 1 before its first lap: 1 (with `speed`, km/h) while
 // it is more than 3 seconds at that speed short of the line, 2 (`speed` 0) after, 0 otherwise.
 int start_pace(const ex::Car& c, const AidRace& r, u32& speed);
@@ -213,8 +220,9 @@ void driver_aids(ex::Car& c, AidExtra& x, const TireExtra& t, const DriveExtra& 
 // control source 0 / 3 and driver kind 0: the throttle at least what holds the speed x (lat_g^2 x 1.5 - 0.15,
 // 0 .. 1). `driver`: the computer driver's aid block (null: none, a block of zeros). The engine's understeer,
 // oversteer, tcs_status and ascc_status follow the phase's (for its readers; they have no place of their own).
+// `walked`: a Tourist Trophy bike (its reverse is the rider's feet: hold_push, kRiderPushCap).
 void aids(ex::Car& c, AidExtra& x, const TireExtra& t, const DriveExtra& d, const WheelLayout& l, const AidTables& g, const AidRace& r,
-          const ex::Aids* driver);
+          const ex::Aids* driver, bool walked = false);
 
 // An aid block's bytes: channel A's gain and threshold, D's gain, the channels' wheels (bits 0 .. 7: A, D, C, E,
 // front then rear), C's gain and threshold, E's gain (all x 0.01), the TCS's lateral slope (x 0.1), lateral start

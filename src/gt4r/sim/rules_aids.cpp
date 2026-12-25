@@ -197,6 +197,11 @@ F hold_throttle(const ex::Car& c, const AidExtra& x, const DriveExtra& d, F targ
     return clamp01((x.road_load + c.torque_friction * gs) / (full * gs) - past);
 }
 
+F hold_push(const ex::Car& c, const AidExtra& x, F target) {
+    const F past = (-c.speed - (target + kHalfKmh)) / F::raw(0x4031C71B);
+    return clamp01(x.road_load / (-c.p.mass * kRiderPush) - past);
+}
+
 int start_pace(const ex::Car& c, const AidRace& r, u32& speed) {
     if (c.laps > 0 || c.driver_kind != 1 || r.start_speed == 0) return 0;
     speed = r.start_speed;
@@ -410,7 +415,7 @@ void driver_aids(ex::Car& c, AidExtra& x, const TireExtra& t, const DriveExtra& 
 }
 
 void aids(ex::Car& c, AidExtra& x, const TireExtra& t, const DriveExtra& d, const WheelLayout& l, const AidTables& g, const AidRace& r,
-          const ex::Aids* driver) {
+          const ex::Aids* driver, bool walked) {
     static const ex::Aids none{};
     const ex::Aids& block = driver ? *driver : none;
     indicators(c, x, t, l, g);
@@ -433,8 +438,11 @@ void aids(ex::Car& c, AidExtra& x, const TireExtra& t, const DriveExtra& d, cons
     if (x.pit_limit != 0) cap = 10;
     u32 pace = 0;
     if (start_pace(c, r, pace) == 1) cap = pace;
+    walked = walked && c.gear == 0;
+    if (walked) cap = kRiderPushCap;
     if (cap != 0) {
-        const F f = hold_throttle(c, x, d, int_to_f(s32(cap)) * kPerKmh);
+        const F target = int_to_f(s32(cap)) * kPerKmh;
+        const F f = walked ? hold_push(c, x, target) : hold_throttle(c, x, d, target);
         if (f < c.throttle) c.throttle = f;
     }
     // The cornering throttle hold.
