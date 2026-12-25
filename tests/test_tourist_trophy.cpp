@@ -14,6 +14,8 @@
 #include "gt4r/script/adc.h"
 #include "gt4r/sim/car_spec.h"
 #include "gt4r/sim/program.h"
+#include "gt4r/sim/rules_chassis.h"
+#include "gt4r/sim/showroom.h"
 #include "gt4r/sim/tt_bike_row.h"
 
 #include <zlib.h>
@@ -431,4 +433,42 @@ TEST(tourist_trophy_bike_rows_differ) {
     CHECK(limited > 10 && limited < bikes / 2);
     std::sort(bases.begin(), bases.end());
     CHECK(std::unique(bases.begin(), bases.end()) - bases.begin() > 50);
+}
+
+// The converter on the Honda FTR 223 '05, against the original's parameter block in a race on Laguna Seca (rounded).
+TEST(tourist_trophy_converted_bike) {
+    const auto disc = tt_disc();
+    if (!disc) SKIP("GT4R_TT_DISC not set");
+    const sim::Program program = sim::Program::load(*disc);
+    db::SpecDb db = open_db(*disc);
+    const sim::Showroom showroom(db, program);
+    sim::Equipment eq;
+    CHECK(sim::stock_car(db, program, "honda_ftr223_tri_05", eq));
+    sim::Spec spec;
+    sim::Record r;
+    const bool made = showroom.record(eq, spec, r);
+    CHECK(made);
+    if (!made) return;
+    const auto& p = r.car.p;
+    auto near = [](gt3r::ee::F v, float want, float within) { return std::abs(v.host() - want) <= within; };
+    CHECK(near(p.wheelbase, 1.3891f, 1e-3f) && near(p.cog_height, 0.4021f, 1e-3f) && near(p.max_lock, 0.6283f, 1e-3f));
+    CHECK(near(p.tire_radius[0], 0.3346f, 1e-3f) && near(p.tire_radius[1], 0.3346f, 1e-3f));
+    CHECK(near(p.susp[0].k, 28809.0f, 5.0f) && near(p.susp[1].k, 12985.0f, 5.0f));
+    CHECK(near(p.susp[0].bump_limit, -0.2257f, 1e-3f) && near(p.susp[0].knee, -0.2057f, 1e-3f));
+    CHECK(near(p.susp[1].bump_limit, -0.2570f, 1e-3f) && near(p.susp[1].knee, -0.2370f, 1e-3f));
+    CHECK(near(p.long_transfer, 0.0194f, 1e-3f));
+    CHECK(near(p.steer_ratio[0], 1.0f, 1e-4f) && near(p.steer_ratio[1], 1.0f, 1e-4f));
+}
+
+// The rider's foot: down under 1 km/h, up over 2 km/h, not down in a slide or rolling back fast.
+TEST(tourist_trophy_foot_down) {
+    using gt3r::ee::F;
+    gt3r::sim::exact::Car c{};
+    auto at = [&](float speed, float lateral, bool down) {
+        c.speed = F(speed / 3.6f), c.lat_speed = F(lateral / 3.6f);
+        return sim::rules::foot_down(c, down);
+    };
+    CHECK(at(0, 0, false) && at(0.9f, 0, false) && at(-4, 0, false));
+    CHECK(!at(1.1f, 0, false) && !at(-6, 0, false) && !at(0, 3, false) && !at(0, -3, false));
+    CHECK(at(1.9f, 0, true) && at(-20, 0, true) && !at(2.1f, 0, true));
 }

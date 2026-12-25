@@ -459,8 +459,9 @@ void Session::probe(size_t i, const char* where) {
                  i, st.tt_head ? "Tourist Trophy's" : "the row's", h(st.head_cos), st.head_mode, h(p.steer_camber), h(sp.trail), sp.lean_on,
                  sp.roll_on, sp.tt_lat_cos, sp.tt_lean_radius, h(sp.tire_width[0]), h(sp.tire_width[1]), h(gx_[i].body.lean_most), h(p.x54));
         for (size_t a = 0; a < 2; ++a)
-            LOG_WARN("Bike probe: car %zu suspension %zu knee %.5f bump limit %.5f droop %.5f offset %.5f static %.5f rate %.1f", i, a, h(p.susp[a].knee),
-                     h(p.susp[a].bump_limit), h(p.susp[a].droop), h(p.susp[a].offset), h(p.susp[a].x_static), h(p.susp[a].k));
+            LOG_WARN("Bike probe: car %zu suspension %zu knee %.5f bump limit %.5f droop %.5f offset %.5f static %.5f rate %.1f tire drop %.4f; long transfer %.5f pitch tire %.7f", i, a, h(p.susp[a].knee),
+                     h(p.susp[a].bump_limit), h(p.susp[a].droop), h(p.susp[a].offset), h(p.susp[a].x_static), h(p.susp[a].k),
+                     h(gx_[i].body.tire_drop[a]), h(p.long_transfer), h(p.pitch_tire[a]));
         if (st.tt_rider) {
             const TtRider& r = st.rider;
             LOG_WARN("Bike probe: car %zu rider weight %.2f inv inertia %.4f gains gravity %.3f force %.3f drive %.3f gyro %.3f "

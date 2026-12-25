@@ -1201,7 +1201,7 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
     steer_curve(0xD0, 0xDC, 0xF4, s.b(0x181), 0x190, 0x196);
     {
         const gt3r::sim::Behaviour b = rules::behaviour();
-        const F wb = p.f(0x18), ht = p.f(0x28);
+        const F wb = p.f(0x18), ht = tt ? kZero : p.f(0x28); // (a bike has no track)
         p.set_f(0x10C, gt3r::sim::exact::atan2(b, wb, wb - ht) / F::raw(0x3F490FD9));
         p.set_f(0x110, gt3r::sim::exact::atan2(b, wb, wb + ht) / F::raw(0x3F490FD9));
         if (s.b(0x29) == 0) p.set_w(0x1004, 0);
@@ -1288,6 +1288,9 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
         const F h = (rc + cg) * kHalf;
         p.set_f(0x38, h / p.f(0x18));
         p.set_f(0x34, h / p.f(0x1C));
+        // (a bike's: from the wheels' hubs up, the rear tire's radius: the pitch's step moves the load for the forces at the
+        // ground, rules_body.cpp tt_pitch_terms. ❓ the settings word 0x583328, 0 on the disc, would leave it a car's)
+        if (kind1) p.set_f(0x38, ((cg - p.f(kD + 0x94)) * kHalf) / p.f(0x18));
     }
     // The sprung mass; its share of the load transfers; the static loads; the axles' load shares.
     {
@@ -1315,8 +1318,9 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
             p.set_f(0x1058, int_to_f(nf) / fl);
             p.set_f(0x105C, int_to_f(nr) / rl);
         }
-        // The pitch's tire terms: the static byte +0x07 x 0.01 over (the pitch inertia + mass x arm squared).
-        const F t = int_to_f(program.b(Program::kStatic + 7)) * kCenti;
+        // The pitch's tire terms: the static byte +0x07 x 0.01 over (the pitch inertia + mass x arm squared); a Tourist Trophy
+        // bike's the byte +0x09.
+        const F t = int_to_f(program.b(Program::kStatic + (tt && program.b(layout_row(p)) == 1 ? 9 : 7))) * kCenti;
         const F a = p.f(0x10), b = p.f(0x14);
         p.set_f(0x12C, t / (pitch + (mass * a) * a));
         p.set_f(0x130, t / (pitch + (mass * b) * b));

@@ -67,8 +67,12 @@ original's memory for the Honda FTR '05 on Laguna Seca. In GT4R: `Spec::bike`, `
   less the row's +0x18. The center of gravity from them as Gran Turismo 4's.
 - Roll center (P + 0x10AC, Gran Turismo 4's +0x1060): on wheel layout kind 1 the spec's byte +0x27
   counts 5 mm (else 1 mm), plus the ballast's height when there is ballast; on kind 1 both ride
-  heights and the center of gravity are raised by it, P + 0x54 is its negative, and the load
-  transfer's height is the center of gravity's alone.
+  heights and the center of gravity are raised by it, P + 0x54 is its negative. The
+  load transfer along the bike (P + 0x38) is half the center of gravity's height over the hubs (less the
+  rear tire's radius P + 0x2D4; over the ground with the settings word 0x583328 set, which it is not) by
+  the wheelbase and the sprung share: the part of the ground's forces under the hubs is the pitch's (0x3137C0).
+- The pitch's tire terms (P + 0x138 / + 0x13C, Gran Turismo 4's +0x12C / +0x130) take the static block's
+  byte +0x09 on wheel layout kind 1, +0x07 otherwise.
 - Steering head (from 0x309918): the lock P + 0x58 is the row's +0x6C (else the spec's byte +0x28 in
   degrees). The head's angle is the spec's byte +0x29 in degrees, or the row's +0x80 where it is 0;
   P + 0x1048 holds it, +0x104C its cosine, +0x1050 its sine (Gran Turismo 4's +0x1004, the steering's
