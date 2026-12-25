@@ -219,6 +219,17 @@ Widget instantiate(const Widget& instance, const Widget& components, int depth) 
     Widget w;
     w.type = part->type;
     w.properties = part->properties;
+    // The component's faces are fractions of its own size, not of the size the layout gives this one: noted with them
+    // (`pack_pw`, `pack_ph`: packing.cpp's).
+    if (const std::optional<Rect> own = part->rect("geometry"); own && instance.rect("geometry"))
+        for (Property& p : w.properties)
+            if (p.name == "children")
+                for (Widget& c : p.widgets) {
+                    const bool face = c.has("is_face") ? c.number("is_face") != 0 : c.type.ends_with("Face");
+                    if (!face || !c.rect("geometry")) continue;
+                    c.properties.push_back({"pack_pw", "digit", {std::to_string(own->w)}, {}, {}, false});
+                    c.properties.push_back({"pack_ph", "digit", {std::to_string(own->h)}, {}, {}, false});
+                }
     for (const Property& p : instance.properties) {
         const auto it = std::find_if(w.properties.begin(), w.properties.end(), [&](const Property& q) { return q.name == p.name; });
         if (it != w.properties.end()) *it = p;

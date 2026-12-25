@@ -167,13 +167,8 @@ Every change is applied at once and kept in `config.ini`; the 3D renderer is tak
   are kept in (a new one gets a copy of what it does not have; nothing is written over); the server of the races over the
   internet (`gt3r.gameversions.com` until you choose another, or none); what opens at the start; the data
   folder; the log of this session and of the one before (`gt4r.log`, `gt4r.prev.log` in the data folder: an uncaught error or
-  a crash is its last line; your name is taken out of the paths); the version. *Updates*: *Check for updates* at startup
-  (the default) or only when asked; at startup it asks the internet server (none when you chose none), and *Check now* asks that
-  one or else `gt3r.gameversions.com`. When a newer release exists, or online races need a newer one, a window over the home
-  screen or the title says so once per release, with *Download update*, *Later* and *Release notes*; playing on this
-  machine and over the local network is never blocked. When a launcher that installs and updates the game started it
-  (`RECOMPLAUNCHER=1`, as RecompLauncher sets), the launcher brings the updates: the check (*Online version check* there)
-  only tells you when online races need a newer version, in a window with OK alone, and there is no *Download update*.
+  a crash is its last line; your name is taken out of the paths); the version. The game
+  never looks for updates by itself.
 - *Mods*: below.
 
 ```

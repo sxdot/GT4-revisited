@@ -4,7 +4,6 @@
 #include "gt4r/app/launcher.h"
 #include "gt4r/app/online.h"
 #include "gt4r/app/presence.h"
-#include "gt4r/app/updates.h"
 
 #include "gt4r/input/player_controls.h"
 #include "gt4r/menu/program_tables.h"
@@ -398,10 +397,8 @@ bool App::init(int argc, char** argv) {
         // screen under it ([game] start = hub: the home screen).
         else if (start_ == "game" || (start_.empty() && config_.get("game", "start").value_or("game") != "hub")) push(make_game_screen(*this));
     } else push(make_setup_screen());
-    // The update check and the Discord status: scripted runs reach neither unless asked (GT4R_UPDATE_CHECK=1, GT4R_DISCORD=1).
-    const char* uc = SDL_getenv("GT4R_UPDATE_CHECK");
+    // The Discord status: scripted runs do not reach it unless asked (GT4R_DISCORD=1).
     const char* dc = SDL_getenv("GT4R_DISCORD");
-    updates().startup(*this, !scripted_ || (uc && *uc == '1'));
     discord_status().startup(*this, !scripted_ || (dc && *dc == '1'));
     last_ticks_ = start_ticks_ = SDL_GetTicksNS();
     return true;
@@ -701,7 +698,6 @@ SDL_AppResult App::iterate() {
     }
 
     apply_screen_changes();
-    updates().poll(*this);
     music_.poll();
     // (the song a run ended on, for the next run's [music] next_race = same, and the next start's)
     if (const std::string last = music_.last_song().text(); !last.empty() && last != config_.get("music", "race_song").value_or("")) {
@@ -709,20 +705,18 @@ SDL_AppResult App::iterate() {
         save_config();
     }
     discord_status().frame(*this, screens_.empty() ? nullptr : screens_.back().get());
-    updates().frame(*this, !screens_.empty() && screens_.back()->update_prompts());
-    const bool modal = updates().modal(); // the update dialog takes the menu input
     if (touch_ui_) { // (player 1's pad from the on-screen controls, under what a script presses)
         const Screen* top = screens_.empty() ? nullptr : screens_.back().get();
-        if (const bool row = top && !modal && top->touch_top_row(); row != touch_top_row_) place_touch_top(row);
-        touch_.controls().set_extra_button(!modal && top && top->touch_nitrous() ? int(input::kNitrousControl) : -1, "NOS");
-        touch_.controls().set_switches(!modal && top ? top->touch_switches() : gt3r::TouchSwitches{});
-        touch_.update(dt, modal || !top ? gt3r::TouchLayout::None : top->touch_layout(), !modal && top && top->touch_fades(), *input_);
+        if (const bool row = top && top->touch_top_row(); row != touch_top_row_) place_touch_top(row);
+        touch_.controls().set_extra_button(top && top->touch_nitrous() ? int(input::kNitrousControl) : -1, "NOS");
+        touch_.controls().set_switches(top ? top->touch_switches() : gt3r::TouchSwitches{});
+        touch_.update(dt, !top ? gt3r::TouchLayout::None : top->touch_layout(), top && top->touch_fades(), *input_);
     }
     gt3r::PadState scripted = scripted_keys();
     if (back_pressed_) { // (Android's back button, this frame only)
         back_pressed_ = false;
         const Screen* top = screens_.empty() ? nullptr : screens_.back().get();
-        const PadButton b = !modal && top && top->back_is_start() ? PadButton::Start : PadButton::Triangle;
+        const PadButton b = top && top->back_is_start() ? PadButton::Start : PadButton::Triangle;
         scripted.buttons |= u16(1u << unsigned(b)), scripted.pressure[size_t(b)] = 255;
     }
     {
@@ -780,8 +774,7 @@ SDL_AppResult App::iterate() {
             }
         menu_.update(pad, dt);
     }
-    if (modal) updates().dialog_update(*this);
-    else if (!screens_.empty()) screens_.back()->update(*this, dt);
+    if (!screens_.empty()) screens_.back()->update(*this, dt);
     apply_screen_changes();
     if (screens_.empty()) quit_ = true;
 
@@ -803,7 +796,6 @@ SDL_AppResult App::iterate() {
     ui_->clear();
     back_button_ = {}; // (the page draws it again: page_header)
     if (!screens_.empty()) screens_.back()->render(*this, *ui_);
-    updates().dialog_render(*ui_); // (centered on whatever width the screen below laid out)
     if (touch_ui_) {
         touch_.set_safe_area(safe_area_window());
         touch_.render(*ui_);

@@ -90,6 +90,7 @@ public:
         for (const gt3r::text::FontFile& f : files_)
             for (const gt3r::text::LatinFont& font : f.fonts) fonts_.emplace(font.name, &font);
         button_colors_ = program_button_colors(app);
+        tourist_trophy_ = app.disc() && app.disc()->info().game == Game::TouristTrophy;
     }
     ~PageDrawer() {
         for (auto& [image, t] : textures_) SDL_DestroyTexture(t.texture);
@@ -561,7 +562,22 @@ private:
     // A frame (mFrameImageFace, 0x298288): nine parts about its frame_width x frame_height (menu::frame_parts), each its
     // picture stretched over it in the face's colour; with four, each part's corners have the face's own colours there
     // (0x2979A8). A part without a picture is filled with the colour.
+    // Tourist Trophy's leaves such a part out, and the room of a side without any (menu::frame_parts_pictured).
     void frame(const Widget& w, const Rect& at, const std::vector<Rgba>& colors, float opacity, bool add) {
+        if (tourist_trophy_) {
+            std::array<const gt3r::Tex1::Image*, 9> pictures{};
+            std::array<bool, 9> pictured{};
+            const std::array<menu::FramePart, 9> named = menu::frame_parts(w, at.w, at.h);
+            for (size_t i = 0; i < named.size(); ++i)
+                if (const std::string path = w.text(named[i].picture); !path.empty())
+                    pictures[i] = project_->image(page_, path, true), pictured[i] = pictures[i] != nullptr;
+            const std::array<menu::FramePart, 9> parts = menu::frame_parts_pictured(w, at.w, at.h, pictured);
+            for (size_t i = 0; i < parts.size(); ++i)
+                if (pictured[i])
+                    image(w.text(parts[i].picture), {at.x + parts[i].at.x, at.y + parts[i].at.y, parts[i].at.w, parts[i].at.h},
+                          menu::frame_part_colors(colors, parts[i].at, at.w, at.h), opacity, add, nullptr, false, pictures[i]);
+            return;
+        }
         for (const menu::FramePart& part : menu::frame_parts(w, at.w, at.h)) {
             const Rect r{at.x + part.at.x, at.y + part.at.y, part.at.w, part.at.h};
             const std::vector<Rgba> c = menu::frame_part_colors(colors, part.at, at.w, at.h);
@@ -1061,6 +1077,7 @@ private:
     Affine m_; // the transforms of the widgets being drawn
     gt3r::Vfs* vfs_ = nullptr;
     App* app_ = nullptr;
+    bool tourist_trophy_ = false; // its frames (frame)
     std::map<std::string, std::unique_ptr<gt3r::Tex1::Image>> mod_pack_images_; // (pack_image: by page and path)
     struct Flash {
         bool tried = false, ok = false;

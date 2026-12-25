@@ -37,6 +37,9 @@ bool class_attribute(const std::string& n) {
         "x", "y", "w", "h", "sx", "sy", "visible", "can_focus", "can_default", "active", "insensitive", "scale", "rotate", "translate", "skew",
         "opacity", "navigate_source", "navigate_target", "navigate_box", "tooltip_key", "tooltip", "packing", "pack_allocate_x", "pack_allocate_y",
         "pack_reverse", "pack_expand_x", "pack_expand_y", "pack_fill_x", "pack_fill_y", "minimum_width", "minimum_height",
+        // (Tourist Trophy's)
+        "packable", "pack_children", "pack_type_x", "pack_type_y", "pack_side", "pack_allocate_w", "pack_allocate_h", "pack_pad_left",
+        "pack_pad_right", "pack_pad_top", "pack_pad_bottom", "inner_pad_left", "inner_pad_right", "inner_pad_top", "inner_pad_bottom",
         // MColorFace, MColorWindow
         "alpha",
         // MImageFace, MFlashFace

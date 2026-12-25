@@ -418,9 +418,7 @@ Launchers that install and update games from their GitHub releases (RecompLaunch
 `packaging/recomplauncher.json` there, beside the program (`gt4r.exe`, `gt4r.app`, `bin/gt4r`). It
 asks for the player's disc image (`.iso` or `.chd`; the serials of the tested discs), starts the game
 with it, and names the save folders and files in the data folder. Such a launcher starts the game
-with `RECOMPLAUNCHER=1`, and the game then offers no update (the launcher installs every release
-itself): its startup check only tells the player when online play needs a newer version
-([specs/net.md](specs/net.md) "Versions and updates"), and with `RECOMPLAUNCHER_DATA`, the folder it keeps for the game, which the
+with `RECOMPLAUNCHER=1`, and with `RECOMPLAUNCHER_DATA`, the folder it keeps for the game, which the
 game uses as its data folder ([PLAYING.md](PLAYING.md)). The file follows the launcher's schema
 (`$schema` in it); check it there after changing it. Its `saves` and the data folder's layout move
 together: a new save folder is added at the end of the list, and a moved one keeps its place in it.
@@ -444,10 +442,7 @@ Nothing to do by hand; `gh workflow run build.yml -f nightly=true` makes one at 
   `nightly` moves to the nightly's commit. Direct links: `.../releases/download/nightly/<name>`. The
   package jobs pass their files on as artifacts kept two days. The notes list the commits since the
   newest release.
-- **Updates.** A prerelease is never `.../releases/latest`, and the relay's versions file names
-  releases only, so released games are never told about a nightly. A nightly is told about the
-  release that passes its x.y.z by the usual check (x.y.z-nightly counts as older than x.y.z:
-  [net.md](specs/net.md) "Versions and updates"); it is not told about newer nightlies.
+- **Updates.** A prerelease is never `.../releases/latest`. The game does not look for updates.
 - **Online.** The relay sees x.y.z: a nightly plays with every game of its x.y, releases and
   nightlies alike, and the oldest version for online play applies to it as to a release. A change
   that breaks online play between versions is the next x.y: bump the minor version in

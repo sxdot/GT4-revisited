@@ -19,6 +19,10 @@ struct FramePart {
 // In the order drawn (0x298288): the middle, the top, bottom, left and right sides, the four corners.
 std::array<FramePart, 9> frame_parts(const Widget& face, float w, float h);
 
+// Tourist Trophy's (0x239930): a side none of whose three parts has its picture takes no room (`pictured`: each part's, in
+// the order above), and a part without one is not drawn.
+std::array<FramePart, 9> frame_parts_pictured(const Widget& face, float w, float h, const std::array<bool, 9>& pictured);
+
 // A part's colours: the face's one as it is; of its four (corners clockwise from the top left) the colours at the part's
 // corners, between the face's along both axes (0x2979A8).
 std::vector<Rgba> frame_part_colors(const std::vector<Rgba>& face, const Rect& part, float w, float h);

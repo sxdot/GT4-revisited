@@ -40,7 +40,7 @@ class Presence {
 public:
     void startup(App& app, bool allowed); // `allowed` false: never connects (scripted runs)
     // Every frame: asks the screens about once a second. `top`: the top screen; on the home screen or the game's title
-    // (Screen::update_prompts) a Join from Discord opens the home screen's Online battle.
+    // (Screen::takes_join) a Join from Discord opens the home screen's Online battle.
     void frame(App& app, const Screen* top);
     void shutdown();                      // clears the status and disconnects
 

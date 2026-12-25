@@ -69,7 +69,7 @@ public:
     explicit HubScreen(bool developer) : developer_(developer) {}
 
     bool menu_input_any_device() const override { return true; } // (a way to Settings whatever the controllers are set to)
-    bool update_prompts() const override { return true; }      // (the update dialog at startup: app/updates.h)
+    bool takes_join() const override { return true; }      // (a Join from Discord: app/presence.h)
 
     void update(App& app, double) override {
         const MenuInput& m = app.menu();

@@ -72,8 +72,8 @@ public:
     // A file dropped on the window that this screen takes itself (it gets the event); else a .zip is a mod to install and
     // anything else a disc image.
     virtual bool takes_dropped_file(const std::string&) const { return false; }
-    // The update dialog may open over this screen at startup (app/updates.h): the home screen, the game's title.
-    virtual bool update_prompts() const { return false; }
+    // The home screen or the game's title: a Join from Discord may open the online battle over it (app/presence.h).
+    virtual bool takes_join() const { return false; }
     // The Discord status (app/presence.h): what the player is doing here; false lets the screen below say.
     virtual bool presence(App&, net::PresenceText&) { return false; }
     // Phones and tablets: the on-screen controls over this screen (input/touch_controls.h): none on the app's own pages, which are
@@ -419,8 +419,7 @@ private:
 // resources' folder still counts), else the system's per-user folder. Ends with a separator.
 std::string user_data_dir();
 
-// True when a launcher that installs and updates the game started it (RECOMPLAUNCHER=1): the game then neither checks for
-// updates nor offers one.
+// True when a launcher that installs and updates the game started it (RECOMPLAUNCHER=1).
 bool started_by_launcher();
 
 std::unique_ptr<Screen> make_setup_screen();

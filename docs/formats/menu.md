@@ -64,7 +64,7 @@ none compared with the program's own code yet):
 | `clip` 1 | Children are cut to the rectangle. The boxes (`Box`, `HBox`, `VBox`, `FBox`, `MBox`), `RootWindow` (0x232E00) and `SelectBox` (0x2D8C90: the event halls' lists) cut by default (mBox's constructor 0x200C08 sets it, 0x206858); `OptionMenu` (0x2C7498), `ScaleBar` (0x236860) and `SliderBar` (0x2DD820), boxes too, turn it off again; so does the list box a layout's is copied from (its constructor 0x2AEA98 does not set it; measured in four saved states, in the same set of widgets whose faces have `is_face`, and the Replay Theater's rows are cut; Arcade's list writes `clip 0`); other composites do not (0x204F10): the layouts write `clip 0` on boxes and `clip 1` on the others |
 | `ColorFace` `color` | One colour, or four for the corners clockwise from the top left |
 | `ImageFace` `image_path`, `color` | The picture over the rectangle, tinted; `blend` 1 adds |
-| `FrameImageFace` `tl_`, `t_`, `tr_`, `l_`, `r_`, `bl_`, `b_`, `br_image_path`, `image_path` | Nine parts about the layout's `frame_width` x `frame_height` (16 x 16 when it gives none: 0x2999C0), whatever the pictures' sizes: the corners that size, the sides between them, the middle over the rest (0x298288); each part its picture stretched over it, or the face's colour where it has none (0x2979A8); four colours (clockwise from the top left) run over the whole face, each part's corners having the colours there |
+| `FrameImageFace` `tl_`, `t_`, `tr_`, `l_`, `r_`, `bl_`, `b_`, `br_image_path`, `image_path` | Nine parts about the layout's `frame_width` x `frame_height` (16 x 16 when it gives none: 0x2999C0), whatever the pictures' sizes: the corners that size, the sides between them, the middle over the rest (0x298288); each part its picture stretched over it, or the face's colour where it has none (0x2979A8); four colours (clockwise from the top left) run over the whole face, each part's corners having the colours there. Tourist Trophy's (0x239930) does not draw a part without a picture, and a side none of whose three parts has one takes no room |
 | A picture's colour | One: halved, so 255 leaves the picture as it is (0x4AA168). Four, at the corners: whole, so 255 makes it twice as bright, up to white (0x49A150: the Replay Theater's scroll thumb) |
 | `TextFace` `text`, or `key` | The text; a key is looked up in the page's text (below) |
 | `font` | A font's name (below); `hn_14` when absent (the text style's default, 0x246F58); ❓ `hm_16` for a name the files do not have (`sw_20`, `sw_12`) |
@@ -347,6 +347,26 @@ it asks for. A face keeps its rectangle as fractions of its parent's (taken befo
 packing), so it follows a box that grows. Without a rectangle a window has the prototype's
 size (a page 640 x 480, a window 128 x 128). Packing the gtmode, setting, cursor and
 quick-event pages gives the rectangles their files were saved with, every one.
+
+**Tourist Trophy's boxes** (`packing_tt.cpp`) run the same two passes with other properties. A box packs when its `pack_children` is
+on, and a child takes part when it is visible and `packable` (a face as well: a dialog's message); both are on by default for the box classes and off for
+every other one, a page and a scroll window among them. A child asks for the larger of its size in the layout and what it needs on an
+axis with `pack_allocate_w` / `_h` (on by default), else for the size it has; only the axes with `pack_allocate_x` / `_y` / `_w` / `_h` are set.
+`pack_type_x` / `_y`: 0 none of the room left over, 1 in its middle, 2 at its start, 3 at its end, 4 filled. `pack_pad_*` are a child's
+own pads, `inner_pad_*` the box's.
+
+- **HBox, VBox**: in a line with `spacing`, the room left shared by the children whose type along it is not 0; `pack_side` 2 or 3 from the
+  far end; `homogeneous`: every child the largest one's share.
+- **SBox**: each child by itself in the whole box less its pads (`pack_side` 2 / 3 at the right / the bottom when its type is 0).
+- **FBox**: each child takes a strip at its `pack_side` (0 top, 1 left, 2 right, 3 bottom) of what the ones before it left.
+- A packing box in a widget that does not pack takes the size it asks for: a dialog grows to its message, and the buttons, which are in the
+  middle of their row, stay there.
+
+A text asks for its measured size; one with `adjust_scale` that fills its box asks for nothing. A component's faces are fractions of the
+component's own size, also where the layout gives the widget another.
+
+**Colors by name**: Tourist Trophy's layouts write `color color_name { "basic_color_panel_item_light" }`. The names and their red, green,
+blue and alpha are the scripts' table `menu::BasicColormap` (`script/MenuClassDefine.adc`).
 
 **SelectBox, SelectBar** (0x2D8C90: ratio 0.2, magnify 1, item 16 x 16, no repeat): the first
 child appended gives the rows their size (0x2DB8B8); rows lie along `direction` with

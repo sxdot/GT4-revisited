@@ -51,24 +51,7 @@ void put(LiveWidget& w, const Box& b) {
     w.set_property("w", Value::number(b.w)), w.set_property("h", Value::number(b.h));
 }
 
-// A face follows its parent's size: its rectangle scales when the parent's changes (the
-// program keeps it as fractions of the parent, 0x268478, and multiplies them by the parent's
-// size whenever the rectangle is read, 0x25B578).
-void follow(LiveWidget& c, const LiveWidget& parent) {
-    if (!is_face(c) || !c.data.rect("geometry")) return;
-    const Box pb = rect_of(parent);
-    if (!c.data.has("pack_pw")) {
-        c.set_property("pack_pw", Value::number(pb.w)), c.set_property("pack_ph", Value::number(pb.h));
-        return;
-    }
-    const float ow = c.data.number("pack_pw"), oh = c.data.number("pack_ph");
-    if (ow == pb.w && oh == pb.h) return;
-    Box b = rect_of(c);
-    if (ow > 0) b.x *= pb.w / ow, b.w *= pb.w / ow;
-    if (oh > 0) b.y *= pb.h / oh, b.h *= pb.h / oh;
-    put(c, b);
-    c.set_property("pack_pw", Value::number(pb.w)), c.set_property("pack_ph", Value::number(pb.h));
-}
+void follow(LiveWidget& c, const LiveWidget& parent) { face_follows(c, parent); }
 
 struct Pads {
     float l, r, t, b;
@@ -319,7 +302,27 @@ void faces_follow(LiveWidget& w) {
         if (is_face(*c)) follow(*c, w), faces_follow(*c);
 }
 
+// A face follows its parent's size: its rectangle scales when the parent's changes (the
+// program keeps it as fractions of the parent, 0x268478, and multiplies them by the parent's
+// size whenever the rectangle is read, 0x25B578).
+void face_follows(LiveWidget& c, const LiveWidget& parent) {
+    if (!is_face(c) || !c.data.rect("geometry")) return;
+    const Box pb = rect_of(parent);
+    if (!c.data.has("pack_pw")) {
+        c.set_property("pack_pw", Value::number(pb.w)), c.set_property("pack_ph", Value::number(pb.h));
+        return;
+    }
+    const float ow = c.data.number("pack_pw"), oh = c.data.number("pack_ph");
+    if (ow == pb.w && oh == pb.h) return;
+    Box b = rect_of(c);
+    if (ow > 0) b.x *= pb.w / ow, b.w *= pb.w / ow;
+    if (oh > 0) b.y *= pb.h / oh, b.h *= pb.h / oh;
+    put(c, b);
+    c.set_property("pack_pw", Value::number(pb.w)), c.set_property("pack_ph", Value::number(pb.h));
+}
+
 void pack_page(LiveWidget& page) {
+    if (page.runtime && page.runtime->is_tourist_trophy()) return pack_page_tourist_trophy(page);
     note_face_sizes(page); // (widgets made since)
     Packer p;
     p.update(page);

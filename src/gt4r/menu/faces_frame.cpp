@@ -19,6 +19,21 @@ std::array<FramePart, 9> frame_parts(const Widget& face, float w, float h) {
              {"br_image_path", {w - fw, h - fh, fw, fh}}}};
 }
 
+std::array<FramePart, 9> frame_parts_pictured(const Widget& face, float w, float h, const std::array<bool, 9>& pictured) {
+    std::array<FramePart, 9> parts = frame_parts(face, w, h);
+    enum { kMiddle, kTop, kBottom, kLeft, kRight, kTopLeft, kTopRight, kBottomLeft, kBottomRight };
+    const float fw = face.number("frame_width", 16), fh = face.number("frame_height", 16);
+    const float l = pictured[kLeft] || pictured[kTopLeft] || pictured[kBottomLeft] ? fw : 0;
+    const float r = pictured[kRight] || pictured[kTopRight] || pictured[kBottomRight] ? fw : 0;
+    const float t = pictured[kTop] || pictured[kTopLeft] || pictured[kTopRight] ? fh : 0;
+    const float b = pictured[kBottom] || pictured[kBottomLeft] || pictured[kBottomRight] ? fh : 0;
+    const float iw = w - l - r, ih = h - t - b;
+    const Rect at[9] = {{l, t, iw, ih}, {l, 0, iw, t}, {l, h - b, iw, b}, {0, t, l, ih}, {w - r, t, r, ih},
+                        {0, 0, l, t}, {w - r, 0, r, t}, {0, h - b, l, b}, {w - r, h - b, r, b}};
+    for (size_t i = 0; i < parts.size(); ++i) parts[i].at = at[i];
+    return parts;
+}
+
 std::vector<Rgba> frame_part_colors(const std::vector<Rgba>& face, const Rect& part, float w, float h) {
     if (face.size() < 4 || w == 0 || h == 0) return face;
     auto at = [&](float x, float y) {

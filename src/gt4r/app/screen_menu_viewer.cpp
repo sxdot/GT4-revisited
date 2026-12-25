@@ -81,7 +81,7 @@ class MenuViewer : public Screen {
 public:
     // `player`: the game itself (make_game_screen): from power on, no lists, no log beside the
     // pages; leaving the menus leaves the screen.
-    int title_frames_ = 0; // frames the game's title has been up (the update dialog waits for it: update_prompts)
+    int title_frames_ = 0; // frames the game's title has been up (a Join from Discord waits for it: takes_join)
     bool autodemo_ = false; // the title's time-out is playing its demonstrations (menu::autodemo_step)
     bool attract_replay_ = false; // the race asked for is one of them (RaceStart::attract)
 
@@ -154,7 +154,7 @@ public:
         if (!runtime_ || !runtime_->project() || runtime_->open_pages().empty()) return {};
         return {runtime_->project()->name(), runtime_->open_pages().front()->data.name()};
     }
-    bool update_prompts() const override { return player_ && title_frames_ >= 180; } // (the title shown a moment: faded in)
+    bool takes_join() const override { return player_ && title_frames_ >= 180; } // (the title shown a moment: faded in)
     bool presence(App&, net::PresenceText& t) override {
         if (!player_) return false;
         const auto [project, page] = where();

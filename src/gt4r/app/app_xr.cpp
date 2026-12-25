@@ -8,7 +8,6 @@
 
 #if GT3R_XR
 
-#include "gt4r/app/updates.h"
 
 #include "base/file.h"
 #include "base/log.h"
@@ -69,7 +68,7 @@ std::optional<SDL_AppResult> App::xr_begin_frame() {
 void App::xr_input(double dt) {
     // The menus' pointer, except while driving (the right trigger is the throttle there).
     const Screen* top = screens_.empty() ? nullptr : screens_.back().get();
-    const bool pointer = updates().modal() || (top && top->touch_layout() != gt3r::TouchLayout::Driving);
+    const bool pointer = top && top->touch_layout() != gt3r::TouchLayout::Driving;
     xr_->update_input(dt, pointer);
     SDL_UpdateJoysticks(); // (the virtual pad's new state, this frame)
     xr_pointer();

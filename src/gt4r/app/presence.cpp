@@ -87,7 +87,7 @@ void Presence::frame(App& app, const Screen* top) {
     if (!client_.running()) return;
     // A Join clicked in Discord on the home screen or the game's title: the home screen's Online battle opens and joins
     // through the friend's relay server (gt3r::LaunchSession). In an open lobby the lobby takes it instead.
-    if (top && top->update_prompts() && app.disc() && client_.join_waiting()) {
+    if (top && top->takes_join() && app.disc() && client_.join_waiting()) {
         std::string server, code;
         if (gt3r::net::parse_join_secret(client_.take_join().value_or(""), server, code)) {
             gt3r::request_launch_session({gt3r::LaunchSession::Kind::Join, code, server});

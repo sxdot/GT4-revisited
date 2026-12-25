@@ -487,35 +487,11 @@ the loopback.
 ### Versions and updates
 
 This game's version is its own (`project(GT4Revisited VERSION x.y.z)`, `gt4r_version.h`; `net::this_version()`), not the
-shared engine's. The update check (`net/version_check.*`, `app/updates.*`) asks the relay server which versions of **this
-game** it announces:
+shared engine's. The game asks no server for updates and shows none: its only word with the relay about versions is the
+one below. (`net/version_check.*` still holds the question to the relay, which the tests use.)
 
-- **The question**: the engine's version check (`net/update_check.h`) with our game tag: its VersionQuery (our version, the
-  platform), then the id `gt4r` and our version again, padded to 199 bytes (the engine's `docs/dev/ONLINE.md` "Other games
-  on one relay"). A relay that keeps versions per game answers this game's latest release, oldest version for online play
-  and release page, with our id after the page (0.0.0 / 0.0.0 / no page while it lists none for us). A relay that does not
-  (the public relay until the engine's relay with games is deployed there) answers its main game's versions without the
-  id: that answer is not taken, and nothing is shown, as when nobody answers.
-- **When**: at startup when Settings > Disc & saves > *Check for updates* is *At startup* (the default) **and a server is
-  set** (`[online] server`: `gt3r.gameversions.com` while absent, none when empty), and on *Check now*, which
-  asks the chosen server or else `gt3r.gameversions.com`. Scripted runs use only the kept answer unless
-  `GT4R_UPDATE_CHECK=1`. A game started by a launcher that installs its releases (`RECOMPLAUNCHER=1`: `started_by_launcher`)
-  checks the same way and tells only *Update required to play online* (the dialog with OK alone, the home screen's notice);
-  a newer release that online play does not need shows nothing, and Settings names the setting *Online version check* and
-  has no *Download update*.
-- **Kept** in `config.ini` `[online]`: `update_latest`, `update_min_online`, `update_url`, `update_checked`,
-  `update_dismissed`.
-- **Builds that are not releases** carry a suffix (`GT4R_VERSION_SUFFIX`: `0.1.3-nightly.20261201`, `-dev`). Every
-  check counts them as their x.y.z, and older than that release: the notice shows once the relay's latest is x.y.z or
-  newer. Nightly builds are the next patch version ([BUILDING.md](../BUILDING.md) "Nightly builds"), so the relay's latest,
-  always a release, tells their players when that release is out and never tells a release's players about a nightly.
-- **The dialog**, drawn by the app over any screen, as the engine's: *Update available* ("GT4 Revisited x.y.z is
-  available. You have a.b.c.") or *Update required to play online* ("Online play needs GT4 Revisited x.y.z or newer. You
-  have a.b.c. Offline play is not affected."); *Download update* (this platform's package: `gt4r-macos-arm64.zip`,
-  `gt4r-windows-x64.zip`, `gt4r-linux-x86_64.tar.gz`, `gt4r-android.apk` in place of the page's `{asset}`; the VR builds
-  have none and open the release page), *Later*, *Release notes*. At
-  startup it shows once per release over the home screen or the game's title (Arcade's `TopRoot`); Later remembers the
-  release.
+- **Builds that are not releases** carry a suffix (`GT4R_VERSION_SUFFIX`: `0.1.3-nightly.20261201`, `-dev`) and count as
+  older than the release of their x.y.z.
 - **Enforcement**: every request of our online session to the relay carries the same game tag (`net::name_the_game`: the
   engine's `Session::set_game_tag`), so a relay that keeps versions per game holds our sessions to this game's oldest
   version (a `[gt4r]` section in its versions file: the engine's `set-versions.sh --game gt4r`), never its main game's; the requests'
@@ -563,7 +539,7 @@ through a local relay server; `GT4R_NET_LOOPBACK=1` keeps them on this machine (
 | This game's side: courses, cars, rules, readiness, the race | `app/screen_online_lobby.cpp`, `net/lobby.*`, `app/race_online_ui.*` | ours |
 | The network's natives (no session library), the garage's cars, the home screen's *Online battle* | `menu/game_network.*`, `app/screen_online.cpp` `OnlineMenus`, `app/screen_menu_viewer.cpp`, `app/screen_hub.cpp` | ours |
 | The transport, the codes, the relay | `engine/gt3r/src/net` | the shared engine's |
-| The update check's question, the update dialog, the Discord status's text | `net/version_check.*`, `app/updates.*`, `net/presence_text.*`, `app/presence.*` | ours (the engine's prompt rules, links and Discord client) |
+| The versions' question, the Discord status's text | `net/version_check.*`, `net/presence_text.*`, `app/presence.*` | ours (the engine's Discord client) |
 | The car's parameter block, the race's tires | `sim/convert.*`, `sim/race_tires.*` | Gran Turismo 4 |
 
 Tests: `updates_*`, `net_lobby_*`, `disc_net_cars` (every car of the disc through the wire and the digest), `disc_net_online_lobby_tire_rule` (the tire rule and the kinds a car can have), `disc_net_online_lobby_garage_car` (two lobbies in

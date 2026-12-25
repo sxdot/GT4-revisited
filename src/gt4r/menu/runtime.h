@@ -238,6 +238,8 @@ public:
     LiveWidget* cursor_widget();
     // Gran Turismo 4 Prologue's disc (its configuration script config-prologue).
     bool is_prologue();
+    // Tourist Trophy's disc (its configuration script config-tt).
+    bool is_tourist_trophy();
     // The Replay Theater asked for as the menus' next project: labomode at ReplayTheaterRoot (0x10CA50); Prologue's the project
     // memcard with MODE_LOAD_REPLAY (its 0x10A388).
     void ask_replay_theater();
@@ -336,6 +338,8 @@ public:
 
 private:
     int prologue_ = -1; // is_prologue(): not yet asked
+    int tourist_trophy_ = -1; // is_tourist_trophy(): not yet asked
+    void name_colors(LiveWidget& root);
     struct Running {
         std::shared_ptr<script::Task> task;
         std::function<void(const script::Value&)> done;

@@ -114,7 +114,8 @@ void arrange_option_menu(LiveWidget& menu) {
     const int index = menu.index();
     for (size_t i = 0; i < items.size(); ++i) {
         const bool chosen = int(i) == index;
-        if (menu.data.number("packing") == 0) {
+        if (menu.runtime && menu.runtime->is_tourist_trophy()) items[i]->set_property("pack_type_x", Value::integer(4)); // (packing_tt.cpp)
+        else if (menu.data.number("packing") == 0) {
             items[i]->set_property("pack_expand_x", Value::integer(1));
             items[i]->set_property("pack_fill_x", Value::integer(1));
         }
@@ -134,8 +135,11 @@ float option_stack(const LiveWidget& menu, float& chosen_y) {
     const W list = option_list(menu);
     chosen_y = 0;
     if (!list) return 0;
-    const float top = list->data.has("pad_top") ? list->data.number("pad_top") : list->data.number("border_height");
-    const float bottom = list->data.has("pad_bottom") ? list->data.number("pad_bottom") : list->data.number("border_height");
+    // (Tourist Trophy's boxes name them `inner_pad_*`.)
+    auto pad = [&](const char* name, const char* inner) {
+        return list->data.has(name) ? list->data.number(name) : list->data.has(inner) ? list->data.number(inner) : list->data.number("border_height");
+    };
+    const float top = pad("pad_top", "inner_pad_top"), bottom = pad("pad_bottom", "inner_pad_bottom");
     float y = top;
     const std::vector<W> items = rows_of(*list);
     for (size_t i = 0; i < items.size(); ++i) {

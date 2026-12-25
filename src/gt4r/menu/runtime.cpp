@@ -449,6 +449,8 @@ void Runtime::boot() {
         common_widget_ = LiveWidget::build(common_->layout(), vm_->root(), this);
         vm_->instructions = 0, vm_->budget = kCallBudget;
         vm_->require(std::string("/projects/") + kCommonProject + "/" + kCommonProject);
+        name_colors(*common_widget_);
+        if (is_tourist_trophy()) note_layout_sizes(*common_widget_);
         std::function<void(LiveWidget&)> load = [&](LiveWidget& w) {
             for (auto& c : w.children) load(*c);
             call_now(w, "onLoad", {update_context_});
@@ -597,6 +599,8 @@ void Runtime::start_project(const std::string& asked, const std::string& languag
     vm_->instructions = 0, vm_->budget = kCallBudget;
     vm_->require("/projects/" + name + "/" + name);
     bind_components(*root_widget_);
+    name_colors(*root_widget_);
+    if (is_tourist_trophy()) note_layout_sizes(*root_widget_);
     answer_photo_destination(*root_widget_);
     // A new transition and cursor for each project: the scripts set theirs in onLoad.
     if (auto render = render_context_.as<Object>()) render->set("transition", Value{}), render->set("cursor_visible", Value::integer(1));
@@ -836,6 +840,41 @@ void Runtime::queue_function(const Value& callee, std::vector<Value> args, std::
 bool Runtime::is_prologue() {
     if (prologue_ < 0) prologue_ = read_("config/config-prologue.adc") && !read_("config/config-main.adc") ? 1 : 0;
     return prologue_ == 1;
+}
+
+bool Runtime::is_tourist_trophy() {
+    if (tourist_trophy_ < 0) tourist_trophy_ = read_("config/config-tt.adc") ? 1 : 0;
+    return tourist_trophy_ == 1;
+}
+
+// Tourist Trophy's layouts give some colors by name (`color color_name { "basic_color_panel_item_light" }`): the scripts' table
+// menu::BasicColormap has each name with its red, green, blue and alpha.
+void Runtime::name_colors(LiveWidget& root) {
+    if (!is_tourist_trophy()) return;
+    const Value table = vm_->lookup("menu::BasicColormap");
+    const auto rows = table.as<script::Array>();
+    if (!rows) return;
+    std::map<std::string, std::vector<std::string>> named;
+    for (const Value& v : rows->items)
+        if (const auto row = v.as<script::Array>(); row && row->items.size() >= 5) {
+            std::vector<std::string>& rgba = named[row->items[0].as_string()];
+            for (size_t i = 1; i < 5; ++i) rgba.push_back(std::to_string(int(row->items[i].as_float())));
+        }
+    std::function<void(LiveWidget&)> walk = [&](LiveWidget& w) {
+        for (Property& p : w.data.properties) {
+            if (p.type != "color_name" || p.values.empty()) continue;
+            const auto it = named.find(p.values[0]);
+            if (it == named.end()) continue;
+            if (p.name == "color") {
+                // (A face's color is a list, of one here.)
+                Property item;
+                item.type = "RGBA", item.values = it->second;
+                p.type.clear(), p.values.clear(), p.is_list = true, p.items = {item};
+            } else p.type = "RGBA", p.values = it->second;
+        }
+        for (const auto& c : w.children) walk(*c);
+    };
+    walk(root);
 }
 
 void Runtime::ask_replay_theater() {
