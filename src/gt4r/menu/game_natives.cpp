@@ -825,6 +825,7 @@ Value GameNatives::make_game() {
     // Prologue's settings to begin with (0x401AD8): the driving assist on, the medium tires.
     field(g, "tire_type", &q->tire_type);
     if (rt.is_prologue()) q->assist_type = 1;
+    if (rt.is_tourist_trophy()) install_riders(*this, g);
     g.set("selected_course", Value{}), g.set("selected_car", Value{});
     g.set("car_garage", Value{}), g.set("car_garage_2p", Value{});
     g.set("last_record", Value{}), g.set("labo_folder", number(-1)), g.set("labo_list_index", number(-1)); // ❓ none (what the theater's exit leaves)
@@ -2132,6 +2133,7 @@ void install_game_natives(Runtime& rt, script::Module& menu) {
         });
     }
     install_car_class(*n, menu);
+    if (rt.is_tourist_trophy()) install_rider_class(*n, menu);
     {
         auto cls = make_class(menu, "MDatabase");
         std::shared_ptr<Database> d = n->database;

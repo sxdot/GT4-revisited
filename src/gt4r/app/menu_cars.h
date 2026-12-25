@@ -94,6 +94,10 @@ private:
         // Its own 3D view: the car drawn once a shown picture, at the render scale (MenuCars::draw).
         std::unique_ptr<gt3r::render::View3D> view;
         u64 drawn = 0; // the shown picture (shown_) it was last drawn in
+        // Tourist Trophy's rider standing before the bike: its view and its model posed this picture.
+        std::unique_ptr<gt3r::render::View3D> rider_view;
+        std::unique_ptr<gt3r::render::GpuModel> rider_posed;
+        std::string rider; // the one `rider_posed` is
     };
     // A model set of a page's packs (loadModelSet): its models as stored, and for a skinned set
     // its bones and the vertices' weights.
@@ -149,7 +153,21 @@ private:
     SDL_Texture* focus_targets_[2] = {};          // its blurred half-size copies
     // The car-selection stage: its backdrops (menu/select/bg.mdl's models), camera and light
     // motions, and its time.
-    std::vector<std::unique_ptr<gt3r::render::GpuModel>> stage_;
+    using Backdrops = std::vector<std::unique_ptr<gt3r::render::GpuModel>>;
+    Backdrops stage_;
+    static Backdrops read_backdrops(gt3r::render::GpuContext& gpu, ByteSpan file);
+    // Tourist Trophy's stage (menu/select_tt/): its time is the face's own (CarMotion::step_stage), its camera zooms, and a
+    // page can bring its own backdrops (setBGModelPath), kept by page and path.
+    bool tt_stage_ = false;
+    float stage_zoom_ = 1;
+    std::map<std::string, Backdrops> page_backdrops_;
+    const Backdrops* backdrops_now_ = nullptr; // the ones the face drawn now shows
+    const Backdrops& shown_backdrops() const { return backdrops_now_ && !backdrops_now_->empty() ? *backdrops_now_ : stage_; }
+    std::unique_ptr<menu::StageMotion> rider_light_;    // charLight.mot: the lights on the rider
+    std::unique_ptr<menu::SkeletonMotion> rider_motion_; // character.mot: how the rider stands and moves
+    // The rider before the bike, lit by its own lights, over the picture (0x1AB3D8).
+    void draw_rider(Face& f, const menu::CarFaceSettings& s, const menu::CarMotion& m, const menu::SkeletonMotion& motion, const gt3r::render::Mat4& view,
+                    const gt3r::render::Mat4& proj, const gt3r::render::Vec3& eye, const SDL_FRect& page_rect, gt3r::render::DrawOptions o);
     std::unique_ptr<menu::StageMotion> camera_motion_, light_motion_;
     std::unique_ptr<gt3r::render::GpuModel> stage_tire_; // menu/select/tire.mdl: what a wheel throws its shadow with
     std::unique_ptr<gt3r::render::GpuModel> stage_tire_depth_; // the same writing depth only (each throw once where it covers)
@@ -171,6 +189,7 @@ private:
                            const gt3r::render::Mat4& car, const race::CarSpec& spec, float fade, std::vector<gt3r::render::DrawItem>& out);
     std::map<std::string, std::unique_ptr<menu::StageMotion>> option_motions_;
     std::map<std::string, std::unique_ptr<ModelSet>> model_sets_;
+    std::vector<std::string> riders_; // the keys of the riders in it, the oldest first
     std::map<std::string, std::unique_ptr<menu::SkeletonMotion>> skeleton_motions_;
     std::array<float, 2> body_length(const std::string& code, const race::CarSpec& spec);
     std::map<std::string, std::array<float, 2>> body_lengths_; // car code -> metres ahead of and behind its middle

@@ -124,6 +124,34 @@ std::optional<Bytes> read_file(Disc& disc, const std::string& path) {
 
 } // namespace
 
+// The car rows in Gran Turismo 4's columns (the category behind the maker and the tuner), and the riders' tables.
+TEST(tourist_trophy_car_rows_and_riders) {
+    const std::unique_ptr<Disc> disc = tt_disc();
+    if (!disc) SKIP("GT4R_TT_DISC not set");
+    db::SpecDb d = open_db(*disc);
+    const db::Labels* cars = d.labels("GENERIC_CAR");
+    const db::Table* rows = d.table("GENERIC_CAR");
+    CHECK(cars && rows);
+    const auto id = cars->id("yamaha_tz125_03");
+    CHECK(id && rows->row(*id).size() == 25);
+    CHECK(rows->row(*id)[0x11] == 1); // a racing bike
+    size_t street = 0;
+    for (size_t i = 0; i < rows->ids().size(); ++i) street += rows->row_at(i)[0x11] == 0;
+    CHECK(street == 76);
+    const db::Labels* sets = d.labels("RIDER_SET");
+    const db::Table* set_rows = d.table("RIDER_SET");
+    const db::Labels* gear = d.labels("RIDER_EQUIPMENTamerican");
+    CHECK(sets && set_rows && gear && sets->entries.size() == 33);
+    // Every set wears a suit or a jacket, whose standing model is on the disc.
+    for (const auto& [label, row] : sets->entries) {
+        const ByteSpan r = set_rows->row(row);
+        CHECK(r.size() == 28);
+        const u32 worn = gt3r::rd32(r, 0x08) ? gt3r::rd32(r, 0x08) : gt3r::rd32(r, 0x0C);
+        const std::string* model = gear->label(worn);
+        CHECK(model && disc->file("rider/menu/" + *model));
+    }
+}
+
 // Every bike's wheels from its CHASSIS and tire rows (but five): a wheelbase, no width across an axle (one wheel on the middle
 // line), and tires of a bike's size. The Yamaha YZF-R1 '05: 1,395 mm, 120/70 and 190/50 on 17-inch rims.
 TEST(tourist_trophy_bike_wheels) {

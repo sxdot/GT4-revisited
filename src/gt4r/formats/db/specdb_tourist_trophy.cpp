@@ -11,6 +11,7 @@ namespace {
 // (kChassisGeometryAt: where a converted row keeps them, after the columns.)
 constexpr size_t kChassisColumns = 37, kChassisGeometry = 0x50;
 static_assert(kChassisGeometryAt == kChassisColumns + 8);
+constexpr size_t kCarRow = 25; // Tourist Trophy's GENERIC_CAR row
 
 // The bike of a part's label ("ch_yamaha_yzf_r1_05_a": "yamaha_yzf_r1_05").
 std::string bike_of(const std::string& label) {
@@ -45,6 +46,20 @@ void wheel_tops(SpecDb& db, const std::string& label, Bytes& row) {
 bool is_tourist_trophy_folder(const std::string& folder) { return folder.compare(0, 10, "specdb/TT_") == 0; }
 
 Table to_gt4(const std::string& name, const Table& t, SpecDb& db) {
+    if (name == "GENERIC_CAR" && t.row_size() == kCarRow) {
+        // The columns after the model year stand two bytes further than Gran Turismo 4's, behind the engine's displacement
+        // (u16 at +0x0E, cc): it is kept at the row's end.
+        std::vector<u32> ids = t.ids();
+        Bytes data;
+        data.reserve(ids.size() * kCarRow);
+        for (size_t i = 0; i < ids.size(); ++i) {
+            const ByteSpan from = t.row_at(i);
+            data.insert(data.end(), from.begin(), from.begin() + 0x0E);
+            data.insert(data.end(), from.begin() + 0x10, from.end());
+            data.insert(data.end(), from.begin() + 0x0E, from.begin() + 0x10);
+        }
+        return Table::make(t.flags(), kCarRow, std::move(ids), std::move(data));
+    }
     if (name != "CHASSIS" || t.row_size() != kChassisGeometry + kChassisColumns) return t;
     const Labels* labels = db.labels(name);
     std::vector<u32> ids = t.ids();

@@ -31,6 +31,12 @@ using OptionValue = std::variant<s32, float, std::string>;
 // The race the menus set up: MGame's attributes of those names. When the scripts leave the
 // menus for a race (`next_sequence` set to a race's name and the project finished), this is
 // what the race is started from.
+// What a rider wears (Tourist Trophy's MRider): rows of the disc's RIDER_EQUIPMENT table, -1 none.
+struct RiderGear {
+    s32 helmet = -1, suit = -1, jacket = -1, pants = -1, gloves = -1, boots = -1;
+    bool none() const { return helmet < 0 && suit < 0 && jacket < 0 && pants < 0; }
+};
+
 struct RaceRequest {
     std::string sequence; // "single_race", "time_trial", "license", "freerun", ...
     std::string course;   // course_code: "tsukuba", "r_tsukuba" (reverse)
@@ -51,6 +57,8 @@ struct RaceRequest {
     // The second player's (split screen).
     std::string car_2p;
     int paint_2p = 0, assist_type_2p = 0, assist_asm_2p = 0, assist_tcs_2p = 0, manual_2p = 0, vibration_2p = 1, tire_2p = 0;
+    // Tourist Trophy's riders (setRider): the first and the second player's.
+    std::array<RiderGear, 2> riders;
     // The entry table the scripts filled (setEntryCarCode): by the entry's number, 0 the player's
     // car (also car / paint), the opponents they chose from 1 to overwrite_enemy_num ("" none).
     std::vector<std::string> entries;
@@ -225,6 +233,11 @@ struct GameState {
     std::vector<std::string> menu_stack; // menuPush / menuPop / menuRef
 
     RaceRequest race; // the race being set up
+    // Tourist Trophy mode's closet (game_riders.cpp): the profile in use, what each wears, and the equipment owned (its
+    // RIDER_EQUIPMENT row: 1 owned, 2 not looked at yet). ❓ Not saved with the game.
+    int rider_profile = 0;
+    std::map<int, RiderGear> closet_riders;
+    std::map<s32, int> closet;
 
     // The music's play lists (the program's MPlayList, 0x437E50 .. 0x4382B0; the option object's
     // `bgm_playlist`, the races' music, and `slide_playlist`; saved in the option block,

@@ -63,6 +63,9 @@ struct CarFaceSettings {
     std::string option_motion;
     long long option_motion_frame = 0;
     std::vector<std::string> model_sets;
+    // Tourist Trophy's stage: its backdrops (setBGModelPath) and the rider's motion (setCharacterMotionPath), files of the
+    // page's packs, "" the disc's own (menu/select_tt/); and the rider standing on it (`character`: "/rider/menu/<model>").
+    std::string stage_backdrops, character_motion, character;
 };
 CarFaceSettings car_face_settings(const Widget& face);
 // The wing fitted to the face's car: its garage car's (`car_data`, an MCarGarage) record's active sheet +0x100, a WING
@@ -86,7 +89,7 @@ struct FaceProjection {
 
 // The car's placement and motion (MCarModel; the per-picture update at 0x153BB8).
 struct CarMotion {
-    int motion = 0;                    // 0 still, 1 turntable, 2 follow ry
+    int motion = 0;                    // 0 still, 1 turntable, 2 follow ry, 3 the turntable up to ry (Tourist Trophy)
     float t[3] = {0, 0, 0}, r[3] = {0, 0, 0}; // targets: metres, degrees
     float cur[3] = {0, 0, 0};
     float cur_rx = 0, cur_rz = 0;
@@ -97,6 +100,15 @@ struct CarMotion {
     float model_scale = 1;
     bool independent = false;
     std::string placed_car; // the car set_car placed last (a new car is placed where the layout says)
+
+    // Tourist Trophy's stage: `phase` what the page shows (0 the bike, 1 the rider before it), `at_phase` where the stage
+    // is; its camera's and lights' time, the rider's motion's; the camera's zoom (below 1 nearer); the rider's opacity.
+    int phase = 0, at_phase = 0;
+    float stage_time = 0, character_time = 0;
+    float camera_speed = 1, character_speed = 1;
+    float zoom = 1, character_alpha = 1;
+    // One picture of it (0x1A9BB8): between the phases the time runs over the stage's clip (`length` seconds).
+    void step_stage(float length, float character_length, float character_loop_start);
 
     // The model sets' motions (loadModelMotion: MCarModel +0x78), each drawn every picture: set
     // the index of a model set (loadModelSet's order), align where on the car it stands, shadow

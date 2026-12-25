@@ -77,6 +77,8 @@ CarFaceSettings car_face_settings(const Widget& w) {
     if (w.find("wheel")) s.wheel = w.text("wheel");
     s.option_motion = w.text("option_motion");
     s.option_motion_frame = (long long)w.number("option_motion_frame", 0);
+    s.stage_backdrops = w.text("stage_backdrops"), s.character_motion = w.text("character_motion");
+    s.character = w.text("character");
     const std::string sets = w.text("model_sets");
     for (size_t at = 0; at < sets.size();) {
         const size_t end = std::min(sets.find('|', at), sets.size());
@@ -134,9 +136,37 @@ void CarMotion::step() {
         yaw = std::fmod(yaw + spin_velocity / 60, 360.0f);
         if (yaw < 0) yaw += 360;
     } else if (motion == 2) yaw += (r[1] - yaw) * 0.2f;
+    else if (motion == 3) {
+        // The turntable's way round to ry, its push falling and its drag rising over the last 30 degrees; past ry it stands
+        // there and is still (0x13C0A8).
+        float left = r[1] - yaw;
+        if (left < 0) left += 360;
+        const bool near = left < 30;
+        const float k = near ? std::max(left / 30, 1e-4f) : 1.0f;
+        spin_velocity += 80 * k / 60;
+        spin_velocity -= spin_velocity * (4 / k) / 60;
+        yaw += spin_velocity / 60;
+        if (near && r[1] <= yaw) yaw = r[1], spin_velocity = spin_force = 0, motion = 0;
+        yaw = std::fmod(yaw, 360.0f);
+        if (yaw < 0) yaw += 360;
+    }
     for (int i = 0; i < 3; ++i) cur[i] += (t[i] - cur[i]) * pos_speed;
     cur_rx += (r[0] - cur_rx) * rot_speed;
     cur_rz += (r[2] - cur_rz) * rot_speed;
+}
+
+void CarMotion::step_stage(float length, float character_length, float character_loop_start) {
+    constexpr float kStep = 1.0f / 60;
+    if (at_phase == phase) {
+        if (at_phase == 0) stage_time = std::max(stage_time - kStep * camera_speed, 0.0f);
+        else stage_time = std::min(stage_time + kStep * camera_speed, std::max(length - 1e-4f, 0.0f));
+    } else if (at_phase == 0) at_phase = 1, character_time = 0;
+    else {
+        stage_time -= kStep * camera_speed;
+        if (stage_time < 0) stage_time = 0, --at_phase;
+    }
+    character_time += kStep * character_speed;
+    if (character_length > 0 && character_time > character_length) character_time -= character_length - character_loop_start;
 }
 
 CarModelObject::CarModelObject() : Object("MCarModel") {}
@@ -157,6 +187,10 @@ std::shared_ptr<CarModelObject> make_car_model_object(std::function<u64()> now) 
     bind("alpha", &m.alpha);
     bind("posInterpolateSpeed", &m.pos_speed);
     bind("additionalModelScale", &m.model_scale);
+    bind("zoom", &m.zoom), bind("cameraSpeed", &m.camera_speed), bind("characterSpeed", &m.character_speed);
+    bind("characterAlpha", &m.character_alpha), bind("characterTransparentRatio", &m.character_alpha);
+    o->property("phase", [&m] { return Value::integer(m.phase); }, [&m, number](const Value& v) { m.phase = std::clamp(int(number(v, float(m.phase))), 0, 1); });
+    o->property("current_ry", [&m] { return Value::number(m.yaw); });
     // The program's getter reads the rotation speed and its setter writes the position's.
     o->property("rotInterpolateSpeed", [&m] { return Value::number(m.rot_speed); }, [&m, number](const Value& v) { m.pos_speed = number(v, m.pos_speed); });
     o->property("alphaInterpolateSpeed", [&m] { return Value::number(m.alpha_speed); }, [&m, number](const Value& v) {

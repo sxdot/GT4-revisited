@@ -169,6 +169,12 @@ void car_figures(Database& d, const CarRecord& r, s32& power100, s32& torque100,
 // A used car's condition from its odometer (0x440F78).
 void make_used_condition(Database& d, CarRecord& r, u32 meters);
 
+// ---- game_riders.cpp: Tourist Trophy's MRider class, and MGame's riders and closet.
+void install_rider_class(GameNatives& n, script::Module& menu);
+void install_riders(GameNatives& n, Object& game);
+// A row of RIDER_SET by its label; none without it.
+std::optional<RiderGear> rider_set(Database& d, const std::string& label);
+
 // ---- game_records.cpp
 void install_records(GameNatives& n, Object& game, script::Module& menu);
 // ---- game_demo.cpp: MDemonstration.

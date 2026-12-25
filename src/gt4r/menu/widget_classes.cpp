@@ -1993,6 +1993,12 @@ std::shared_ptr<script::Reference> widget_class_member(Runtime& rt, const W& w, 
                     w->set_property("model_sets", Value::string(sets.empty() ? path : sets + "|" + path));
                 return Value{};
             });
+        // Tourist Trophy's stage: files of the page's packs (CarFaceSettings).
+        if (type == "CarFace" && (n == "setBGModelPath" || n == "setCharacterMotionPath"))
+            return fn([w, name = std::string(n == "setBGModelPath" ? "stage_backdrops" : "character_motion")](Vm&, const Value&, Args a) {
+                w->set_property(name, Value::string(a.empty() || a[0].is_nil() ? std::string() : a[0].to_string()));
+                return Value{};
+            });
         if (n == "setData" || n == "setColor" || (n == "setColorIndex" && type != "CarFace") || n == "syncLoading" || n == "loadModelSet" || n == "loadModelMotion" ||
             n == "loadModelOptionMotion")
             return nothing();

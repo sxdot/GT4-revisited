@@ -72,6 +72,26 @@ race::CarState rest_state(const Mat4& model, const race::CarSpec& spec, const ca
     return s;
 }
 
+// A stage's lights at a time: each one's place as the direction toward it, in the world, with its ambient, diffuse and
+// specular; the global ambient 0.
+void lights_at(const menu::StageMotion& motion, float t, menu::FaceView& v) {
+    for (int i = 0; i < 3; ++i) {
+        const auto it = motion.lights.find(i);
+        menu::FaceLight& L = v.lights[i];
+        L.on = it != motion.lights.end();
+        if (!L.on) continue;
+        const menu::StageMotion::Light& ml = it->second;
+        for (int k = 0; k < 3; ++k) {
+            L.pos[k] = motion.at(ml.position[size_t(k)], t);
+            L.amb[k] = motion.at(ml.ambient[size_t(k)], t);
+            L.dif[k] = motion.at(ml.diffuse[size_t(k)], t);
+            L.spe[k] = motion.at(ml.specular[size_t(k)], t);
+        }
+        L.pos[3] = 0;
+    }
+    for (float& a : v.world_ambient) a = 0;
+}
+
 } // namespace
 
 MenuCars::MenuCars(App& app) : app_(app) {
@@ -262,22 +282,34 @@ SDL_GPUTexture* MenuCars::env_texture(menu::Project* project, const std::string&
     return t;
 }
 
+// Its models are the backdrops the light motion cross-fades.
+MenuCars::Backdrops MenuCars::read_backdrops(render::GpuContext& gpu, ByteSpan file) {
+    Backdrops out;
+    const u32 count = file.size() > 0x18 ? rd16(file, 0x16) : 0;
+    for (u32 i = 0; i < count && i < 8; ++i) {
+        mdls::Options mo;
+        mo.model = int(i);
+        gt3r::scene::Model bg = mdls::build_model(file, mo, "bg" + std::to_string(i));
+        // (Its program writes no depth: the backdrops share their places.)
+        for (gt3r::scene::Mesh& mesh : bg.meshes)
+            for (gt3r::scene::Primitive& p : mesh.primitives) p.flags |= gt3r::scene::kNoDepthWrite;
+        out.push_back(std::make_unique<render::GpuModel>(gpu, bg));
+    }
+    return out;
+}
+
 void MenuCars::load_stage() {
     if (stage_tried_) return;
     stage_tried_ = true;
     try {
-        if (const std::optional<Bytes> f = app_.vfs()->read("menu/select/bg.mdl")) {
-            // Its models are the backdrops the light motion cross-fades.
-            const u32 count = f->size() > 0x18 ? rd16(*f, 0x16) : 0;
-            for (u32 i = 0; i < count && i < 8; ++i) {
-                mdls::Options mo;
-                mo.model = int(i);
-                gt3r::scene::Model bg = mdls::build_model(*f, mo, "bg" + std::to_string(i));
-                // (Its program writes no depth: the backdrops share their places.)
-                for (gt3r::scene::Mesh& mesh : bg.meshes)
-                    for (gt3r::scene::Primitive& p : mesh.primitives) p.flags |= gt3r::scene::kNoDepthWrite;
-                stage_.push_back(std::make_unique<render::GpuModel>(*app_.gpu(), bg));
-            }
+        tt_stage_ = app_.db() && app_.db()->tourist_trophy();
+        const std::string dir = tt_stage_ ? "menu/select_tt/" : "menu/select/";
+        if (const std::optional<Bytes> f = app_.vfs()->read(dir + "bg.mdl")) stage_ = read_backdrops(*app_.gpu(), *f);
+        if (tt_stage_) {
+            if (const std::optional<Bytes> f = app_.vfs()->read(dir + "charLight.mot"))
+                rider_light_ = std::make_unique<menu::StageMotion>(menu::StageMotion::parse(*f));
+            if (const std::optional<Bytes> f = app_.vfs()->read(dir + "character.mot"))
+                rider_motion_ = std::make_unique<menu::SkeletonMotion>(menu::SkeletonMotion::parse(*f));
         }
         if (const std::optional<Bytes> f = app_.vfs()->read("menu/select/tire.mdl")) {
             // A cylinder of radius 1 and length 1 about x, drawn black with the thrown shadows only: blended over what the
@@ -293,13 +325,13 @@ void MenuCars::load_stage() {
                 for (gt3r::scene::Primitive& p : mesh.primitives) p.flags = gt3r::scene::kDepthOnly | gt3r::scene::kDoubleSided;
             stage_tire_depth_ = std::make_unique<render::GpuModel>(*app_.gpu(), tire);
         }
-        if (const std::optional<Bytes> f = app_.vfs()->read("menu/select/camera.mot"))
+        if (const std::optional<Bytes> f = app_.vfs()->read(dir + "camera.mot"))
             camera_motion_ = std::make_unique<menu::StageMotion>(menu::StageMotion::parse(*f));
-        if (const std::optional<Bytes> f = app_.vfs()->read("menu/select/light.mot"))
+        if (const std::optional<Bytes> f = app_.vfs()->read(dir + "light.mot"))
             light_motion_ = std::make_unique<menu::StageMotion>(menu::StageMotion::parse(*f));
         Mat4 view, proj;
         Vec3 eye;
-        if (const std::optional<Bytes> f = app_.vfs()->read("menu/select/env.mdl"); f && stage_camera({}, view, proj, eye)) {
+        if (const std::optional<Bytes> f = app_.vfs()->read(dir + "env.mdl"); f && stage_camera({}, view, proj, eye)) {
             std::array<std::array<float, 3>, 3> rows;
             for (int r = 0; r < 3; ++r)
                 for (int c = 0; c < 3; ++c) rows[size_t(r)][size_t(c)] = view.at(r, c);
@@ -411,8 +443,9 @@ const MenuCars::ModelSet* MenuCars::model_set(menu::Project* project, const std:
     auto [it, fresh] = model_sets_.try_emplace(page + ":" + path);
     if (fresh) {
         it->second = std::make_unique<ModelSet>();
-        if (project && app_.gpu()) try {
-                if (const std::optional<Bytes> f = project->entry(page, path); f && mdls::is_mdls(*f)) {
+        const bool on_disc = !path.empty() && path[0] == '/'; // (a file of the disc: Tourist Trophy's riders)
+        if ((project || on_disc) && app_.gpu()) try {
+                if (const std::optional<Bytes> f = on_disc ? app_.vfs()->read(path.substr(1)) : project->entry(page, path); f && mdls::is_mdls(*f)) {
                     ModelSet& set = *it->second;
                     set.bones = mdls::read_bones(*f);
                     set.symbols = mdls::read_symbols(*f);
@@ -608,6 +641,7 @@ bool MenuCars::stream_view(const menu::LiveWidget& face, menu::CarFaceSettings& 
 
 // The stage's time: 1/60 s a picture, round the light motion's length to its loop's start (0x157378).
 void MenuCars::step_stage() {
+    if (tt_stage_) return; // (the face's own: CarMotion::step_stage)
     if (stage_stepped_ == 0 || stage_stepped_ > frame_) stage_stepped_ = frame_ ? frame_ - 1 : 0;
     stage_time_ += float(std::min<u64>(frame_ - stage_stepped_, 10)) / 60.0f;
     stage_stepped_ = frame_;
@@ -626,6 +660,7 @@ bool MenuCars::stage_camera(const menu::FaceView& v, Mat4& view, Mat4& proj, Vec
     menu::FaceView sv = v;
     sv.view_angle = (camera_motion_->fov ? camera_motion_->at(*camera_motion_->fov, stage_time_) : 0.45f) / kDeg;
     sv.near = 0.1f, sv.far = 100;
+    if (stage_zoom_ != 1) sv.view_angle = 2 * std::atan(std::tan(sv.view_angle * kDeg / 2) * stage_zoom_) / kDeg;
     proj = menu_face3d::projection_of(sv, {0, 0, 640, 480}, {0, 0, 640, 480});
     return true;
 }
@@ -636,16 +671,17 @@ std::vector<render::DrawItem> MenuCars::backdrops() const {
     std::vector<render::DrawItem> out;
     if (!light_motion_) return out;
     std::vector<float> weights;
+    const Backdrops& shown = shown_backdrops();
     float whole = 0, sum = 0;
-    for (size_t i = 0; i < stage_.size(); ++i) {
+    for (size_t i = 0; i < shown.size(); ++i) {
         weights.push_back(std::clamp(light_motion_->named_at("Alpha" + std::to_string(i), stage_time_, i == 0 ? 1.0f : 0.0f), 0.0f, 1.0f));
         whole += weights[i];
     }
-    for (size_t i = 0; i < stage_.size(); ++i)
-        if (stage_[i] && weights[i] > 0) {
+    for (size_t i = 0; i < shown.size(); ++i)
+        if (shown[i] && weights[i] > 0) {
             sum += weights[i];
             if (weights[i] / sum < 1.0f / 128) continue;
-            render::DrawItem it{stage_[i].get(), Mat4::identity(), -2};
+            render::DrawItem it{shown[i].get(), Mat4::identity(), -2};
             it.alpha = weights[i] / sum;
             it.tint = std::min(whole, 1.0f);
             it.in_order = true;
@@ -711,6 +747,53 @@ void MenuCars::draw_backdrops(const std::vector<render::DrawItem>& backdrops, co
     }
 }
 
+void MenuCars::draw_rider(Face& f, const menu::CarFaceSettings& s, const menu::CarMotion& m, const menu::SkeletonMotion& motion, const Mat4& view,
+                          const Mat4& proj, const Vec3& eye, const SDL_FRect& page_rect, render::DrawOptions o) {
+    // The riders looked at last stay built: a model with its pictures is some megabytes.
+    constexpr size_t kKept = 4;
+    const std::string key = ":" + s.character;
+    if (std::find(riders_.begin(), riders_.end(), key) == riders_.end()) {
+        riders_.push_back(key);
+        if (riders_.size() > kKept) {
+            // (A posed copy draws with its set's textures: it goes first.)
+            for (auto& [id, other] : faces_)
+                if (":" + other.rider == riders_.front()) other.rider_posed.reset(), other.rider.clear();
+            model_sets_.erase(riders_.front()), riders_.erase(riders_.begin());
+        }
+    }
+    const ModelSet* set = model_set(nullptr, "", s.character);
+    if (!set || set->models.empty()) return;
+    // The motion stands on the stage's floor by itself. A part named as a node is drawn there (the helmet, the hands), the
+    // skinned one by the bones.
+    const std::map<std::string, Mat4> nodes = motion.nodes(m.character_time, Mat4::identity());
+    std::vector<render::DrawItem> items;
+    for (const mdls::Symbol& sym : set->symbols) {
+        const auto at = nodes.find(sym.name);
+        if (at == nodes.end() || sym.value >= set->models.size()) continue;
+        render::DrawItem it{set->models[sym.value].get(), at->second, 0};
+        it.sphere_map = true;
+        items.push_back(it);
+    }
+    if (set->skinned_model >= 0 && size_t(set->skinned_model) < set->stored.size() && !set->skin.empty()) {
+        std::vector<gt3r::scene::Mesh> meshes;
+        mdls::pose(set->stored[size_t(set->skinned_model)].meshes, set->skin, menu::palette(set->bones, nodes), meshes);
+        if (!f.rider_posed || f.rider != s.character)
+            f.rider_posed = std::make_unique<render::GpuModel>(*app_.gpu(), *set->models[size_t(set->skinned_model)]), f.rider = s.character;
+        if (f.rider_posed->update_geometry(meshes)) {
+            render::DrawItem it{f.rider_posed.get(), Mat4::identity(), 0};
+            it.sphere_map = true;
+            items.push_back(it);
+        }
+    }
+    if (rider_light_) {
+        menu::FaceView lit = s.view;
+        lights_at(*rider_light_, m.stage_time, lit);
+        menu_face3d::light(lit, o);
+    }
+    if (!f.rider_view) f.rider_view = std::make_unique<render::View3D>(*app_.gpu());
+    f.rider_view->draw(app_.renderer(), page_rect, view, proj, eye, items, o);
+}
+
 void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const std::string& page, const menu::Rect& at, const SDL_FRect& dst, float opacity) {
     if (!view_) return;
     menu::CarFaceSettings s = menu::car_face_settings(face.data);
@@ -719,6 +802,23 @@ void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const 
     if (s.advanced) {
         load_stage(), step_stage();
         if (stage_.empty()) s.advanced = false; // (a disc without the stage, Prologue's: its car faces know no such action)
+        backdrops_now_ = nullptr;
+        if (tt_stage_) {
+            // The stage as the face's car model has it, and the page's own backdrops.
+            stage_time_ = 0, stage_zoom_ = 1;
+            if (const auto it = face.extras.find("car_model"); it != face.extras.end())
+                if (const auto cell = std::dynamic_pointer_cast<script::Variable>(it->second))
+                    if (const auto model = cell->value.as<menu::CarModelObject>()) stage_time_ = model->m.stage_time, stage_zoom_ = model->m.zoom;
+            if (!s.stage_backdrops.empty() && project) {
+                auto [it, fresh] = page_backdrops_.try_emplace(page + ":" + s.stage_backdrops);
+                if (fresh) try {
+                        if (const std::optional<Bytes> f = project->entry(page, s.stage_backdrops); f && mdls::is_mdls(*f)) it->second = read_backdrops(*app_.gpu(), *f);
+                    } catch (const std::exception& e) {
+                        LOG_WARN("Car face backdrops %s: %s", s.stage_backdrops.c_str(), e.what());
+                    }
+                backdrops_now_ = &it->second;
+            }
+        }
     }
     // The wing drawn with the car: the one the wing shop shows ("default": the car's own spoiler), else the one fitted to
     // the face's garage car (its WING row's label).
@@ -771,8 +871,19 @@ void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const 
     if (!model->first_picture) model->first_picture = m;
     // One step a picture of the menus, however often the screen is drawn; none while held still (still()).
     if (f.stepped == 0 || f.stepped > frame_) f.stepped = frame_ ? frame_ - 1 : 0;
-    for (int n = 0; !still_ && f.stepped < frame_ && n < 10; ++n, ++f.stepped) m.step();
+    const bool tt_stage = s.advanced && tt_stage_;
+    const menu::SkeletonMotion* rider_motion = nullptr;
+    if (tt_stage) {
+        if (!s.character_motion.empty()) rider_motion = skeleton_motion(project, page, s.character_motion);
+        if (!rider_motion) rider_motion = rider_motion_.get();
+    }
+    for (int n = 0; !still_ && f.stepped < frame_ && n < 10; ++n, ++f.stepped) {
+        m.step();
+        if (tt_stage)
+            m.step_stage(light_motion_ ? light_motion_->length() : 0, rider_motion ? rider_motion->length() : 0, rider_motion ? rider_motion->loop_start() : 0);
+    }
     f.stepped = frame_;
+    if (tt_stage) stage_time_ = m.stage_time, stage_zoom_ = m.zoom;
 
     // The camera's picture covers the whole page.
     const menu::Rect page_part{0, 0, 640, 480};
@@ -852,21 +963,7 @@ void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const 
     render::Vec3 shear{0, 0, 0};
     const bool stage_lights = s.advanced && light_motion_ && !light_motion_->lights.empty();
     if (stage_lights) {
-        for (int i = 0; i < 3; ++i) {
-            const auto it = light_motion_->lights.find(i);
-            menu::FaceLight& L = lit.lights[i];
-            L.on = it != light_motion_->lights.end();
-            if (!L.on) continue;
-            const menu::StageMotion::Light& ml = it->second;
-            for (int k = 0; k < 3; ++k) {
-                L.pos[k] = light_motion_->at(ml.position[size_t(k)], stage_time_);
-                L.amb[k] = light_motion_->at(ml.ambient[size_t(k)], stage_time_);
-                L.dif[k] = light_motion_->at(ml.diffuse[size_t(k)], stage_time_);
-                L.spe[k] = light_motion_->at(ml.specular[size_t(k)], stage_time_);
-            }
-            L.pos[3] = 0;
-        }
-        for (float& a : lit.world_ambient) a = 0;
+        lights_at(*light_motion_, stage_time_, lit);
         const render::Vec3 l0 = render::normalize({lit.lights[0].pos[0], lit.lights[0].pos[1], lit.lights[0].pos[2]});
         if (l0.y > 0.2f) shear = {-l0.x / l0.y, 0, -l0.z / l0.y};
         const float bottom = std::clamp(light_motion_->named_at("bottomShadow", stage_time_, 0.7f), 0.01f, 1.0f);
@@ -1081,6 +1178,10 @@ void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const 
         o.fixed_height = std::max(1, int(std::lround(page_rect.h / page_scale_ * sy * alloc)));
     }
     v3->draw(app_.renderer(), page_rect, view, proj, eye, items_, o);
+    if (tt_stage && m.at_phase > 0 && !s.character.empty() && rider_motion) {
+        o.composite_alpha = std::clamp(m.character_alpha * opacity, 0.0f, 1.0f);
+        draw_rider(f, s, m, *rider_motion, view, proj, eye, page_rect, o);
+    }
     if (lay_behind) {
         constexpr float kBehindX = 2.5f, kBehindY = 5.0f * 480 / 448; // (page units)
         const SDL_FRect back{kBehindX * page_rect.w / 640, kBehindY * page_rect.h / 480, float(behind_->w), float(behind_->h)};
