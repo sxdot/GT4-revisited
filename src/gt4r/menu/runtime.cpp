@@ -257,6 +257,8 @@ void Runtime::install_natives() {
         install_game_natives(*this, into);
         install_race_natives(*this, into);
         install_logger_natives(*this, into);
+        // The program has this name, empty: MenuClassDefine fills it only when it is there.
+        if (is_tourist_trophy()) into.define("BasicColormap", Value{});
         into.stubbed = true; // any other name of the program's is a stand-in
     });
     vm.add_native_module("gt4app", [](Vm&, script::Module&) {});
@@ -848,8 +850,7 @@ bool Runtime::is_tourist_trophy() {
 }
 
 // Tourist Trophy's layouts give some colors by name (`color color_name { "basic_color_panel_item_light" }`): the scripts' table
-// menu::BasicColormap has each name with its red, green, blue and alpha. The common project's script defines it, and a project's
-// own `menu` can hide it: it is kept from the first time it is seen.
+// menu::BasicColormap has each name with its red, green, blue and alpha. It is read once: script/MenuClassDefine fills it as the menus start.
 void Runtime::name_colors(LiveWidget& root) {
     if (!is_tourist_trophy()) return;
     std::map<std::string, std::vector<std::string>>& named = named_colors_;
