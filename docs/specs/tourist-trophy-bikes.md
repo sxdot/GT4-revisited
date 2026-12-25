@@ -12,6 +12,9 @@ converter's parts that Tourist Trophy changes for a bike taken from its own (nex
 Seca the Honda FTR '05 rides at 80 to 100 km/h, shifts, steers, leans and brakes. Not yet right:
 
 - The rider's spring and damping take the table's middle rows (below).
+- The tire's sidewall: the original's block has 0.106 m at P + 0x2E8 / + 0x2EC on the FTR '05 in a race (its
+  radius less an 18-inch rim's), the converter here 0.028 (the row's radius less the row's rim). ❓ What writes
+  the larger value is not found; the suspension's rest and the wheels' loads agree with either.
 - No rider is drawn: the bike files have none (info +0x34 is 0); the rider is a figure of its own.
 
 ## The bike as drawn
@@ -73,6 +76,7 @@ original's memory for the Honda FTR '05 on Laguna Seca. In GT4R: `Spec::bike`, `
   the wheelbase and the sprung share: the part of the ground's forces under the hubs is the pitch's (0x3137C0).
 - The pitch's tire terms (P + 0x138 / + 0x13C, Gran Turismo 4's +0x12C / +0x130) take the static block's
   byte +0x09 on wheel layout kind 1, +0x07 otherwise.
+- The steering ratios (Gran Turismo 4's P + 0x10C / + 0x110) are both 1 on a bike: its half track is 0.
 - Steering head (from 0x309918): the lock P + 0x58 is the row's +0x6C (else the spec's byte +0x28 in
   degrees). The head's angle is the spec's byte +0x29 in degrees, or the row's +0x80 where it is 0;
   P + 0x1048 holds it, +0x104C its cosine, +0x1050 its sine (Gran Turismo 4's +0x1004, the steering's
