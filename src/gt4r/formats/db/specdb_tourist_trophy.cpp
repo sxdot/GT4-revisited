@@ -8,7 +8,9 @@ namespace {
 
 // Gran Turismo 4's CHASSIS row; Tourist Trophy's (117 bytes) has 0x50 bytes of the bike's
 // geometry before the same columns (u8[8], f32[18]).
+// (kChassisGeometryAt: where a converted row keeps them, after the columns.)
 constexpr size_t kChassisColumns = 37, kChassisGeometry = 0x50;
+static_assert(kChassisGeometryAt == kChassisColumns + 8);
 
 // The bike of a part's label ("ch_yamaha_yzf_r1_05_a": "yamaha_yzf_r1_05").
 std::string bike_of(const std::string& label) {
@@ -46,15 +48,17 @@ Table to_gt4(const std::string& name, const Table& t, SpecDb& db) {
     if (name != "CHASSIS" || t.row_size() != kChassisGeometry + kChassisColumns) return t;
     const Labels* labels = db.labels(name);
     std::vector<u32> ids = t.ids();
-    Bytes data(ids.size() * kChassisColumns);
+    const size_t size = kChassisColumns + kChassisGeometry;
+    Bytes data(ids.size() * size);
     for (size_t i = 0; i < ids.size(); ++i) {
         const ByteSpan from = t.row_at(i);
         Bytes row(from.begin() + kChassisGeometry, from.end());
         if (labels)
             if (const std::string* label = labels->label(ids[i])) wheel_tops(db, *label, row);
-        std::memcpy(data.data() + i * kChassisColumns, row.data(), kChassisColumns);
+        std::memcpy(data.data() + i * size, row.data(), kChassisColumns);
+        std::memcpy(data.data() + i * size + kChassisColumns, from.data(), kChassisGeometry);
     }
-    return Table::make(t.flags(), kChassisColumns, std::move(ids), std::move(data));
+    return Table::make(t.flags(), size, std::move(ids), std::move(data));
 }
 
 } // namespace gt4r::db::tourist_trophy

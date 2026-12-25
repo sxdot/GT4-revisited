@@ -14,6 +14,8 @@ namespace gt4r::sim {
 struct Spec {
     static constexpr u32 kSize = 0x600;
     std::array<u8, kSize> bytes{};
+    // Tourist Trophy's bikes: the CHASSIS row's 18 geometry floats, as their bits (tt_bike_row.h); 0 without a bike.
+    std::array<u32, 18> bike{};
     u8 b(u32 o) const { return bytes[o]; }
     gt3r::s8 sb(u32 o) const { return gt3r::s8(bytes[o]); }
     u16 h(u32 o) const { return u16(bytes[o] | (bytes[o + 1] << 8)); }

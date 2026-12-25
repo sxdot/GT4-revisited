@@ -66,6 +66,7 @@ struct BodyExtra {
     bool tt_balance = false;
     bool tt_wheels = false;        // Tourist Trophy's bike: its wheels' places (0x312420) and travel (0x312010)
     TtBalance balance{};
+    F lean_most = F::raw(0x3F800000); // P + 0x1138: the tangent of the most the bike leans (tt_lean_limit)
     F roll_torque;                 // F + 0x6BC: the roll's torque from the wheels
     F rider_body, rider_body_rate; // F + 0x678 / + 0x67C: the rider's body across the bike
     F rider_aim, rider_torque;     // (the step's aim and the rider's torque, for the bike probe)

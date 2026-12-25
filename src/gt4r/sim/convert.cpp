@@ -275,12 +275,13 @@ u8 diff_index(const Program& program, u8 letter) {
 }
 
 // Tourist Trophy's bike row (tt_bike_row.h) for a two-wheeler's spec (+0x02 = 1, 0x2FEBB0) on Tourist Trophy's disc; null
-// otherwise. (The row is read once per program image.)
+// otherwise. (The last bike's is kept: the converter asks for it several times.)
 const TtBikeRow* tt_bike(const Spec& s, const Program& program) {
     if (s.b(0x02) != 1) return nullptr;
     thread_local const u8* image = nullptr;
+    thread_local std::array<u32, 18> bike{};
     thread_local std::optional<TtBikeRow> row;
-    if (const ByteSpan img = program.image(); img.data() != image) image = img.data(), row = tt_bike_row(program);
+    if (const ByteSpan img = program.image(); img.data() != image || bike != s.bike) image = img.data(), bike = s.bike, row = tt_bike_row(program, s);
     return row ? &*row : nullptr;
 }
 
@@ -573,13 +574,18 @@ void travel(const Spec& s, const Program& program, ParamBlock& p, u32 a) {
     p.set_f(S + 0x0C, (p.f(0x2C4 + 4 * a) - ride) + xs);
     F t = int_to_f(s.b(0x92 + a)) * kMilli;
     const F base = xs - ride;
+    // Tourist Trophy's bikes (0x307C90): the travel down to the bump stop is what the rear tire's radius less the bike row's
+    // +0x18, raised by the roll center (- P + 0x54, here + 0x1060), leaves over the spec's millimeters.
+    const TtBikeRow* tt = tt_bike(s, program);
+    if (tt) t = ((tt->rear_radius() - tt->at(0x18)) + p.f(0x1060)) - t;
     if (ride < t) t = ride;
     p.set_f(S + 0x04, base + t);
     const s16 gap_mm = s.sh(0x66 + 0x18 * a);
     F gap = int_to_f(gap_mm) * kMilli;
-    if (ride < gap) gap = ride;
+    if (!tt && ride < gap) gap = ride;
     F knee;
-    if (gap_mm == 0 || gap <= t) knee = p.f(S + 0x04);
+    if (tt) knee = ride < t + gap ? p.f(S + 0x04) : p.f(S + 0x04) + gap; // (a bike's: the gap above the bump stop, none past the ride height)
+    else if (gap_mm == 0 || gap <= t) knee = p.f(S + 0x04);
     else knee = base + gap;
     p.set_f(S + 0x00, knee);
     const F hang = p.f(S + 0x3C) / k;

@@ -12,6 +12,7 @@
 #include "gt4r/menu/layout.h"
 #include "gt4r/race/car_pose.h"
 #include "gt4r/script/adc.h"
+#include "gt4r/sim/car_spec.h"
 #include "gt4r/sim/program.h"
 #include "gt4r/sim/tt_bike_row.h"
 
@@ -388,4 +389,46 @@ TEST(tourist_trophy_bike_row) {
         CHECK(bal->spring.host() > 0.0f && bal->damp.host() > 0.0f);
     }
     for (Disc* gt4 : test::reference_discs()) CHECK(!sim::tt_balance(sim::Program::load(*gt4)));
+}
+
+// Each bike's own row: its CHASSIS geometry over the program's, a wheelbase about the one its columns give, the tires' radii
+// a bike's; the lean limit between 30 degrees and the settings' 46, lower on the bikes whose parts touch the road first.
+TEST(tourist_trophy_bike_rows_differ) {
+    const auto disc = tt_disc();
+    if (!disc) SKIP("GT4R_TT_DISC not set");
+    const sim::Program program = sim::Program::load(*disc);
+    db::SpecDb db([&](const std::string& path) { return read_file(*disc, path); },
+                  [&](const std::string& dir) { return disc->volume().list_dir(dir); });
+    int bikes = 0, limited = 0;
+    std::vector<float> bases;
+    for (const db::CarEntry& e : db.cars()) {
+        sim::Equipment eq;
+        if (!sim::stock_car(db, program, e.label, eq)) continue;
+        sim::Spec spec;
+        sim::build_spec(db, program, eq, 0, spec);
+        if (spec.b(0x02) != 1) continue;
+        const auto row = sim::tt_bike_row(program, spec);
+        CHECK(row.has_value());
+        if (!row) continue;
+        ++bikes;
+        CHECK(row->front_radius().host() > 0.2f && row->front_radius().host() < 0.4f);
+        CHECK(row->rear_radius().host() > 0.2f && row->rear_radius().host() < 0.4f);
+        CHECK(row->wheelbase90.host() > 1.1f && row->wheelbase90.host() < 1.8f);
+        bases.push_back(row->wheelbase90.host());
+        const std::optional<Bytes> file = read_file(*disc, "car/open/" + e.model);
+        if (!file) continue;
+        const auto points = car::contact_points(*file, car::CarFile::parse(*file));
+        const auto free = sim::tt_lean_limit(program, row->rear_radius() - row->at(0x18), row->f[0x08 / 4], {});
+        const auto most = sim::tt_lean_limit(program, row->rear_radius() - row->at(0x18), row->f[0x08 / 4], points);
+        CHECK(free && most);
+        if (!free || !most) continue;
+        CHECK(std::abs(free->angle.host() * 57.2958f - 46.0f) < 0.01f);
+        CHECK(most->angle.host() > 0.52f && most->angle.host() <= free->angle.host());
+        CHECK(std::abs(most->tangent.host() - std::tan(most->angle.host())) < 1e-4f);
+        limited += most->angle.host() < free->angle.host();
+    }
+    CHECK(bikes >= 132);
+    CHECK(limited > 10 && limited < bikes / 2);
+    std::sort(bases.begin(), bases.end());
+    CHECK(std::unique(bases.begin(), bases.end()) - bases.begin() > 50);
 }

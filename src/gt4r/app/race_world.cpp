@@ -563,6 +563,7 @@ void RaceWorld::build_simulation() {
                 soft_[m] = program.prologue_values() ? (m < sim::kPrologueSoftCount ? program.w(sim::kPrologueSoft + 4 * m) : 0)
                                                      : program.w(sim::Program::kSoft + 4 * m);
             std::vector<sim::Entry> entries(setup_.entries.size());
+            const std::vector<db::CarEntry> bikes = app_.db()->tourist_trophy() ? app_.db()->cars() : std::vector<db::CarEntry>();
             for (size_t i = 0; i < entries.size(); ++i) {
                 const WorldEntry& we = i < overrides_.size() && overrides_[i] ? *overrides_[i] : setup_.entries[i];
                 if (we.equipment) entries[i].equipment = *we.equipment; // a garage car's own
@@ -572,6 +573,11 @@ void RaceWorld::build_simulation() {
                 entries[i].automatic = we.automatic, entries[i].pedal_style = we.pedal_style;
                 entries[i].asm_on = we.asm_on, entries[i].tcs_on = we.tcs_on, entries[i].wheel_aid = we.wheel_aid;
                 entries[i].driver = we.driver;
+                // Tourist Trophy's bikes: what touches the road when they lean, from the race body's file.
+                for (const db::CarEntry& bike : bikes)
+                    if (bike.label == we.label)
+                        if (const std::optional<Bytes> file = app_.vfs()->read("car/open/" + bike.model); file && car::CarFile::is_car(*file))
+                            entries[i].contact_points = car::contact_points(*file, car::CarFile::parse(*file));
                 entries[i].control = players_car(i) ? 0 : i == 0 ? 1 : 2;
                 // An event's race counts fuel (0x35E108 sets the rule block's +0x4C to 80; vf26 0x34CA20 clears it on a course
                 // whose row's +0x14 is 0, a loose course and in a run alone, 0x3F7058 a training's and a mission's); a run

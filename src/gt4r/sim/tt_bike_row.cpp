@@ -1,6 +1,7 @@
 #include "gt4r/sim/tt_bike_row.h"
 
 #include "gt4r/sim/ai/ee_math.h"
+#include "gt4r/sim/car_spec.h"
 #include "gt4r/sim/program.h"
 #include "base/ee_math.h"
 
@@ -20,6 +21,22 @@ bool word(const Program& program, u32 addr, u32& out) {
     return true;
 }
 
+// 0x2FEA08, in its order.
+void derive(TtBikeRow& r) {
+    r.length84 = gt3r::ee::sqrt(r.at(0x18) * r.at(0x18) + r.at(0x1C) * r.at(0x1C));
+    r.angle80 = ai::atan2(-(r.at(0x2C) - r.at(0x24)), -(r.at(0x28) - r.at(0x20)));
+    // ❓ cosf / sinf (0x4A5C50 / 0x4A5D18, Gran Turismo 4's 0x57D1F0 / 0x57D2B8): the shared engine's (base/ee_math.h).
+    const F c = gt3r::ee::cos(r.angle80), s = gt3r::ee::sin(r.angle80);
+    r.at8C = (r.at(0x34) - r.at(0x38) * c) - r.at(0x3C) * s;
+    r.at88 = (r.at(0x30) + r.at(0x38) * s) - r.at(0x3C) * c;
+    r.at94 = r.at(0x74) * c;
+    r.at9C = r.at(0x70) * c;
+    r.wheelbase90 = r.at(0x1C) - r.at8C;
+}
+
+std::optional<u32> settings_block(const Program& program);
+std::optional<u32> block_byte(const Program& program, u32 block, u32 o);
+
 } // namespace
 
 std::optional<TtBikeRow> tt_bike_row(const Program& program) {
@@ -34,17 +51,50 @@ std::optional<TtBikeRow> tt_bike_row(const Program& program) {
         if (!word(program, table + 4 * i, w)) return std::nullopt;
         r.f[i] = F::raw(w);
     }
-    // 0x2FEA08, in its order.
-    r.length84 = gt3r::ee::sqrt(r.at(0x18) * r.at(0x18) + r.at(0x1C) * r.at(0x1C));
-    r.angle80 = ai::atan2(-(r.at(0x2C) - r.at(0x24)), -(r.at(0x28) - r.at(0x20)));
-    // ❓ cosf / sinf (0x4A5C50 / 0x4A5D18, Gran Turismo 4's 0x57D1F0 / 0x57D2B8): the shared engine's (base/ee_math.h).
-    const F c = gt3r::ee::cos(r.angle80), s = gt3r::ee::sin(r.angle80);
-    r.at8C = (r.at(0x34) - r.at(0x38) * c) - r.at(0x3C) * s;
-    r.at88 = (r.at(0x30) + r.at(0x38) * s) - r.at(0x3C) * c;
-    r.at94 = r.at(0x74) * c;
-    r.at9C = r.at(0x70) * c;
-    r.wheelbase90 = r.at(0x1C) - r.at8C;
+    derive(r);
     return r;
+}
+
+std::optional<TtBikeRow> tt_bike_row(const Program& program, const Spec& spec) {
+    std::optional<TtBikeRow> out = tt_bike_row(program);
+    const auto blk = out ? settings_block(program) : std::nullopt;
+    const auto less = blk ? block_byte(program, *blk, 0x2A) : std::nullopt;
+    if (!less || (spec.bike[14] & 0x7FFFFFFF) == 0) return out; // (no front tire: not a bike's CHASSIS row)
+    TtBikeRow& r = *out;
+    // The CHASSIS row's float at +0x08 + 4 i.
+    auto g = [&](u32 o) { return F::raw(spec.bike[(o - 8) / 4]); };
+    auto put = [&](u32 o, F v) { r.f[o / 4] = v; };
+    const F half = F::raw(0x3F000000), worn = gt3r::ee::int_to_f(s32(*less)) * F::raw(0x38D1B715);
+    put(0x00, g(0x40) - g(0x44) * half), put(0x04, g(0x40) - worn), put(0x08, g(0x44));
+    put(0x0C, g(0x48) - g(0x4C) * half), put(0x10, g(0x48) - worn), put(0x14, g(0x4C));
+    put(0x18, g(0x08)), put(0x1C, g(0x0C));
+    put(0x20, g(0x10)), put(0x24, g(0x14)), put(0x30, g(0x10)), put(0x34, g(0x14));
+    put(0x28, g(0x18)), put(0x2C, g(0x1C));
+    put(0x38, g(0x20)), put(0x3C, g(0x24));
+    put(0x74, g(0x28)), put(0x70, g(0x2C)), put(0x6C, -g(0x30));
+    put(0x7C, g(0x38)), put(0x78, g(0x3C));
+    derive(r);
+    return out;
+}
+
+std::optional<TtLeanLimit> tt_lean_limit(const Program& program, F height, F front_width, std::span<const std::array<float, 2>> points) {
+    const auto blk = settings_block(program);
+    const auto most = blk ? block_byte(program, *blk, 0x61) : std::nullopt, margin = blk ? block_byte(program, *blk, 0x62) : std::nullopt;
+    if (!most || !margin) return std::nullopt;
+    F angle = gt3r::ee::int_to_f(s32(*most)) * F::raw(0x3C8EFA34);
+    const F spare = gt3r::ee::int_to_f(s32(*margin)) * F::raw(0x3AE4C385), half = front_width * F::raw(0x3F000000);
+    for (const std::array<float, 2>& p : points) {
+        F x = F(p[0]);
+        if (x < F()) x = -x;
+        if (x < half) continue; // (within the tire)
+        // The lean at which the point meets the road, the tire's round crown under it: three rounds from upright.
+        const F y = (height + F(p[1])) - half;
+        F a = F::raw(0x3FC90FDA);
+        for (int i = 0; i < 3; ++i) a = ai::atan2(y, x - half / gt3r::ee::sin(a));
+        a = a - spare;
+        if (a < angle) angle = a;
+    }
+    return TtLeanLimit{angle, gt3r::ee::tan(angle)};
 }
 
 F tt_head_angle(const TtBikeRow& row, u8 spec_29) {
@@ -57,7 +107,9 @@ F tt_trail(const TtBikeRow& row, F head_angle, F front_radius) {
     return t - row.at(0x38) / gt3r::ee::cos(head_angle);
 }
 
-static std::optional<u32> settings_block(const Program& program) {
+namespace {
+
+std::optional<u32> settings_block(const Program& program) {
     constexpr u32 kLui = 0x2FF4B0, kAddiu = 0x2FF4C0;
     u32 lui = 0, addiu = 0;
     if (!word(program, kLui, lui) || !word(program, kAddiu, addiu)) return std::nullopt;
@@ -66,11 +118,13 @@ static std::optional<u32> settings_block(const Program& program) {
     return (lui << 16) + u32(s32(s16(u16(addiu & 0xFFFF))));
 }
 
-static std::optional<u32> block_byte(const Program& program, u32 block, u32 o) {
+std::optional<u32> block_byte(const Program& program, u32 block, u32 o) {
     u32 w = 0;
     if (!word(program, (block + o) & ~3u, w)) return std::nullopt;
     return (w >> (8 * ((block + o) & 3))) & 0xFF;
 }
+
+} // namespace
 
 std::optional<TtBikeSettings> tt_bike_settings(const Program& program) {
     const auto blk = settings_block(program);

@@ -76,6 +76,9 @@ struct Entry {
     // The race uses fuel (its rule block's byte +0x4C): the tank filled at the start (the car's tank less the program's byte
     // 0x620E24), burnt by the engine's output, its weight in the mass. Off: no tank (the races seen).
     bool fuel = false;
+    // Tourist Trophy's bikes: the points of the bike that can touch the road (car::contact_points: x across, y up), which limit
+    // its lean (tt_lean_limit).
+    std::vector<std::array<float, 2>> contact_points;
 };
 
 // What a race takes of its course's COURSE row: +0x10 the kind (0 dry, 1 wet, 2 dirt, 3 snow; 0xFF reads 0) and +0x12 (2 on

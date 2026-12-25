@@ -229,7 +229,7 @@ files, table numbers and labels (bikes like `yamaha_yzf_r1_05`, parts like `ch_y
 `GENERIC_CAR` (27), `SUSPENSION` (115), `GEAR` (49) and `RACE` (154) have rows of other sizes than Gran Turismo 4's;
 their columns are not read yet. 132 bikes.
 
-- **`CHASSIS`** (117): u8[8] (0 on every bike), f32[18] of the bike's geometry (the bike file's block, model.md "Bike geometry", in another order), then Gran Turismo 4's 37 columns
+- **`CHASSIS`** (117): u8[8] (0 on every bike), f32[18] of the bike's geometry (the bike file's block, model.md "Bike geometry", in another order; the race's own geometry, [tourist-trophy-bikes.md](../specs/tourist-trophy-bikes.md) "The converter"), then Gran Turismo 4's 37 columns
   from +0x50. Checked on the Yamaha YZF-R1 '05 (length 2,065, height 1,105, wheelbase 1,395 mm, 172 kg) and the
   Honda CBR1000RR '05 (2,025, 1,120, 1,410 mm, 179 kg). The width across the tires (+0x12 / +0x14) is 0 on every
   bike, and the wheel tops (+0x16 / +0x18) are 1,000. The set is read with the geometry taken off and +0x16 /

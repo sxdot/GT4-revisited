@@ -1,19 +1,21 @@
 #pragma once
 
-// Tourist Trophy's bike row: row 0 of its program's special-car table (CORE.TT, SCUS-97502 v1.00), which every bike's
-// converter and race step read (docs/specs/tourist-trophy-bikes.md "The converter"). The table is Gran Turismo 4's
-// special-car table grown: each row runs to +0xA8, and the fields from +0x80 on are worked out from the others the first
-// time the row is asked for (+0xA4 set once they are).
+// Tourist Trophy's bike row: row 0 of its program's special-car table (CORE.TT, SCUS-97502 v1.00), which a bike's converter
+// reads (docs/specs/tourist-trophy-bikes.md "The bike row"). The table is Gran Turismo 4's special-car table grown: each row
+// runs to +0xA8, and the fields from +0x80 on are worked out from the others the first time the row is asked for (+0xA4 set
+// once they are). The spec builder writes each bike's own geometry over the row before that bike is converted.
 
 #include "base/ee_float.h"
 #include "gt4r/base/types.h"
 
 #include <array>
 #include <optional>
+#include <span>
 
 namespace gt4r::sim {
 
 class Program;
+struct Spec;
 
 struct TtBikeRow {
     std::array<gt3r::ee::F, 0x20> f{}; // +0x00 .. +0x7C as the program holds them (+0x80 .. +0xA0: derived below)
@@ -36,6 +38,20 @@ struct TtBikeRow {
 // The row from the disc's program, when it is Tourist Trophy's: the table's address is the one its row routine (0x2FE978)
 // loads (lui / addiu at 0x2FE97C / 0x2FE984); none for any other program.
 std::optional<TtBikeRow> tt_bike_row(const Program& program);
+// The row as a bike's converter finds it: the program's with the bike's own geometry over it (0x2FE840, from its CHASSIS
+// row's floats, Spec::bike; 0x2FE6E8 writes the same from the bike file's block): the tires' radii less the settings block's
+// byte +0x2A x 0.1 mm, the rims' the tire's radius less half its width. The program's row for a spec without one.
+std::optional<TtBikeRow> tt_bike_row(const Program& program, const Spec& spec);
+
+// The most a bike leans (0x2FEBE8, at the race's start, into P + 0x113C, its tangent into P + 0x1138: the rider's full lean):
+// the settings block's byte +0x61 in degrees, or less where one of the bike's `points` (x across, y up from the model's
+// origin: its pegs, its exhaust ..) would touch the ground sooner, less the byte +0x62 x 0.1 degrees. `height`: the center of
+// gravity's (P + 0x3C) less what the roll center raises it by (- P + 0x54); `front_width` the front tire's.
+struct TtLeanLimit {
+    gt3r::ee::F angle, tangent;
+};
+std::optional<TtLeanLimit> tt_lean_limit(const Program& program, gt3r::ee::F height, gt3r::ee::F front_width,
+                                         std::span<const std::array<float, 2>> points);
 
 // A bike's steering-head angle (0x3089F8): the spec's byte +0x29 in degrees, or the row's +0x80 where it is 0.
 gt3r::ee::F tt_head_angle(const TtBikeRow& row, u8 spec_29);

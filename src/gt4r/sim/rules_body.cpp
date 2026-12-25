@@ -530,12 +530,12 @@ void tt_roll(ex::Car& c, BodyExtra& x, const ChassisExtra& ch, const WheelLayout
     torque = torque + (b.gyro_yaw[1] * spin[1]) * yaw;
     x.roll_torque = torque;
 
-    // 0x2FDF60: the aim from the rider's lean (x P + 0x1138, 1; faded in under 10 km/h)
+    // 0x2FDF60: the aim from the rider's lean (x P + 0x1138, the most the bike leans; faded in under 10 km/h)
     const F v = c.speed;
     bool slow = false;
     F lean = x.in_line_x65c;
     if (k0 < v && v < F::raw(0x4031C71B)) slow = true, lean = lean * (v * F::raw(0x3EB851ED));
-    F aim = -ex::atan2(behaviour(), lean, kOne);
+    F aim = -ex::atan2(behaviour(), lean * x.lean_most, kOne);
     const bool computer = u8(c.control - 1) < 2 || c.driver_kind != 0;
     const F most = computer ? b.cpu_aim_limit : b.aim_limit;
     if (most - c.ground_roll < aim) aim = most - c.ground_roll;

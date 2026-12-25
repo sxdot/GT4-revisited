@@ -11,9 +11,8 @@ The bikes run on Gran Turismo 4's own two-wheeler: the car rules with wheel layo
 converter's parts that Tourist Trophy changes for a bike taken from its own (next section). On Laguna
 Seca the Honda FTR '05 rides at 80 to 100 km/h, shifts, steers, leans and brakes. Not yet right:
 
-- At rest the bike falls over.
-- The rider's steering (0x2EB130, below) is not carried, nor the converter's suspension travel for a
-  bike.
+- At rest the bike falls over: the foot put down under 1 km/h (F +0x69D bit 0) is not carried.
+- The rider's spring and damping take the table's middle rows (below).
 - No rider is drawn: the bike files have none (info +0x34 is 0); the rider is a figure of its own.
 
 ## The bike as drawn
@@ -33,16 +32,31 @@ Turismo 4's grown: the fields up to +0x50 are at the same places; the driveline'
 Where the spec's byte +0x02 is 1 (0x2FEBB0), it reads the bike row: row 0 of its special-car table at
 0x583140 (Gran Turismo 4's table at 0x6205C8, each row grown from 0x78 bytes to 0xA8). The row
 routine (0x2FE978) always returns row 0, whatever it is passed, and on its first call works out the
-fields from +0x80 on (0x2FEA08, then +0xA4 = 1). Nothing else writes the row, so every bike shares one
-geometry in the race; the spec's own wheelbase and tires only place the drawn model.
+fields from +0x80 on (0x2FEA08, then +0xA4 = 1). The row on the disc is only its starting content: the
+spec builder (0x3A0BF8) writes each bike's own geometry over it and clears +0xA4 before the bike is
+converted, and the race's conductor (0x2F1878) does so again before the car's set-up. 0x2FE840 takes it
+from the bike's `CHASSIS` row, 0x2FE6E8 from the bike file's block (and fills +0x40 .. +0x68, the
+rider's, from that block's +0x88 on). From the `CHASSIS` row (C, its floats at +0x08 .. +0x4C):
+
+| Row | From |
+|---|---|
+| +0x00 / +0x04 / +0x08 | C +0x40 - C +0x44 / 2; C +0x40 - w; C +0x44 |
+| +0x0C / +0x10 / +0x14 | C +0x48 - C +0x4C / 2; C +0x48 - w; C +0x4C |
+| +0x18, +0x1C | C +0x08, +0x0C |
+| +0x20 and +0x30; +0x24 and +0x34 | C +0x10; C +0x14 |
+| +0x28, +0x2C, +0x38, +0x3C | C +0x18, +0x1C, +0x20, +0x24 |
+| +0x6C, +0x70, +0x74, +0x78, +0x7C | -C +0x30, C +0x2C, +0x28, +0x3C, +0x38 |
+
+with w the settings block's (0x5832A8) byte +0x2A x 0.1 mm (20: 2 mm). Every field agrees with the
+original's memory for the Honda FTR '05 on Laguna Seca. In GT4R: `Spec::bike`, `tt_bike_row.h`.
 
 - Row fields: +0x00 / +0x04 / +0x08 the front tire's rim radius, radius and width; +0x0C / +0x10 /
   +0x14 the rear's. +0x18, +0x1C, +0x20 .. +0x3C points of the frame (m), +0x6C, +0x70, +0x74, +0x78,
   +0x7C further constants.
 - Derived: +0x84 the length of (+0x18, +0x1C); +0x80 = atan2(-(+0x2C - +0x24), -(+0x28 - +0x20)),
   the steering head's angle; with its cosine c and sine s, +0x8C = (+0x34 - +0x38 c) - +0x3C s,
-  +0x88 = (+0x30 + +0x38 s) - +0x3C c, +0x94 = +0x74 c, +0x9C = +0x70 c, +0x90 = +0x1C - +0x8C. On
-  SCUS-97502 v1.00 the wheelbase +0x90 is about 1.38 m.
+  +0x88 = (+0x30 + +0x38 s) - +0x3C c, +0x94 = +0x74 c, +0x9C = +0x70 c, +0x90 = +0x1C - +0x8C, the
+  wheelbase (1.389 m on the FTR).
 - Tires (0x2EDE60, Gran Turismo 4's 0x34BA30): after the spec's, each axle's width and radius are
   the row's, the sidewall the radius less the rim's.
 - Wheelbase: the row's +0x90 in place of the spec's +0x1A (no special row's +0x74).
@@ -62,9 +76,19 @@ geometry in the race; the spec's own wheelbase and tires only place the drawn mo
   camber, there the sine of the byte +0x29). Where the angle is the row's, the front suspension block's
   +0x54 is 1 / cos squared, its +0x58 the row's +0x88, the rear block's +0x54 1 and +0x58 the row's
   +0x18. The trail P + 0x1134 is the front tire's radius (the axle of the layout's group 0) x tan
-  (the angle) less the row's +0x38 over the cosine. P + 0x1138 = 1, +0x113C = pi / 4 on every car.
-- Suspension travel (0x307C90, a bike): the static travel is the row's +0x10 - +0x18 - P + 0x54
-  less the spec's byte +0x92 + axle (mm), held under the ride height. Not carried.
+  (the angle) less the row's +0x38 over the cosine. P + 0x1138 = 1, +0x113C = pi / 4 from the
+  converter; the set-up replaces both on a bike (next item).
+- The most a bike leans (0x2FEBE8, after the set-up): P + 0x113C the angle, +0x1138 its tangent. The
+  angle is the settings block's byte +0x61 in degrees (46), or less where a part touches the road first.
+  The bike file's info +0x30 lists those points (x across, y up: 0 to 10 a bike). With H = P + 0x3C + P +
+  0x54, h half the front tire's width and x the point's distance from the middle: a point within h is
+  passed over; for the others three rounds of a = atan2 (H + y - h, x - h / sin a) from a = pi / 2, less
+  the byte +0x62 x 0.1 degrees (4.5). 29 of the disc's 132 race bikes are held under 46 degrees, the
+  lowest at 38.0 (ttho0017).
+- Suspension travel (0x307C90, a bike): t is the row's +0x10 - +0x18 - P + 0x54 less the spec's byte
+  +0x92 + axle (mm), held to the ride height. The bump limit is the static position less the ride height
+  plus t; the knee is the spec's s16 +0x66 + 0x18 x axle (mm) above it, 0 where the ride height is less
+  than the two together. The offset, static position and droop are as Gran Turismo 4's.
 
 `src/gt4r/sim/bike/` is a stand-in model written from physics (GT4R_TT_BIKES=standin), kept for
 comparison. GT4R_BIKE_PROBE logs each step's phases on the bikes and the first runaway value.
@@ -246,7 +270,7 @@ fields to +0xD4 at the same offsets):
 
 0x2FDF60 (with +0x69D bit 2 clear):
 
-- The aim: -atan2 (the rider's lean x P + 0x1138 (1.0), 1), the lean scaled by v x 0.36 under 10
+- The aim: -atan2 (the rider's lean x P + 0x1138 (the tangent of the most the bike leans), 1), the lean scaled by v x 0.36 under 10
   km/h; within +-0x583384 (a computer's 0x583388) of level, less the ground's roll.
 - With the computer's values for a computer's bike: cancel = +0x6BC / 0x583230, push = (the aim - t)
   x the spring (F +0x6C0; a computer's 0x58337C), damping = the roll rate x F +0x6C4 (0x583380) / 2
@@ -282,7 +306,8 @@ fields to +0xD4 at the same offsets):
 
 The player's F +0x6C0 / +0x6C4 are set once (0x30B0F0) by blending neighboring rows of the two
 tables by a measure of the bike and rider's shape (over 0.635 the first row; 0.585 .. 0.635 and
-0.555 .. 0.585 blends). GT4R takes the middle rows (0.993, 1.9) until that measure is followed.
+0.555 .. 0.585 blends). GT4R takes the middle rows (0.993, 1.9); the measure
+follows the rider's posture, and the original's FTR ran at 0.9908 / 1.8981 upright.
 
 GT4R steps the roll in the attitude step itself, with that step's +0x6BC, where the program waits for
 the next step's start; the rider's states are taken as clear.

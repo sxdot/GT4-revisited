@@ -237,7 +237,7 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
             rules::SpeedTables speeds = rules::speed_tables(program, r.x.steer.lean_row);
             // Tourist Trophy's bikes: the steering head (its cosine, the trail) and the settings' switches (tt_bike_row.h).
             if (specs_[i].b(0x02) == 1)
-                if (const auto row = tt_bike_row(program))
+                if (const auto row = tt_bike_row(program, specs_[i]))
                     if (const auto set = tt_bike_settings(program)) {
                         const F head = tt_head_angle(*row, specs_[i].b(0x29));
                         r.x.steer.tt_head = true, r.x.steer.head_cos = gt3r::ee::cos(head), r.x.steer.head_mode = set->steer_mode;
@@ -247,6 +247,10 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
                         speeds.tire_width = r.car.p.width; // (P + 0x2D4: the bike row's)
                         if (const auto rider = tt_rider(program, s16(specs_[i].h(0x20)))) r.x.steer.tt_rider = true, r.x.steer.rider = *rider;
                         if (const auto bal = tt_balance(program)) r.x.body.tt_balance = true, r.x.body.balance = *bal;
+                        // (P + 0x3C with P + 0x54, which is less what the roll center raises the ride heights by)
+                        const F raised = r.car.p.ride_height[0] - (row->rear_radius() - row->at(0x18));
+                        if (const auto most = tt_lean_limit(program, r.car.p.cog_height - raised, r.car.p.width[0], e.contact_points))
+                            r.x.body.lean_most = most->tangent;
                         if (const auto cam = tt_camber(program)) r.x.tires.tt_camber = true, r.x.tires.camber = *cam;
                         if (const auto lg = tt_lean_grip(program)) r.x.tires.tt_lean_grip = *lg;
                         r.x.body.tt_wheels = true;
@@ -447,9 +451,12 @@ void Session::probe(size_t i, const char* where) {
         const rules::SteerExtra& st = gx_[i].steer;
         const rules::SpeedTables& sp = speed_tables_[i];
         LOG_WARN("Bike probe: car %zu steering head %s cos %.4f mode %u; steer camber %.4f; trail %.4f (on %u) roll %u lat cos %u "
-                 "leaning radius %u; tire widths %.3f %.3f",
+                 "leaning radius %u; tire widths %.3f %.3f; most lean %.4f; x54 %.4f",
                  i, st.tt_head ? "Tourist Trophy's" : "the row's", h(st.head_cos), st.head_mode, h(p.steer_camber), h(sp.trail), sp.lean_on,
-                 sp.roll_on, sp.tt_lat_cos, sp.tt_lean_radius, h(sp.tire_width[0]), h(sp.tire_width[1]));
+                 sp.roll_on, sp.tt_lat_cos, sp.tt_lean_radius, h(sp.tire_width[0]), h(sp.tire_width[1]), h(gx_[i].body.lean_most), h(p.x54));
+        for (size_t a = 0; a < 2; ++a)
+            LOG_WARN("Bike probe: car %zu suspension %zu knee %.5f bump limit %.5f droop %.5f offset %.5f static %.5f rate %.1f", i, a, h(p.susp[a].knee),
+                     h(p.susp[a].bump_limit), h(p.susp[a].droop), h(p.susp[a].offset), h(p.susp[a].x_static), h(p.susp[a].k));
         if (st.tt_rider) {
             const TtRider& r = st.rider;
             LOG_WARN("Bike probe: car %zu rider weight %.2f inv inertia %.4f gains gravity %.3f force %.3f drive %.3f gyro %.3f "

@@ -385,7 +385,9 @@ Offsets inside the block are from the block's start; the offsets it holds are fr
                          a formula car's single rear light is here too), 0x70 bytes each
 +0x20 u32 count, u32 -> tail lamps (0x70 bytes)
 +0x28 u32 count, u32 -> brake lamps (0x70 bytes)
-+0x30 u32 count, u32 -> 0x10-byte records (one per car): f32 x3 ❓ (R34: 0, 0, 1.329)
++0x30 u32 count, u32 -> 0x10-byte records (one per car): f32 x3 ❓ (R34: 0, 0, 1.329);
+                         on a Tourist Trophy bike the points that touch the road when it leans
+                         (0 to 10): f32 x across, f32 y up, m (`contact_points`)
 +0x38 u32 count, u32 -> exhaust ends (1 or 2; 0x18 bytes): f32 x3 position, f32 x3 direction
 +0x40 u32 count, u32 -> camera mounts (25 on every car; 0x20 bytes)
 +0x48 u32 count, u32 -> suspension links (six open-wheel cars; 0x38 bytes)

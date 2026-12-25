@@ -82,6 +82,9 @@ void size_bike_tire(gt3r::scene::Model& tire, const BikeGeometry& g, int axle, f
 
 // Nothing for a file without one (every car's).
 std::optional<BikeGeometry> bike_geometry(ByteSpan file, const CarFile& c);
+// The points of a bike that touch the road when it leans (info +0x30: its pegs, stand, exhaust, bars): x across, y up from the
+// model's origin, metres. None for a car's file.
+std::vector<std::array<float, 2>> contact_points(ByteSpan file, const CarFile& c);
 
 // "Pat0": a car's paints as patches of its model set. Header: +0x10 s16 paints, +0x12 s16
 // patches per paint; +0x20 u32 offsets[paints x patches], each -> u32 target (from the model

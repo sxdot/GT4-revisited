@@ -3,6 +3,7 @@
 
 #include "gt4r/sim/car_spec.h"
 
+#include "gt4r/formats/db/specdb_tourist_trophy.h"
 #include "gt4r/sim/convert_prologue.h"
 
 #include "base/ee_float.h"
@@ -21,10 +22,11 @@ using E = Equipment;
 // A row padded with zeros to `n` bytes (a row the database lacks reads as zeros).
 struct Row {
     std::array<u8, 0xD0> d{};
+    size_t size = 0;
     bool found = false;
     Row(db::SpecDb& db, db::PartId id) {
         const ByteSpan r = db::part_row(db, id);
-        found = !r.empty();
+        found = !r.empty(), size = r.size();
         std::memcpy(d.data(), r.data(), std::min(r.size(), d.size()));
     }
     u8 b(u32 o) const { return d[o]; }
@@ -115,6 +117,9 @@ void builder(db::SpecDb& db, const Program& program, const Equipment& eq, Spec& 
         s.set_b(0x24, r.b(0x1D)), s.set_b(0x27, r.b(0x1E)), s.set_b(0x02, r.b(0x1F));
         for (u32 i = 0; i < 4; ++i) s.set_h(0x30 + 2 * i, r.h(0x12 + 2 * i));
         s.set_b(0x38, r.b(0x22) + u32(eq.b(E::GripAdd))), s.set_b(0x39, r.b(0x23) + u32(eq.b(E::GripAdd)));
+        // Tourist Trophy's bikes: the geometry their set keeps after the columns.
+        constexpr size_t at = db::tourist_trophy::kChassisGeometryAt;
+        if (r.size >= at + sizeof s.bike) std::memcpy(s.bike.data(), r.d.data() + at, sizeof s.bike);
         // Tire kinds 6 .. 10 (the tire rows' last byte) take the chassis' two tire bytes.
         if (u32(front_tire.b(0x3A)) - 6 < 5) s.set_b(0x1E2, r.b(0x20)), s.set_b(0x1E4, r.b(0x21));
         if (u32(rear_tire.b(0x38)) - 6 < 5) s.set_b(0x1E3, r.b(0x20)), s.set_b(0x1E5, r.b(0x21));
@@ -327,7 +332,7 @@ u8 aid_switches(Spec& s, const Program& program, bool asm_on, bool tcs_on, bool 
 }
 
 void build_spec(db::SpecDb& db, const Program& program, const Equipment& eq, int course_kind, Spec& s) {
-    s.bytes.fill(0);
+    s.bytes.fill(0), s.bike.fill(0);
     builder(db, program, eq, s);
     // 0x3F3B68's fix-ups.
     s.set_b(0x00, 2);

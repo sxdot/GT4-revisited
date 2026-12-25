@@ -72,6 +72,18 @@ std::optional<BikeGeometry> bike_geometry(ByteSpan d, const CarFile& c) {
     return g;
 }
 
+std::vector<std::array<float, 2>> contact_points(ByteSpan d, const CarFile& c) {
+    std::vector<std::array<float, 2>> out;
+    if (!bike_geometry(d, c)) return out;
+    const u32 n = std::min<u32>(rd32(d, c.info + 0x30), 64), at = rd32(d, c.info + 0x34);
+    for (u32 k = 0; k < n && u64(at) + 0x10 * (u64(k) + 1) <= d.size(); ++k) {
+        float f[2];
+        std::memcpy(f, d.data() + at + 0x10 * k, sizeof f);
+        if (std::isfinite(f[0]) && std::isfinite(f[1])) out.push_back({f[0], f[1]});
+    }
+    return out;
+}
+
 void BikeGeometry::front_axle(float wheelbase, float out[2]) const {
     out[0] = ground() + tire_radius[0];
     if (wheelbase > 0) {
