@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <array>
 #include <map>
 #include <memory>
@@ -126,6 +127,9 @@ struct RaceHud::Impl {
     // Prologue's disc: its movies' fonts and their wide-picture rule. (Every Gran Turismo 4 disc carries font/race.fnt and
     // Prologue's movies too, which its program does not use: the disc decides, not the files.)
     bool prologue = false;
+    bool bikes = false; // Tourist Trophy's disc: the bikes' meters
+    std::string pack_path(const std::string& region) const { return (bikes ? "race_display/tt/" : "race_display/gt4/") + region + "/display.gpb"; }
+    std::string words_path(const std::string& region) const { return (bikes ? "rtext/TTrace" : "rtext/race") + region + ".rt2"; }
     std::map<std::pair<const race::StrobeMovie*, size_t>, SDL_Texture*> movie_textures;
     std::map<std::pair<const race::StrobeMovie*, size_t>, SDL_Texture*> gradient_textures; // (a gradient's ramp, 256 x 1)
     Bytes pack_file;
@@ -184,15 +188,18 @@ struct RaceHud::Impl {
         if (it != pictures.end()) return it->second;
         Picture p;
         if (pack) {
-            if (const menu::ImagePack::Entry* e = pack->find("image/" + name + ".png")) {
+            // ("name:1": the second picture of its set)
+            const size_t mark = name.find(':');
+            const size_t index = mark == std::string::npos ? 0 : size_t(std::atoi(name.c_str() + mark + 1));
+            if (const menu::ImagePack::Entry* e = pack->find("image/" + name.substr(0, mark) + ".png")) {
                 try {
                     const Bytes set = pack->read(*e);
                     const gt3r::Tex1 tex = gt3r::Tex1::parse(set);
-                    if (!tex.textures.empty()) {
+                    if (index < tex.textures.size()) {
                         gt3r::GsMemory gs;
                         tex.upload(set, gs);
-                        auto replacement = gt3r::texture_pack::pcsx2_ui_picture(tex, gs, 0);
-                        const gt3r::Tex1::Image img = replacement ? std::move(*replacement) : tex.decode(gs, 0);
+                        auto replacement = gt3r::texture_pack::pcsx2_ui_picture(tex, gs, index);
+                        const gt3r::Tex1::Image img = replacement ? std::move(*replacement) : tex.decode(gs, index);
                         p.texture = make_texture(img);
                         p.w = float(img.layout_width()), p.h = float(img.layout_height());
                     }
@@ -335,6 +342,18 @@ struct RaceHud::Impl {
     }
     void draw_chase_panel(const HudState& s);
     void draw_driver_panel(const HudState& s);
+    // Tourist Trophy's meters: the view's (0 the rider's own, 1 the others') or a half's.
+    void draw_bike_meter(const HudState& s);
+    void draw_bike_center(const HudState& s);
+    void draw_bike_combination(const HudState& s);
+    void draw_bike_simple(const HudState& s);
+    float bike_lamp(const HudState& s);
+    void draw_bike_speed(const HudState& s, float x, float y);
+    void draw_bike_gear(const HudState& s, float x, float y);
+    void draw_bike_odometer(const HudState& s, float x, float y);
+    void draw_bike_tires(const HudState& s);
+    // The part of a picture between two directions about the middle of its rectangle (degrees clockwise from the right).
+    void draw_sector(const Picture& p, const DisplayRect& at, float from, float to, float opacity);
     void draw_bars(const HudState& s, float x, float y);
     void draw_suggested_gear(const DisplayRect& box, const HudState& s);
     // A round meter's shape (RaceRoundMeterBase): the pivot's offset from the rectangle's middle, the radius, the needle's
@@ -342,6 +361,8 @@ struct RaceHud::Impl {
     struct DialShape {
         float ox = 0, oy = 15, radius = 60;
         float tail = -0.3097f, tip = 0.9613f, base_width = 0.02256f, tip_width = 0.01288f;
+        float red_at = 0.6833f, red_width = 0.3109f; // the red zone's band
+        u8 red = 0x99;
     };
     void draw_dial(const DisplayRect& at, const std::string& face, const DialShape& shape, float value, float min, float max, float a0,
                    float a1, float red_from, float& last_angle, float opacity);
@@ -395,12 +416,13 @@ RaceHud::RaceHud(App& app, ByteSpan gtcm) : impl_(std::make_unique<Impl>()) {
             for (const auto& [name, sp] : menu::read_font_spacing(*file)) m.spacing.emplace(name, sp);
         }
         for (const gt3r::text::LatinFont& f : m.race_fonts.fonts) m.font_by_name.emplace(f.name, &f);
+        m.bikes = app.disc()->info().game == Game::TouristTrophy;
         // The region's pack: the disc's own region first.
         const DiscInfo& info = app.disc()->info();
         m.mph = info.region == "us" || info.region == "uk";
         std::vector<std::string> regions{info.language, "US", "GB", "JP"};
         for (const std::string& region : regions) {
-            if (std::optional<Bytes> file = app.vfs()->read("race_display/gt4/" + region + "/display.gpb"); file && menu::ImagePack::is_pack(*file)) {
+            if (std::optional<Bytes> file = app.vfs()->read(m.pack_path(region)); file && menu::ImagePack::is_pack(*file)) {
                 m.pack_file = std::move(*file);
                 m.pack.emplace(menu::ImagePack::parse(m.pack_file));
                 m.language = region;
@@ -410,7 +432,7 @@ RaceHud::RaceHud(App& app, ByteSpan gtcm) : impl_(std::make_unique<Impl>()) {
         // The race's words in the game's language, as its menus' (0x3AEA30: "rtext/race%s.rt2" of the language 0x624978 names,
         // 0x48EDA0): Japan's raceJP.rt2, Korea's raceKR.rt2.
         for (const std::string& region : regions)
-            if (const std::optional<Bytes> file = app.vfs()->read("rtext/race" + region + ".rt2"); file && menu::TextTable::is_table(*file)) {
+            if (const std::optional<Bytes> file = app.vfs()->read(m.words_path(region)); file && menu::TextTable::is_table(*file)) {
                 m.words.emplace(menu::TextTable::parse(*file));
                 break;
             }
@@ -437,7 +459,7 @@ RaceHud::RaceHud(App& app, ByteSpan gtcm) : impl_(std::make_unique<Impl>()) {
 void RaceHud::set_language(App& app, const std::string& language) {
     Impl& m = *impl_;
     if (language.empty() || language == m.language || !app.vfs()) return;
-    std::optional<Bytes> file = app.vfs()->read("race_display/gt4/" + language + "/display.gpb");
+    std::optional<Bytes> file = app.vfs()->read(m.pack_path(language));
     if (!file || !menu::ImagePack::is_pack(*file)) return;
     for (auto& [name, p] : m.pictures)
         if (p.texture) SDL_DestroyTexture(p.texture);
@@ -446,7 +468,7 @@ void RaceHud::set_language(App& app, const std::string& language) {
     m.pack_file = std::move(*file);
     m.pack.emplace(menu::ImagePack::parse(m.pack_file));
     m.language = language;
-    if (const std::optional<Bytes> t = app.vfs()->read("rtext/race" + language + ".rt2"); t && menu::TextTable::is_table(*t)) m.words.emplace(menu::TextTable::parse(*t));
+    if (const std::optional<Bytes> t = app.vfs()->read(m.words_path(language)); t && menu::TextTable::is_table(*t)) m.words.emplace(menu::TextTable::parse(*t));
 }
 
 RaceHud::~RaceHud() {
@@ -875,7 +897,7 @@ void RaceHud::Impl::draw_top(const HudState& s) {
         shifted.emplace(f);
     }
     if (!s.status.empty() && s.status_opacity > 0)
-        draw_text(font("hn_20R"), s.split == 2 ? 203.0f - race::anchor_push(game_area::side()) : 320.0f, s.split == 1 ? 430.0f - 240 : s.split == 2 ? 380.0f : s.driver_view ? 348.0f : 430.0f, kCentered, s.status_red ? 0x800000C8u : kTextGray, o * s.status_opacity, s.status);
+        draw_text(font("hn_20R"), s.split == 2 ? 203.0f - race::anchor_push(game_area::side()) : 320.0f, s.split == 1 ? 430.0f - 240 : s.split == 2 ? 380.0f : s.driver_view ? (bikes ? 308.0f : 348.0f) : 430.0f, kCentered, s.status_red ? 0x800000C8u : kTextGray, o * s.status_opacity, s.status);
 }
 
 // The lap's line, the middle message and the A-spec points: on their own times, not under the display's fade (the single
@@ -1047,6 +1069,229 @@ void RaceHud::Impl::draw_chase_panel(const HudState& s) {
     draw_small_parts(s, false);
 }
 
+void RaceHud::Impl::draw_sector(const Picture& p, const DisplayRect& at, float from, float to, float opacity) {
+    if (!p.texture || to <= from || opacity <= 0 || at.w <= 0 || at.h <= 0) return;
+    // A fan to the rectangle's edge: a point each few degrees and at its corners.
+    const float cx = at.x + at.w / 2, cy = at.y + at.h / 2;
+    std::vector<float> turns{from, to};
+    for (float a = from + 6; a < to; a += 6) turns.push_back(a);
+    const float corner = std::atan2(at.h, at.w) * 180 / kPi;
+    for (float turn = -360; turn <= 360; turn += 360)
+        for (const float a : {corner, 180 - corner, 180 + corner, 360 - corner})
+            if (a + turn > from && a + turn < to) turns.push_back(a + turn);
+    std::sort(turns.begin(), turns.end());
+    const auto point = [&](float x, float y) {
+        SDL_Vertex v = vertex(x, y, 255, 255, 255, opacity);
+        v.tex_coord = {(x - at.x) / at.w, (y - at.y) / at.h};
+        return v;
+    };
+    const auto edge = [&](float degrees) {
+        const float dx = std::cos(degrees * kPi / 180), dy = std::sin(degrees * kPi / 180);
+        const float k = std::min(at.w / 2 / std::max(std::fabs(dx), 1e-5f), at.h / 2 / std::max(std::fabs(dy), 1e-5f));
+        return point(std::clamp(cx + dx * k, at.x, at.x + at.w), std::clamp(cy + dy * k, at.y, at.y + at.h));
+    };
+    std::vector<SDL_Vertex> v;
+    for (size_t i = 0; i + 1 < turns.size(); ++i) v.insert(v.end(), {point(cx, cy), edge(turns[i]), edge(turns[i + 1])});
+    SDL_SetTextureColorMod(p.texture, 255, 255, 255);
+    SDL_SetTextureAlphaMod(p.texture, 255);
+    SDL_RenderGeometry(r, p.texture, v.data(), int(v.size()), nullptr, 0);
+}
+
+// Tourist Trophy's meters (docs/formats/race_display.md "Tourist Trophy"): in the rider's own view the round one in the middle, in
+// the others the one at the bottom right, in a two-player half and in display mode 1 the small one.
+namespace {
+constexpr u32 kGhost = 0x26000000u; // an unlit digit
+u32 lit_gray(float k) { // the text's gray, brighter for a moment
+    const u32 c = u32(std::clamp(float(0xC8) * k, 0.0f, 255.0f));
+    return 0x80000000u | c << 16 | c << 8 | c;
+}
+} // namespace
+
+void RaceHud::Impl::draw_bike_meter(const HudState& s) {
+    if (s.split || s.bspec) draw_bike_simple(s);
+    else if (s.driver_view) draw_bike_center(s);
+    else draw_bike_combination(s);
+    draw_bike_tires(s);
+    needle_set = true;
+}
+
+// The speed, its right end at x: three unlit digits, the figure over them (0x363BA8).
+void RaceHud::Impl::draw_bike_speed(const HudState& s, float x, float y) {
+    const FontSpec f = font("TTmeter", 100, 1);
+    draw_text(f, x, y, kEndsAtPen, kGhost, s.opacity, "888");
+    draw_text(f, x, y, kEndsAtPen, kTextGray, s.opacity, std::to_string(int(std::fabs(s.speed) * (mph ? 2.2369363f : 3.6f))));
+}
+
+// The gear in it (RaceTTShiftPositionDisplay 0x365A58), its right end 42 right of x, and the suggested one before it with an arrow
+// between: unlit digits under both. In neutral no digit is lit.
+void RaceHud::Impl::draw_bike_gear(const HudState& s, float x, float y) {
+    const int h = s.half & 1;
+    const float dt = since(s.time, gear_time[h]);
+    race::Blinker& blink = gear_blinkers[h];
+    const bool shown = s.suggested_gear > 0;
+    blink.set(s.suggested_blink || !shown ? -1 : 0, true);
+    if (shown) gear_shown[h] = s.suggested_gear;
+    gear_fade[h] = std::clamp(gear_fade[h] + (shown ? 5.0f : -5.0f) * dt, 0.0f, 1.0f);
+    blink.step(dt);
+    const FontSpec small = font("TTmeter", 60, 1), big = font("TTmeter", 80, 1);
+    draw_text(small, x, y, kEndsAtPen, kGhost, s.opacity, "8");
+    draw_text(big, x + 17, y + 4, kEndsAtPen, kGhost, s.opacity, ":");
+    draw_text(big, x + 42, y + 4, kEndsAtPen, kGhost, s.opacity, "8");
+    const float level = s.opacity * gear_fade[h] * (s.suggested_blink ? blink.level : 1.0f);
+    if (level > 0 && gear_shown[h] >= 1 && gear_shown[h] <= 9) {
+        draw_text(small, x, y, kEndsAtPen, kTextGray, level, std::string(1, char('0' + gear_shown[h])));
+        draw_text(big, x + 17, y + 4, kEndsAtPen, 0x800000F0u, level, ":");
+    }
+    if (s.gear > 0) draw_text(big, x + 42, y + 4, kEndsAtPen, lit_gray(1 + s.gear_flash), s.opacity * (s.clutch_closed ? 1.0f : 0.5f), std::string(1, char('0' + std::min(s.gear, 9))));
+}
+
+void RaceHud::Impl::draw_bike_odometer(const HudState& s, float x, float y) {
+    char buf[16];
+    const int whole = s.odometer_m ? race::odometer_figure(*s.odometer_m, mph) : int(s.trip_m / (mph ? 1609.344f : 1000.0f));
+    std::snprintf(buf, sizeof buf, "%06d", std::clamp(whole, 0, 999999));
+    draw_text(font("TToddmeter", 100, 1), x, y, kEndsAtPen, kTextGray, s.opacity, buf);
+}
+
+// The other views' meter (RaceTTCombinationMeter 0x364570): 164 x 164 at the bottom right.
+void RaceHud::Impl::draw_bike_combination(const HudState& s) {
+    const float o = s.opacity;
+    const DisplayRect at = race::place_rect({0, 620, 480, 164, 164, 13, 1}, 164, 164, true);
+    const race::DialFace* face = race::pick_face(rev_faces, race::rev_dial_maximum(s.rev_limit));
+    const float x2 = at.x + at.w, y2 = at.y + at.h;
+    const auto whole = [&](const std::string& name, u32 tint, float opacity) {
+        const Picture& p = picture(name);
+        draw_picture(p, {at.x, at.y, p.w, p.h}, tint, opacity, 1, true);
+    };
+    if (face) whole(face->picture, 0x80FFFFFFu, o);
+    const Picture& unit = picture(mph ? "tt_meter_mph" : "tt_meter_kmph");
+    draw_picture(unit, {x2 - unit.w, y2 - unit.h, unit.w, unit.h}, 0x80FFFFFFu, o, 1, true);
+    const float lamp = bike_lamp(s) * 1.5f;
+    const u32 l = u32(std::min(lamp, 1.0f) * 255);
+    whole("tt_meter_shift", 0x80000000u | l << 16 | l << 8 | l, o * std::min(lamp + 0.3f, 1.0f));
+    whole("tt_meter_gas", s.fuel_out ? 0x800000C8u : 0x80000000u, s.fuel_out ? o : o * 0.3f);
+    if (face) {
+        // The lit marks up to the engine speed and the red band from the red line, both from 45 degrees left of straight down,
+        // round 180 degrees.
+        constexpr float kFrom = 135;
+        draw_sector(picture("tt_meter_mask"), at, kFrom, kFrom + race::bike_rev_sweep(s.rpm, face->max), o);
+        draw_sector(picture("tt_meter_mask:1"), at, kFrom + 180 * std::clamp(s.red_line / face->max, 0.0f, 1.0f), kFrom + 180, o);
+    }
+    draw_bike_speed(s, x2 - 20, at.y + 105);
+    draw_bike_gear(s, x2 - 64, at.y);
+    draw_bike_odometer(s, x2 - 34, y2 - 28);
+}
+
+// The rider's own view's meter (RaceTTCenterMeter 0x364E68): 210 x 172 in the middle, a needle for the engine speed, the maker's
+// badge.
+void RaceHud::Impl::draw_bike_center(const HudState& s) {
+    const float o = s.opacity;
+    const DisplayRect at{234, 480 - 172, 210, 172}, dial{at.x, at.y, 166, 172};
+    const float x2 = at.x + at.w, y2 = at.y + at.h;
+    const auto whole = [&](const std::string& name, u32 tint, float opacity) {
+        const Picture& p = picture(name);
+        draw_picture(p, {at.x, at.y, p.w, p.h}, tint, opacity, 1, true);
+    };
+    whole("TT_meterC_base", 0x80FFFFFFu, o);
+    if (!s.maker.empty()) {
+        const Picture& badge = picture("mlogo_" + s.maker);
+        draw_picture(badge, {320 - badge.w / 2, at.y + 58 - badge.h / 2, badge.w, badge.h}, 0x80FFFFFFu, o, 1, true);
+    }
+    const Picture& unit = picture(mph ? "TT_meterC_mph" : "TT_meterC_km");
+    draw_picture(unit, {x2 - unit.w, y2 - unit.h, unit.w, unit.h}, 0x80FFFFFFu, o, 1, true);
+    const float lamp = bike_lamp(s) * 1.5f;
+    const u32 l = u32(std::min(lamp, 1.0f) * 255);
+    whole("TT_meterC_tng", 0x80000000u | l << 16 | l << 8 | l, o * std::min(lamp + 0.3f, 1.0f));
+    whole("TT_meterC_gas", s.fuel_out ? 0x800000C8u : 0x80000000u, s.fuel_out ? o : o * 0.3f);
+    if (const race::DialFace* face = race::pick_face(rev_faces, race::rev_dial_maximum(s.rev_limit))) {
+        // From straight down round 240 degrees.
+        draw_sector(picture("TT_meterC_mask"), dial, 90 + 240 * std::clamp(s.red_line / face->max, 0.0f, 1.0f), 90 + 240, o);
+        const std::string name = "TT_meterC_" + face->picture.substr(face->picture.rfind('_') + 1);
+        const DialShape shape{.ox = 3, .oy = -5, .radius = 68};
+        draw_dial(dial, name, shape, s.rpm, 0, face->max, 0, 240, 1e30f, needle_from[1], o);
+    }
+    draw_bike_speed(s, x2 - 12, at.y + 111);
+    draw_bike_gear(s, at.x - 44, at.y + 113);
+    draw_bike_odometer(s, x2 - 26, y2 - 28);
+}
+
+// A two-player half's meter (RaceTTSimpleMeter 0x3653F8): a bar for the engine speed, the red line at three quarters of it.
+void RaceHud::Impl::draw_bike_simple(const HudState& s) {
+    const float o = s.opacity;
+    std::optional<TextFrameScope> shifted;
+    if (s.split == 1 && text_frame) {
+        race::DisplayFrame f = *text_frame;
+        f.shift_y = 240;
+        shifted.emplace(f);
+    }
+    const bool side = s.split == 2;
+    const float x = side ? 400 - race::anchor_push(game_area::side()) : race::place_x({0, 600, 480, 0, 0, 13, 1}, true);
+    const float y = s.split == 1 ? 240.0f : 480.0f;
+    const Picture& base = picture("TT_meterM_base");
+    const Picture& line = picture("TT_meterM_line");
+    const Picture& marks = picture("TT_meterM_kizaki");
+    const float right = x - 5.5f, bottom = y - 22, left = right - base.w, top = bottom - base.h;
+    draw_picture(base, {left, top, base.w, base.h}, 0x80FFFFFFu, o, 1, true);
+    if (base.w > 0 && line.texture && s.red_line > 0) {
+        // The bar's picture from 25 to 169 of its width.
+        const auto part = [&](float from, float to, u32 color, float a) {
+            if (to <= from) return;
+            const Rgba8 c = race::gs_color(color, a);
+            SDL_SetTextureColorMod(line.texture, u8(color), u8(color >> 8), u8(color >> 16));
+            SDL_SetTextureAlphaMod(line.texture, c.a);
+            float w = 0, h = 0;
+            SDL_GetTextureSize(line.texture, &w, &h);
+            const float u0 = (25 + 144 * from) / base.w, u1 = (25 + 144 * to) / base.w;
+            const SDL_FRect src{u0 * w, 0, (u1 - u0) * w, h}, dst = to_ui({left + u0 * base.w, top, (u1 - u0) * base.w, base.h});
+            SDL_RenderTexture(r, line.texture, &src, &dst);
+        };
+        constexpr float kRed = 0.75f;
+        const float lit = std::clamp(s.rpm / s.red_line * kRed, 0.0f, 1.0f);
+        part(0, lit, 0x80C8C8C8u, o);
+        part(kRed, 1, 0x80000099u, o);
+        part(kRed, lit, 0x800000FFu, o);
+    }
+    draw_picture(marks, {right - marks.w, bottom - marks.h, marks.w, marks.h}, 0x80FFFFFFu, o, 1, true);
+    const Picture& unit = picture(mph ? "tt_meter_mph" : "tt_meter_kmph");
+    draw_picture(unit, {x + 20 - unit.w, y - unit.h, unit.w, unit.h}, 0x80FFFFFFu, o, 1, true);
+    const Picture& lamp_picture = picture("TT_meterM_tng");
+    const float lamp = bike_lamp(s) * 1.5f;
+    const u32 l = u32(std::min(lamp, 1.0f) * 255);
+    draw_picture(lamp_picture, {left, top, lamp_picture.w, lamp_picture.h}, 0x80000000u | l << 16 | l << 8 | l, o * std::min(lamp + 0.3f, 1.0f), 1, true);
+    draw_bike_speed(s, x, y - 59);
+    draw_bike_gear(s, x - 44, y - (side ? 110 : 164));
+}
+
+// The tires from above with the brakes and the throttle beside them at the bottom left (0x363DA0): each tire in its wear's color,
+// a quarter black while the race wears none; left of them the front brake (above) and the rear, right of them the throttle.
+void RaceHud::Impl::draw_bike_tires(const HudState& s) {
+    const float o = s.opacity, y = s.split == 1 ? 240.0f : 480.0f;
+    const float x = s.split == 2 ? 32 - race::anchor_push(game_area::side()) : race::place_x({0, 32, 480, 0, 0, 4, 1}, true);
+    for (int k = 0; k < 2; ++k) {
+        const Picture& p = picture(k == 0 ? "tire_wear_F" : "tire_wear_R");
+        const u32 color = s.tires_on ? 0x80000000u | (s.tire_rgb[k * 2] & 0xFFFFFFu) : 0x40000000u;
+        draw_picture(p, {x, y - p.h, p.w, p.h}, color, o, 1, true);
+    }
+    // The mark over the front tire goes from blue to red. ❓ What moves it (F +0x5C4 over the weight) is not known: blue.
+    const Picture& air = picture("air_reg");
+    draw_picture(air, {x, y - air.h, air.w, air.h}, 0x80CC0000u, o, 1, true);
+    const auto box = [&](float x0, float y0, float x1, float y1, u8 red, u8 green, u8 blue, float a) {
+        if (y1 > y0) fill({x0, y0, x1 - x0, y1 - y0}, red, green, blue, a);
+    };
+    box(x + 25, y - 77, x + 32, y - 23, 0, 0, 0, o * 0.5f);
+    box(x - 8, y - 77, x - 1, y - 23, 0, 0, 0, o * 0.5f);
+    box(x + 27, y - 25 - 50 * std::clamp(s.throttle, 0.0f, 1.0f), x + 30, y - 25, 0x88, 0xA0, 0xA0, o);
+    box(x - 6, y - 51 - 24 * std::clamp(s.front_brake, 0.0f, 1.0f), x - 3, y - 51, 0xC8, 0, 0, o);
+    box(x - 6, y - 25 - 24 * std::clamp(s.rear_brake, 0.0f, 1.0f), x - 3, y - 25, 0xC8, 0, 0, o);
+}
+
+// The up-shift lamp's level: 0.15 s periods, lit for a fifth.
+float RaceHud::Impl::bike_lamp(const HudState& s) {
+    const int h = s.half & 1;
+    lamp_blinkers[h].set(s.shift_lamp ? -1 : 0, false);
+    lamp_blinkers[h].step(since(s.time, lamp_time[h]));
+    return lamp_blinkers[h].level;
+}
+
 // The panels' smaller parts at the places the panels give them (docs/formats/race_display.md
 // "Driver's views", "Chase views"): the warning signs, the shift lamp, the sideways G meter, and in
 // the driver's views the odometer, in the chase views the pedals, the tire wear and the fuel.
@@ -1168,14 +1413,14 @@ void RaceHud::Impl::draw_dial(const DisplayRect& at, const std::string& face, co
     auto dir = [](float degrees) { return SDL_FPoint{std::cos(degrees * kPi / 180), std::sin(degrees * kPi / 180)}; };
     if (red_from < max) {
         const float from = race::needle_angle(std::max(red_from, min), min, max, a0, a1), to = a1 + 90;
-        const float r0 = 0.6833f * radius, r1 = r0 + 0.3109f * radius;
+        const float r0 = shape.red_at * radius, r1 = r0 + shape.red_width * radius;
         const int steps = std::max(2, int((to - from) / 10.0f + 0.5f));
         std::vector<SDL_Vertex> v;
         for (int k = 0; k < steps; ++k) {
             const SDL_FPoint d0 = dir(from + (to - from) * float(k) / float(steps)), d1 = dir(from + (to - from) * float(k + 1) / float(steps));
             const float a = opacity * 2.0f / 3.0f;
-            const SDL_Vertex q[4] = {vertex(cx + d0.x * r0, cy + d0.y * r0, 0x99, 0, 0, a), vertex(cx + d0.x * r1, cy + d0.y * r1, 0x99, 0, 0, a),
-                                     vertex(cx + d1.x * r1, cy + d1.y * r1, 0x99, 0, 0, a), vertex(cx + d1.x * r0, cy + d1.y * r0, 0x99, 0, 0, a)};
+            const SDL_Vertex q[4] = {vertex(cx + d0.x * r0, cy + d0.y * r0, shape.red, 0, 0, a), vertex(cx + d0.x * r1, cy + d0.y * r1, shape.red, 0, 0, a),
+                                     vertex(cx + d1.x * r1, cy + d1.y * r1, shape.red, 0, 0, a), vertex(cx + d1.x * r0, cy + d1.y * r0, shape.red, 0, 0, a)};
             v.insert(v.end(), {q[0], q[1], q[2], q[0], q[2], q[3]});
         }
         triangles(v);
@@ -1353,7 +1598,7 @@ void RaceHud::draw(Ui& ui, const HudState& s) {
         edge.reset();
         half_scope.reset();
         if (s.split == 1 && s.half == 1) edge.emplace(1);
-        if (s.show_meter) impl_->draw_chase_panel(s);
+        if (s.show_meter) impl_->bikes ? impl_->draw_bike_meter(s) : impl_->draw_chase_panel(s);
         return;
     }
     const auto draw_logo = [&] {
@@ -1450,7 +1695,8 @@ void RaceHud::draw(Ui& ui, const HudState& s) {
     }
     if (!s.tooltip.empty() && !s.replay) impl_->draw_tooltip(s.tooltip, s.opacity);
     if (!s.show_meter) return;
-    if (s.driver_view) impl_->draw_driver_panel(s);
+    if (impl_->bikes) impl_->draw_bike_meter(s);
+    else if (s.driver_view) impl_->draw_driver_panel(s);
     else impl_->draw_chase_panel(s);
 }
 

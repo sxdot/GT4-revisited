@@ -50,6 +50,7 @@
 #include "render/view3d.h"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -455,6 +456,14 @@ RaceWorld::RaceWorld(App& app, const WorldSetup& setup) : app_(app), setup_(setu
             }
         }
         names_.push_back(entry->name.empty() ? entry->label : entry->name);
+        std::string maker;
+        if (const db::Table* cars = app.db()->table("GENERIC_CAR"))
+            if (const ByteSpan row = cars->row(entry->id); row.size() > 0x0F)
+                if (const auto it = app.db()->makers().find(row[0x0F]); it != app.db()->makers().end()) maker = it->second;
+        std::string key;
+        for (const char c : maker)
+            if (std::isalnum(static_cast<unsigned char>(c))) key += char(std::tolower(static_cast<unsigned char>(c)));
+        makers_.push_back(std::move(key));
         // The short name (CAR_NAME_<language> +0x08: "VW Beetle 1100 ..."): in the name table whose
         // first name is the one above.
         std::string short_name;

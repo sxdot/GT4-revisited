@@ -505,6 +505,8 @@ public:
     const std::string& car_name(size_t i) const { return names_[i]; }
     // The short name the results show ("VW Beetle 1100 Standard (Type-11) `49").
     const std::string& car_short_name(size_t i) const { return short_names_[i]; }
+    // Its maker as the display's pictures name it ("mlogo_mvagusta"): small letters and digits alone.
+    const std::string& car_maker(size_t i) const { return makers_[i]; }
     const std::string& car_label(size_t i) const { return setup_.entries[i].label; }
     size_t car_count() const { return car_visuals_.size(); }
     // The road's line for the simple driver, made on a thread of its own from the race's set-up (it walks
@@ -621,7 +623,7 @@ private:
     WorldSetup setup_;
     std::unique_ptr<race::CourseScene> course_;
     std::vector<race::CarVisual*> car_visuals_;
-    std::vector<std::string> names_, short_names_;
+    std::vector<std::string> names_, short_names_, makers_;
     mutable std::optional<race::RailLine> line_; // the road's line: the simple driver's guide
     mutable std::future<race::RailLine> line_job_;
     race::Simulation* sim_ = nullptr;

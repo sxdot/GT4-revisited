@@ -2500,6 +2500,9 @@ public:
         h.throttle = me.throttle, h.brake = me.brake;
         h.fuel_on = world_->counts_fuel() && !world_->course().road().gtrw && shown_car == 0;
         h.fuel = replaying_ ? 1.0f : world_->fuel_share(shown_car);
+        h.fuel_out = h.fuel_on && h.fuel <= 0;
+        h.maker = world_->car_maker(shown_car);
+        h.front_brake = h.rear_brake = me.brake; // (the simulation's one brake works both)
         // The tire diagram: only in a race that wears its tires (the display's flag), each wheel in the color of its
         // wear level; B-spec's pit command waiting.
         // (Both only for a car a player drives, by the pad or in B-spec (0x3451D8: F +0x466 0, 1 or 4): not for another car followed.)

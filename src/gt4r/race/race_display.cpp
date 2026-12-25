@@ -19,6 +19,14 @@
 
 namespace gt4r::race {
 
+bool tourist_trophy_display(ByteSpan program, u32 load_address) {
+    // The race display's pack path, at its place in Tourist Trophy's program.
+    constexpr u32 kPath = 0x5F4290;
+    static constexpr char kText[] = "/race_display/%s/%s/display.gpb";
+    return load_address < kPath && program.size() > kPath - load_address + sizeof kText &&
+           std::memcmp(program.data() + (kPath - load_address), kText, sizeof kText) == 0;
+}
+
 u32 tire_color(int t) {
     int r = 0, g = 0, b = 0;
     const int hi = 0xFC; // (the program's -4, a byte)
@@ -63,8 +71,18 @@ constexpr DisplaySites kDisplaySites[] = {
     {kSpeedFacesMph, {{{0x9949648d5737e39cull, 16, 4}}}},
 };
 
+// Tourist Trophy's program (SCUS-97502): the same tables at its places, its display object's members 0x40 before v1.01's.
+constexpr std::pair<u32, u32> kTouristTrophyTables[] = {{kTableCommon, 0x5F47B8}, {kTableTimes, 0x5F4648},   {kTableTotal, 0x5F4700},
+                                                       {kTableMode1, 0x5F49D8},  {kTableStacked, 0x5F4C18}, {kTableSide, 0x5F4E10}};
+constexpr u32 kTouristTrophyMembers = 0x40, kTouristTrophyRevFaces = 0x5F5B08;
+
 // v1.01's and Europe's programs have the tables at v1.01's places; any other build's are looked for once per program.
 u32 table_at(ByteSpan program, u32 load_address, u32 address) {
+    if (tourist_trophy_display(program, load_address)) {
+        for (const auto& [gt4, tt] : kTouristTrophyTables)
+            if (gt4 == address) return tt;
+        return 0; // (the bikes' meters have no other table of Gran Turismo 4's)
+    }
     const std::optional<sim::Release> release = sim::release_of(program, load_address);
     if (release == sim::Release::Us || release == sim::Release::Europe) return address;
     struct Found {
@@ -95,7 +113,8 @@ u32 table_at(ByteSpan program, u32 load_address, u32 address) {
 // Reads a table's rows (ending at a zero first word); false when what is there is not a table.
 bool read_table(ByteSpan program, u32 load_address, u32 address, std::vector<DisplayPlace>& out) {
     // (Japan's display object has its members 4 bytes before v1.01's: its rows name them so, 0x1395 for v1.01's 0x1399)
-    const u32 member_shift = sim::release_of(program, load_address) == sim::Release::Japan ? 4 : 0;
+    u32 member_shift = sim::release_of(program, load_address) == sim::Release::Japan ? 4 : 0;
+    if (tourist_trophy_display(program, load_address)) member_shift = kTouristTrophyMembers;
     address = table_at(program, load_address, address);
     if (address < load_address) return false;
     size_t at = address - load_address;
@@ -318,7 +337,7 @@ std::string name_at(ByteSpan program, u32 load_address, u32 address) {
 // Rows of {f32 limit (the last: 0x7FFFFFFF), f32 max, [f32 min,] u32 -> name}.
 std::vector<DialFace> read_faces(ByteSpan program, u32 load_address, u32 address, bool with_min, const std::string& prefix) {
     std::vector<DialFace> out;
-    address = table_at(program, load_address, address);
+    if (address != kTouristTrophyRevFaces) address = table_at(program, load_address, address);
     if (address < load_address) return out;
     const size_t row = with_min ? 16 : 12;
     for (size_t at = address - load_address; at + row <= program.size() && out.size() < 16; at += row) {
@@ -341,7 +360,10 @@ std::vector<DialFace> read_faces(ByteSpan program, u32 load_address, u32 address
 
 } // namespace
 
-std::vector<DialFace> read_rev_faces(ByteSpan program, u32 load_address) { return read_faces(program, load_address, kRevFaces, true, "rev_"); }
+std::vector<DialFace> read_rev_faces(ByteSpan program, u32 load_address) {
+    if (tourist_trophy_display(program, load_address)) return read_faces(program, load_address, kTouristTrophyRevFaces, true, "");
+    return read_faces(program, load_address, kRevFaces, true, "rev_");
+}
 std::vector<DialFace> read_speed_faces(ByteSpan program, u32 load_address, bool mph) {
     return read_faces(program, load_address, mph ? kSpeedFacesMph : kSpeedFacesKmh, false, "speed_");
 }
@@ -387,6 +409,13 @@ void Blinker::step(float dt) {
         lit = phase < duty * period;
     }
     level = std::clamp(level + (lit ? rise : -fall) * dt, 0.0f, 1.0f);
+}
+
+float bike_rev_sweep(float rpm, float dial_max) {
+    if (dial_max <= 0) return 0;
+    constexpr float kStep = 4.5f;
+    const float sweep = 180 * std::max(rpm, 0.0f) / dial_max;
+    return std::clamp(std::trunc((sweep + kStep / 2) / kStep) * kStep + kStep / 2, 0.0f, 180.0f);
 }
 
 Blinker suggested_gear_blinker() { return Blinker(0.15f, 0.33f, 0.02f, 0.06f); }

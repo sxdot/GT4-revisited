@@ -94,6 +94,12 @@ constexpr u32 kTotalTime = 0x1438; // display mode 1: the race's total time (und
 constexpr u32 kPointsTitle = 0x267C, kPointsLine = 0x27CC;
 } // namespace element
 
+// Whether a program is Tourist Trophy's: its display has Gran Turismo 4's elements at the places of its own tables, and the
+// bikes' meters (race_hud's draw_bike_meter).
+bool tourist_trophy_display(ByteSpan program, u32 load_address);
+// How far round (degrees of its 180) a bike's rev counter is lit: 40 marks, one each 4.5 degrees, lit whole (0x3647A0).
+float bike_rev_sweep(float rpm, float dial_max);
+
 struct DisplayLayout {
     std::vector<DisplayPlace> places;
     bool valid() const { return !places.empty(); }
