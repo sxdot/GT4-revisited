@@ -11,7 +11,7 @@ namespace {
 // (kChassisGeometryAt: where a converted row keeps them, after the columns.)
 constexpr size_t kChassisColumns = 37, kChassisGeometry = 0x50;
 static_assert(kChassisGeometryAt == kChassisColumns + 8);
-constexpr size_t kCarRow = 25; // Tourist Trophy's GENERIC_CAR row
+constexpr size_t kCarRow = 27; // Tourist Trophy's GENERIC_CAR row
 
 // The bike of a part's label ("ch_yamaha_yzf_r1_05_a": "yamaha_yzf_r1_05").
 std::string bike_of(const std::string& label) {

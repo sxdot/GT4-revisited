@@ -133,7 +133,7 @@ TEST(tourist_trophy_car_rows_and_riders) {
     const db::Table* rows = d.table("GENERIC_CAR");
     CHECK(cars && rows);
     const auto id = cars->id("yamaha_tz125_03");
-    CHECK(id && rows->row(*id).size() == 25);
+    CHECK(id && rows->row(*id).size() == 27);
     CHECK(rows->row(*id)[0x11] == 1); // a racing bike
     size_t street = 0;
     for (size_t i = 0; i < rows->ids().size(); ++i) street += rows->row_at(i)[0x11] == 0;

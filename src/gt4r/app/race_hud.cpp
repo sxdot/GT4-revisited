@@ -342,7 +342,7 @@ struct RaceHud::Impl {
     }
     void draw_chase_panel(const HudState& s);
     void draw_driver_panel(const HudState& s);
-    // Tourist Trophy's meters: the view's (0 the rider's own, 1 the others') or a half's.
+    // Tourist Trophy's meters: the front view's, the chase views', the handlebar view's and a half's.
     void draw_bike_meter(const HudState& s);
     void draw_bike_center(const HudState& s);
     void draw_bike_combination(const HudState& s);
@@ -1097,8 +1097,8 @@ void RaceHud::Impl::draw_sector(const Picture& p, const DisplayRect& at, float f
     SDL_RenderGeometry(r, p.texture, v.data(), int(v.size()), nullptr, 0);
 }
 
-// Tourist Trophy's meters (docs/formats/race_display.md "Tourist Trophy"): in the rider's own view the round one in the middle, in
-// the others the one at the bottom right, in a two-player half and in display mode 1 the small one.
+// Tourist Trophy's meters (docs/formats/race_display.md "Tourist Trophy"): in the front view the round one in the middle, in
+// the chase views the one at the bottom right, in the view with the handlebars and in a two-player half the small one.
 namespace {
 constexpr u32 kGhost = 0x26000000u; // an unlit digit
 u32 lit_gray(float k) { // the text's gray, brighter for a moment
@@ -1108,7 +1108,7 @@ u32 lit_gray(float k) { // the text's gray, brighter for a moment
 } // namespace
 
 void RaceHud::Impl::draw_bike_meter(const HudState& s) {
-    if (s.split || s.bspec) draw_bike_simple(s);
+    if (s.split || s.bspec || s.on_bike) draw_bike_simple(s);
     else if (s.driver_view) draw_bike_center(s);
     else draw_bike_combination(s);
     draw_bike_tires(s);
@@ -1152,7 +1152,7 @@ void RaceHud::Impl::draw_bike_odometer(const HudState& s, float x, float y) {
     draw_text(font("TToddmeter", 100, 1), x, y, kEndsAtPen, kTextGray, s.opacity, buf);
 }
 
-// The other views' meter (RaceTTCombinationMeter 0x364570): 164 x 164 at the bottom right.
+// The chase views' meter (RaceTTCombinationMeter 0x364570): 164 x 164 at the bottom right.
 void RaceHud::Impl::draw_bike_combination(const HudState& s) {
     const float o = s.opacity;
     const DisplayRect at = race::place_rect({0, 620, 480, 164, 164, 13, 1}, 164, 164, true);
@@ -1181,7 +1181,7 @@ void RaceHud::Impl::draw_bike_combination(const HudState& s) {
     draw_bike_odometer(s, x2 - 34, y2 - 28);
 }
 
-// The rider's own view's meter (RaceTTCenterMeter 0x364E68): 210 x 172 in the middle, a needle for the engine speed, the maker's
+// The front view's meter (RaceTTCenterMeter 0x364E68): 210 x 172 in the middle, a needle for the engine speed, the maker's
 // badge.
 void RaceHud::Impl::draw_bike_center(const HudState& s) {
     const float o = s.opacity;
@@ -1214,7 +1214,7 @@ void RaceHud::Impl::draw_bike_center(const HudState& s) {
     draw_bike_odometer(s, x2 - 26, y2 - 28);
 }
 
-// A two-player half's meter (RaceTTSimpleMeter 0x3653F8): a bar for the engine speed, the red line at three quarters of it.
+// The handlebar view's and a two-player half's meter (RaceTTSimpleMeter 0x3653F8): a bar for the engine speed, the red line at three quarters of it.
 void RaceHud::Impl::draw_bike_simple(const HudState& s) {
     const float o = s.opacity;
     std::optional<TextFrameScope> shifted;

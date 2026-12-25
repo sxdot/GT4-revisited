@@ -541,6 +541,8 @@ RaceWorld::RaceWorld(App& app, const WorldSetup& setup) : app_(app), setup_(setu
     LOG_INFO("Drive: %zu lamps, %zu billboards, sun %s", m.lamps.count(), m.billboards.count(), m.sun.params().enabled ? "on" : "off");
 }
 
+bool RaceWorld::bikes() const { return app_.db() && app_.db()->tourist_trophy(); }
+
 RaceWorld::~RaceWorld() = default;
 
 // The cars move by the simulation; the stand-in serves when it cannot be set up for this disc,

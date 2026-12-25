@@ -80,9 +80,10 @@ struct HudState {
     // The boost gauge of the driver's panel: the car has a turbocharger (P +0x230, the boost's cap, not 0), and its intake
     // pressure (F +0x508: 1 at full throttle without boost, 1 + the boost under it).
     bool turbo = false;
-    // Tourist Trophy: the maker whose badge the rider's view's meter shows ("yamaha"); the front and the rear brake (0..1);
+    // Tourist Trophy: the maker whose badge the front view's meter shows ("yamaha"); the front and the rear brake (0..1);
     // the tank is empty.
     std::string maker;
+    bool on_bike = false; // the view from the bike with its handlebars in it: the small meter
     float front_brake = 0, rear_brake = 0;
     bool fuel_out = false;
     float boost = 0;

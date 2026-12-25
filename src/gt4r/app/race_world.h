@@ -508,6 +508,7 @@ public:
     // Its maker as the display's pictures name it ("mlogo_mvagusta"): small letters and digits alone.
     const std::string& car_maker(size_t i) const { return makers_[i]; }
     const std::string& car_label(size_t i) const { return setup_.entries[i].label; }
+    bool bikes() const; // Tourist Trophy's
     size_t car_count() const { return car_visuals_.size(); }
     // The road's line for the simple driver, made on a thread of its own from the race's set-up (it walks
     // the road across every checkpoint: seconds on the long test course); asking waits for it.

@@ -2528,6 +2528,7 @@ public:
         // A replay's meters: the driver's panel on the car's in-car place alone, the small panel on its other places and on the
         // course's cameras (race_display.md "The meters").
         h.driver_view = car_view() || (viewing() && !gt3_road_ && view_.ride_on() && view_.mount() == race::DriveCamera::kInCar);
+        h.on_bike = (viewing() ? view_.ride_on() ? view_.mount() : -1 : mount_) == race::DriveCamera::kRoof;
         h.mode_text.clear(), h.mode_opacity = 0;
         if (viewing() && mode_time_ >= 0) {
             // The playback mode's plate (0x39F018): in over 0.25 s, 3 s, out over 0.25 s.
@@ -2882,7 +2883,7 @@ public:
         // Ours: a custom camera with its mirror on, where the player put it, at its size: from the in-car view, looking back.
         race::ViewPose pit;
         const gt3r::race::CustomCamera* own = custom();
-        const bool mirror = mount_ == race::DriveCamera::kInCar ? !camera_.aside() : own && own->mirror;
+        const bool mirror = mount_ == race::DriveCamera::kInCar ? !camera_.aside() && !world_->bikes() : own && own->mirror; // (Tourist Trophy: none)
         if (mirror && !world_->pit_camera(focus(), pit) && !finish_view() && !replaying_ && !demonstrating() && (!flow_.player_finished() || editing_) && !menu_scene_ && !watched_ && !start_camera_.active() && !opening_tv() && !look_back && !setup_.look_back) {
             race::ViewPose from = pose;
             if (own) {

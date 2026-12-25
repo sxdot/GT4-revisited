@@ -2073,6 +2073,16 @@ std::shared_ptr<script::Reference> widget_class_member(Runtime& rt, const W& w, 
             };
             return a;
         }
+        // character: the rider before the car on Tourist Trophy's stage, a file of the disc ("/rider/menu/<code>"), nil for none.
+        if (n == "character") {
+            auto a = std::make_shared<Accessor>();
+            a->read = [w] {
+                const std::string path = w->data.text("character");
+                return path.empty() ? Value{} : Value::string(path);
+            };
+            a->write = [w](const Value& v) { w->set_property("character", Value::string(v.is_nil() ? std::string() : v.to_string())); };
+            return a;
+        }
         if (n == "car_model") {
             car_model_of(r, w);
             return w->extras["car_model"];

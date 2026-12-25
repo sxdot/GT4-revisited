@@ -381,7 +381,7 @@ public:
             // The rear-view mirror of the in-car view, while the race is driven.
             // (one of the player's own cameras with its mirror on: the in-car view's, looking back, at the same place)
             const gt3r::race::CustomCamera* own = custom(i);
-            const bool mirror = half_[i].mount == race::DriveCamera::kInCar ? pose.body_hidden : own && own->mirror;
+            const bool mirror = half_[i].mount == race::DriveCamera::kInCar ? pose.body_hidden && !world_->bikes() : own && own->mirror;
             if (!replaying_ && mirror && !half_[i].look_back && !half_[i].start_camera.active()) {
                 const float kx = side_by_side() ? rect.w / view.picture[0] : std::min(whole.h * 4 / 3, whole.w) / view.picture[0], ky = rect.h / view.picture[1];
                 const float x = side_by_side() ? rect.x + view.mirror[0] * kx : rect.x + rect.w / 2 + (view.mirror[0] - view.picture[0] / 2) * kx;
