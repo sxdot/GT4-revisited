@@ -23,6 +23,7 @@
 #include "sim/exact/race_inputs.h"
 #include "sim/exact/start.h"
 
+#include <fstream>
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -222,6 +223,9 @@ Session::Session(db::SpecDb& db, const Program& program, std::shared_ptr<const c
             ci.control = e.control;
             if (options) ci.rules = options->rules;
             build_record(specs_[i], program, tables_, ci, r, &blocks_[i]);
+            // GT4R_BIKE_PARAMS=<file>: the first car's parameter block as built, to compare with the original's memory.
+            if (const char* to = i == 0 ? std::getenv("GT4R_BIKE_PARAMS") : nullptr)
+                if (std::ofstream out(to, std::ios::binary); out) out.write(reinterpret_cast<const char*>(blocks_[i].bytes.data()), std::streamsize(blocks_[i].bytes.size()));
             {
                 std::array<u32, 8> w;
                 std::memcpy(w.data(), condition.data(), condition.size()); // (into F + 0x5D8)

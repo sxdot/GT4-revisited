@@ -84,13 +84,19 @@ original's memory for the Honda FTR '05 on Laguna Seca. In GT4R: `Spec::bike`, `
   passed over; for the others three rounds of a = atan2 (H + y - h, x - h / sin a) from a = pi / 2, less
   the byte +0x62 x 0.1 degrees (4.5). 29 of the disc's 132 race bikes are held under 46 degrees, the
   lowest at 38.0 (ttho0017).
+- Springs and dampers (0x3079A0, Gran Turismo 4's 0x360B60): the ratio r is the spec's byte +0x8C + axle
+  x 0.01 over a lever, on wheel layout kind 1 the head angle's cosine (P + 0x104C) in front and 1 behind.
+  The spring's rate takes r squared (Gran Turismo 4's r once); the dampers' speeds are x the lever / the
+  byte's share, and their forces x r (Gran Turismo 4's are not scaled). The FTR's rates are 28,809 N/m in
+  front and 12,985 behind.
 - Suspension travel (0x307C90, a bike): t is the row's +0x10 - +0x18 - P + 0x54 less the spec's byte
   +0x92 + axle (mm), held to the ride height. The bump limit is the static position less the ride height
   plus t; the knee is the spec's s16 +0x66 + 0x18 x axle (mm) above it, 0 where the ride height is less
   than the two together. The offset, static position and droop are as Gran Turismo 4's.
 
 `src/gt4r/sim/bike/` is a stand-in model written from physics (GT4R_TT_BIKES=standin), kept for
-comparison. GT4R_BIKE_PROBE logs each step's phases on the bikes and the first runaway value.
+comparison. GT4R_BIKE_PROBE logs each step's phases on the bikes and the first runaway value;
+GT4R_BIKE_PARAMS=<file> writes the first bike's parameter block as the converter built it.
 
 ## The program's race step
 

@@ -533,16 +533,23 @@ void damper_fit(F v1, F f1, F v2, F f2, F& t, F& o, F& g) {
     o = -g * q;
 }
 
-void suspension(const Spec& s, const Program& program, ParamBlock& p, u32 at, u32 blk, u8 ratio) {
-    const F mr = int_to_f(ratio) * kCenti;
+// `lever`: Tourist Trophy's bikes (0x3079A0), the cosine of the front fork's rake, 1 for the rear: the ratio is over it, and
+// takes the spring twice (the force and the travel) and the dampers' forces as well as their speeds; 0 for a car.
+void suspension(const Spec& s, const Program& program, ParamBlock& p, u32 at, u32 blk, u8 ratio, F lever = F()) {
+    const bool bike = !(lever == kZero);
+    F mr = int_to_f(ratio) * kCenti;
+    if (bike) mr = mr / lever;
     p.set_f(at + 0x14, (int_to_f(s.b(blk)) * F::raw(0x4474FFFE)) * mr);
+    if (bike) p.set_f(at + 0x14, p.f(at + 0x14) * mr);
     p.set_f(at + 0x14, europe_share(program, 0x151, p.f(at + 0x14)));
-    const F scale = kHundred / int_to_f(ratio);
+    F scale = kHundred / int_to_f(ratio);
+    if (bike) scale = scale * lever;
     const bool linear = program.b(Program::kStatic + 0x101) != 0;
     for (u32 k = 0; k < 2; ++k) {
         const u32 b = blk + 4 + 4 * k;
-        const F f1 = europe_share(program, 0x152, (int_to_f(s.b(b + 1)) * F::raw(0x40A00000)) * kG);
-        const F f2 = europe_share(program, 0x152, (int_to_f(s.b(b + 3)) * F::raw(0x40A00000)) * kG);
+        F f1 = europe_share(program, 0x152, (int_to_f(s.b(b + 1)) * F::raw(0x40A00000)) * kG);
+        F f2 = europe_share(program, 0x152, (int_to_f(s.b(b + 3)) * F::raw(0x40A00000)) * kG);
+        if (bike) f1 = f1 * mr, f2 = f2 * mr;
         F v1 = int_to_f(s.b(b)) * kCenti, v2 = int_to_f(s.b(b + 2)) * kCenti;
         v1 = v1 * scale, v2 = v2 * scale;
         const u32 o = at + 0x18 + 0x0C * k;
@@ -1181,7 +1188,7 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
         p.set_f(A + 0x2C, level == 100 || level == 0 ? kOne : int_to_f(level) * kCenti);
     }
     // The steering: the lock, its three curves (km/h; 0.2 degrees), the steering ratios.
-    p.set_f(0x54, int_to_f(s.b(0x28)) * kDegree);
+    p.set_f(0x54, tt ? tt->at(0x6C) : int_to_f(s.b(0x28)) * kDegree); // (a bike's: its row's)
     auto steer_curve = [&](u32 at, u32 x, u32 y, u8 n, u32 xs, u32 ys) {
         for (u32 i = 0; i < n; ++i) {
             p.set_f(x + 4 * i, int_to_f(s.b(xs + i)) * kKmh);
@@ -1249,8 +1256,8 @@ void convert(Spec s, const Program& program, const rules::Tables& race, const Co
                 g->damper_rebound_share[a] = int_to_f(program.b(S + 0x10B + a)) / kHundred;
             }
     }
-    suspension(s, program, p, 0x308, 0x58, s.b(0x8C));
-    suspension(s, program, p, 0x360, 0x70, s.b(0x8D));
+    suspension(s, program, p, 0x308, 0x58, s.b(0x8C), tt ? gt3r::ee::cos(tt_head_angle(*tt, s.b(0x29))) : kZero);
+    suspension(s, program, p, 0x360, 0x70, s.b(0x8D), tt ? kOne : kZero);
     // The ride heights, each axle's own (u16 mm, or the byte), the speed-switched part of kind 7 dropped when they differ by
     // more than 3 cm; the center of gravity's height, the weight, the roll center and the load transfers.
     for (u32 a = 0; a < 2; ++a) {
