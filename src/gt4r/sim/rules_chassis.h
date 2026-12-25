@@ -44,7 +44,8 @@ void aero(ex::Car& c, const ChassisExtra& x, u8 speed_part_kind, F speed_part_li
 // resistance and drag over the mass and the free wheels' (their flag byte 0); then the braking and
 // lateral forces' share, which stops the car rather than turn its speed's sign. A wheel whose tire
 // takes its lateral force across the wheel (Tire::x1da 1) has it along the wheel's steer angle.
-void forward_step(ex::Car& c, const ChassisExtra& x, const TireExtra& t, const WheelLayout& l);
+// `push`: taken off the force along the body (Tourist Trophy's 0x2F6A50, a bike in reverse: the rider walking it back).
+void forward_step(ex::Car& c, const ChassisExtra& x, const TireExtra& t, const WheelLayout& l, F push = F());
 // 0x3522B0 (Prologue's 0x3BAFE0 is the same routine in its wheel layout): the wheel's sideways hold near standstill, 0 for
 // a wheel without load (+0x4C), its rim (+0x20) over 5 km/h either way, the hub (+0x28) off the rim by over 2 km/h, or the hub's
 // speed across the wheel (by the wheel's angle +0x00, +0x2C) over 4 km/h; else sin(0.9 pi x across) cos(0.36 pi x rim) x load.
@@ -59,6 +60,9 @@ void lateral_yaw(ex::Car& c, ChassisExtra& x, const TireExtra& t, const WheelLay
 // 0x352C90: the hold counter's and the start's stops, a braked car's stop near standstill, else the
 // accelerations into the velocity.
 void stop_hold(ex::Car& c, const WheelLayout& l, bool airborne);
+// Tourist Trophy's bikes, after the hold (0x2F7870): whether a rider's foot is on the ground from now on. It goes down under
+// 1 km/h forward and 5 back with the sideways speed under 2 km/h, and comes up over 2 km/h forward.
+bool foot_down(const ex::Car& c, bool down);
 // The step's airborne flag (0x3535B0): the wheels' loads sum to 0.
 bool airborne(const ex::Car& c, const WheelLayout& l);
 

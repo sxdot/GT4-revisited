@@ -156,13 +156,19 @@ void stop_hold(ex::Car& c, const WheelLayout& l, bool air) {
     c.vel.y = c.vel.y + (ax * c.fwd.y + ay * c.lat.y);
 }
 
+bool foot_down(const ex::Car& c, bool down) {
+    const F two = F::raw(0x3F0E38E3); // 2 km/h
+    if (down) return !(two < c.speed);
+    return c.speed < F::raw(0x3E8E38E3) && F::raw(0xBFB1C71B) < c.speed && c.lat_speed < two && -two < c.lat_speed;
+}
+
 bool airborne(const ex::Car& c, const WheelLayout& l) {
     F sum = F();
     for (int i = 0; i < l.count && i < 4; ++i) sum = sum + c.w[size_t(i)].load;
     return sum == F();
 }
 
-void forward_step(ex::Car& c, const ChassisExtra& x, const TireExtra& t, const WheelLayout& l) {
+void forward_step(ex::Car& c, const ChassisExtra& x, const TireExtra& t, const WheelLayout& l, F push) {
     using gt3r::ee::cos;
     using gt3r::ee::sin;
     const int n = l.count < 4 ? l.count : 4;
@@ -170,6 +176,7 @@ void forward_step(ex::Car& c, const ChassisExtra& x, const TireExtra& t, const W
     F fx = F();
     for (int i = 0; i < n; ++i) fx = fx + cos(c.w[size_t(i)].steer) * c.w[size_t(i)].fx_drive;
     c.drive_sum = (c.drive_sum + fx) + c.rolling;
+    if (!(push == F())) c.drive_sum = c.drive_sum - push;
     F extra = F();
     for (int i = 0; i < n; ++i)
         if (c.w[size_t(i)].flags == 0) extra = extra + c.p.wheel_mass[l.axle[size_t(i)] & 1u];

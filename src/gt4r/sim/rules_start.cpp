@@ -229,7 +229,7 @@ void standing_start(ex::Car& c, Extra& x, const WheelLayout& l) {
     c.downforce = {k0, k0}, c.a_x = k0, c.a_y = k0, c.heave_acc = k0, c.lat_g = k0, c.yaw_accel = k0, c.drive_sum = k0;
     x.aids.road_load = k0;
     x.aids.understeer = k0, x.aids.oversteer = k0, x.aids.understeer_v = k0, x.aids.oversteer_v = k0;
-    x.body.in_line_x65c = k0;
+    x.body.in_line_x65c = k0, x.body.foot_down = false;
     x.drive.marks = {}; // 0x35A638 (and car + 0x778 .., unplaced)
 }
 

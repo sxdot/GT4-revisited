@@ -11,7 +11,6 @@ The bikes run on Gran Turismo 4's own two-wheeler: the car rules with wheel layo
 converter's parts that Tourist Trophy changes for a bike taken from its own (next section). On Laguna
 Seca the Honda FTR '05 rides at 80 to 100 km/h, shifts, steers, leans and brakes. Not yet right:
 
-- At rest the bike falls over: the foot put down under 1 km/h (F +0x69D bit 0) is not carried.
 - The rider's spring and damping take the table's middle rows (below).
 - No rider is drawn: the bike files have none (info +0x34 is 0); the rider is a figure of its own.
 
@@ -229,7 +228,10 @@ The converter (0x309830, P + 0x30 = 1): with +0x7F set, m = the spec's +0x20 (s1
 
 0x2EAFE8, the rider's lean (+0x6A4, read by 0x2FDF60): with the record's +0x69D bit 0 clear, the lean
 moves to the stick (+-1, the pad's +0x04 / 4096) at 0x583358 per second while the roll less the
-ground's is within 0x58335C, else takes it at once. (Bit 0 set runs 0x2EA3D8 instead.)
+ground's is within 0x58335C, else takes it at once. Bit 0 set, a foot on the
+ground, runs 0x2EA3D8 instead, Gran Turismo 4's pad steering follower (its row 0, no slip term), toward
+the stick x the lock P + 0x58: the lean is 0, the rate F +0x4A0 the follower's F +0x4A4, and 0x2EB130 is
+not run.
 
 0x2EB130, with s = -the stick, c the head's cosine (P + 0x104C), k = cos (the roll less the
 ground's), cs / sn the command's cosine and sine (0x4A6328), the front wheel W (car + 0x164):
@@ -249,8 +251,8 @@ ground's), cs / sn the command's cosine and sine (0x4A6328), the front wheel W (
   dt; where that turns its sign the step's move is cut to the crossing and the rate set to 0.
 - The bounds are the aim -+ 0x583200; the command += the rate x dt, held at a bound with the rate 0.
 
-Bit 2 set leaves the aim 0 and the bounds the lock, and adds no spring. The bits' writers (0x2EB7xx,
-0x2EC3xx) are not followed: GT4R takes both bits as clear.
+Bit 2 set leaves the aim 0 and the bounds the lock, and adds no spring. Its writers (0x2EB7xx,
+0x2EC3xx) are not followed: GT4R takes it as clear.
 
 ## The rider's balance
 
@@ -275,7 +277,7 @@ fields to +0xD4 at the same offsets):
 - With the computer's values for a computer's bike: cancel = +0x6BC / 0x583230, push = (the aim - t)
   x the spring (F +0x6C0; a computer's 0x58337C), damping = the roll rate x F +0x6C4 (0x583380) / 2
   pi.
-- A slide: under 10 km/h with t past 30 degrees (the player), or the body's slip angle atan2 (the
+- A slide (not with a foot down): under 10 km/h with t past 30 degrees (the player), or the body's slip angle atan2 (the
   sideways speed, the speed) past 0x583240 (0x58338C): cancel x= 0x583244 (0x583390), push x=
   0x583248 (0x583394), no damping. (+0x6B8 set takes 0x583398 .. 0x5833A0, the same values.)
 - u = cancel - push + damping within +-1; the rider's torque = -u x 0x583230 (x 0.8 with car +
@@ -402,11 +404,19 @@ The suspension step (0x312C40) gives a bike's wheels no steering camber (Gran Tu
 longitudinal force's load shift by 0x583334 / 0x583338 depends on car + 0x7A1 bits 3 and 4, also
 taken as clear.
 
-Not carried: 0x2F6A50 (Gran Turismo 4's 0x351FA8) takes, for a bike in gear 0 (F +0x540, Gran
-Turismo 4's +0x520), P + 0x48 (the mass) x 2.45 x the throttle (F +0x4B4) off the force along the
-body: the rider walking the bike back. The brakes and clutch (0x2F59C0) are Gran Turismo 4's
-0x3511A0 with the fields moved. 0x2F7870, after the forces across the body and the yaw, is the
-standstill hold with the rider's foot down (it sets F +0x69D bit 0 under 1 km/h): not followed.
+0x2F6A50 (Gran Turismo 4's 0x351FA8) takes, for a bike in gear 0 (F +0x540, Gran Turismo 4's
++0x520), P + 0x48 (the mass) x 2.45 x the throttle (F +0x4B4) off the force along the body: the rider
+walking the bike back. The brakes and clutch (0x2F59C0) are Gran Turismo 4's 0x3511A0 with the fields
+moved.
+
+0x2F7870, after the forces across the body and the yaw, is Gran Turismo 4's standstill hold (0x352C90)
+and then, for a two-wheeler with bit 2 clear and not in the air, the rider's foot, F +0x69D bit 0:
+
+- It goes down with the speed under 1 km/h (and over -5 km/h) and the sideways speed within 2 km/h.
+- It comes up over 2 km/h forward.
+- While it is down the balance 0x2FDF60 aims at 0 (upright) and skips the slide, which a bike standing
+  still would otherwise count as (atan2 of the sideways speed over none), so its spring and damping hold
+  the bike up; the steering is the follower's (above).
 
 ## The exhaust
 

@@ -497,7 +497,7 @@ static void tt_pitch_terms(ex::Car& c, const WheelLayout& l, F& moment, F& lift)
 
 // Tourist Trophy's bike roll (docs/specs/tourist-trophy-bikes.md "The rider's balance"): the wheels' torque (the attitude's
 // bike branch, F + 0x6BC), then the rider's answer to it toward an aim from the rider's lean (0x2FDF60) and the roll's
-// step (0x3136C8). The rider's states (F + 0x69D bits 0, 2 and 5, + 0x648, + 0x6B8, car + 0x7A1) are taken as clear.
+// step (0x3136C8). The rider's other states (F + 0x69D bits 2 and 5, + 0x648, + 0x6B8, car + 0x7A1) are taken as clear.
 void tt_roll(ex::Car& c, BodyExtra& x, const ChassisExtra& ch, const WheelLayout& l) {
     using gt3r::ee::cos;
     using gt3r::ee::sin;
@@ -536,6 +536,7 @@ void tt_roll(ex::Car& c, BodyExtra& x, const ChassisExtra& ch, const WheelLayout
     F lean = x.in_line_x65c;
     if (k0 < v && v < F::raw(0x4031C71B)) slow = true, lean = lean * (v * F::raw(0x3EB851ED));
     F aim = -ex::atan2(behaviour(), lean * x.lean_most, kOne);
+    if (x.foot_down) aim = k0;
     const bool computer = u8(c.control - 1) < 2 || c.driver_kind != 0;
     const F most = computer ? b.cpu_aim_limit : b.aim_limit;
     if (most - c.ground_roll < aim) aim = most - c.ground_roll;
@@ -544,7 +545,9 @@ void tt_roll(ex::Car& c, BodyExtra& x, const ChassisExtra& ch, const WheelLayout
     F push = (aim - tilt) * (computer ? b.cpu_spring : b.spring);
     F damping = (c.roll_rate * (computer ? b.cpu_damp : b.damp)) * F::raw(0x3E22F984); // (1 / 2 pi)
     const F thirty = F::raw(0x3F060A90);
-    if (slow && !computer && (thirty < tilt || tilt < -thirty)) {
+    if (x.foot_down) {
+        // (upright on the spring and the damping alone: no slide at a standstill)
+    } else if (slow && !computer && (thirty < tilt || tilt < -thirty)) {
         cancel = cancel * b.slide_cancel, damping = k0, push = push * b.slide_spring;
     } else {
         F beta = ex::atan2(behaviour(), c.lat_speed, v);

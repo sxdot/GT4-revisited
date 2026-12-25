@@ -536,8 +536,15 @@ void steer_command(ex::Car& c, sim::Extra& xx, const WheelLayout& l, const PadTa
 
 // Tourist Trophy's rider (docs/specs/tourist-trophy-bikes.md "The rider's steering"): the rider's lean after the stick
 // (0x2EAFE8, F + 0x6A4, kept where the two-wheeler's lean is, F + 0x65C), then the steering's rate by its torques and a
-// spring toward an aim (0x2EB130). The rider's states (F + 0x69D bits 0 and 2) are taken as clear.
-void tt_lean_steer(ex::Car& c, sim::Extra& xx, const PadFrame& f) {
+// spring toward an aim (0x2EB130). With a foot down (F + 0x69D bit 0) the bars follow the stick to the full lock as a car's
+// wheel does (0x2EA3D8) and there is no lean. The rider's state of bit 2 is taken as clear.
+void tt_lean_steer(ex::Car& c, sim::Extra& xx, const PadTables& t, const PadFrame& f) {
+    if (xx.body.foot_down) {
+        steer_follow(c, xx.input, t, 0, 0, (c.p.max_lock * f_of(f.steer)) * kStick, k0);
+        xx.body.in_line_x65c = k0;
+        xx.body.in_line_x480 = xx.input.steer_rate;
+        return;
+    }
     const TtRider& r = xx.steer.rider;
     const F dt = c.dt;
     const F s = (-f_of(f.steer)) * kStick;
@@ -756,7 +763,7 @@ void pad_controls(ex::Car& c, sim::Extra& xx, const WheelLayout& l, const PadTab
     InputExtra& x = xx.input;
     x.steer_seen = x.steer_in, x.steer_seen_last = x.steer_in_last;
     const bool wheel = f.kind == 4 || f.kind == 6;
-    if (l.kind == 1 && xx.steer.tt_rider) tt_lean_steer(c, xx, f);
+    if (l.kind == 1 && xx.steer.tt_rider) tt_lean_steer(c, xx, t, f);
     else if (l.kind == 1) lean_steer(c, xx, t, g, f);
     else steer_command(c, xx, l, t, g, race, f);
 
