@@ -145,6 +145,7 @@ constexpr int kSlotScenic = 48;            // the course's scenic shots (REP4): 
 struct Setup {
     std::string course = "tsukuba";
     std::string car;
+    menu::RiderGear rider; // Tourist Trophy: what the player's rider wears
     int cars = 6;
     int view = race::DriveCamera::kChase;
     bool look_back = false;
@@ -842,6 +843,7 @@ public:
             if (free_practice(setup) && i == 0) e.start_kind = 6, e.start_speed = 0;
             else if (free_practice(setup)) e.start_speed = race::kQualifyStartKmh / 3.6f, e.start_kind = 5, e.start_distance = race::qualify_start_distance(size_t(i));
             if (i == 0) { // (what the player chose: RaceWorld::PlayerChoice)
+                if (app.db()) e.rider = rider_clothes(*app.db(), setup.rider.rows());
                 e.automatic = setup.player.automatic, e.asm_on = setup.player.asm_on, e.tcs_on = setup.player.tcs_on;
                 e.wheel_aid = setup.player.wheel_aid, e.driver = setup.player.wheel_lock;
             }
@@ -3986,6 +3988,7 @@ public:
             if (menus_) setup_.race = menus_->game().race.race;
             if (menus_) {
                 const menu::RaceRequest& q = menus_->game().race;
+                setup_.rider = q.riders[0];
                 setup_.options = menus_->game().options;
                 pictures_from_options(setup_.options);
                 // The garage car's own parts and settings (the sheet in use).
@@ -6297,7 +6300,7 @@ private:
         g.race = q;
         // The race again on the new course: a championship's with the same entrants, a test with its own car and field.
         report();
-        setup_.course = q.course, setup_.race = q.race;
+        setup_.course = q.course, setup_.race = q.race, setup_.rider = q.riders[0];
         if (laps > 0) setup_.laps = db::event_laps(laps);
         if (sequence_ == "license") {
             setup_.car = q.car, setup_.paint = u32(std::max(0, q.paint)), setup_.player_equipment.reset(), setup_.player_condition.reset(), test_car(app, setup_, q);

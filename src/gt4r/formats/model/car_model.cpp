@@ -72,6 +72,26 @@ std::optional<BikeGeometry> bike_geometry(ByteSpan d, const CarFile& c) {
     return g;
 }
 
+std::optional<BikeRest> bike_rest(ByteSpan d, const CarFile& c) {
+    if (!bike_geometry(d, c)) return std::nullopt;
+    const u32 at = rd32(d, c.info + 0x60);
+    constexpr size_t kFrom = 0x84, kFloats = 24;
+    if (u64(at) + kFrom + 4 * kFloats > d.size()) return std::nullopt;
+    float f[kFloats];
+    std::memcpy(f, d.data() + at + kFrom, sizeof f);
+    for (float v : f)
+        if (!std::isfinite(v) || std::abs(v) > 10) return std::nullopt;
+    const auto point = [&](size_t i) { return std::array<float, 3>{f[i], f[i + 1], f[i + 2]}; };
+    BikeRest r;
+    r.seat = point(0);
+    for (size_t side = 0; side < 2; ++side) {
+        const size_t grip = 6 + 6 * (1 - side);
+        r.grip[side] = point(grip), r.bar[side] = point(grip + 3), r.peg[side] = point(18 + 3 * (1 - side));
+        if (r.bar[side] == std::array<float, 3>{}) return std::nullopt;
+    }
+    return r;
+}
+
 std::vector<std::array<float, 2>> contact_points(ByteSpan d, const CarFile& c) {
     std::vector<std::array<float, 2>> out;
     if (!bike_geometry(d, c)) return out;

@@ -647,6 +647,13 @@ void set_reclined(Controls& c) {
     c.head_yaw_range = clamp(f(0.349999994f), f(0), f(1));
 }
 
+void solve_target(Controls& c, Skeleton& s, const Target& t, const V3* look) {
+    if (c.spine) solve_spine(c, s, t, look);
+    if (c.arms) solve_arms(c, s, t);
+    if (c.legs) solve_legs(c, s, t);
+    if (c.head_on) solve_head(c, s, look);
+}
+
 void solve(Controls& c, Skeleton& s, const Places& p, const Gaze* gaze) {
     V3 at{};
     if (gaze) {
@@ -657,10 +664,7 @@ void solve(Controls& c, Skeleton& s, const Places& p, const Gaze* gaze) {
     const V3* look = gaze ? &at : nullptr;
     Target t;
     make_target(c, s, p, t);
-    if (c.spine) solve_spine(c, s, t, look);
-    if (c.arms) solve_arms(c, s, t);
-    if (c.legs) solve_legs(c, s, t);
-    if (c.head_on) solve_head(c, s, look);
+    solve_target(c, s, t, look);
 }
 
 } // namespace gt4r::race::posture

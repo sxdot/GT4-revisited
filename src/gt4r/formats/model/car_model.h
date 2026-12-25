@@ -74,6 +74,15 @@ struct BikeGeometry {
     float swing_rest() const;
     float swing_length() const;
 };
+// Where a bike holds its rider (the same block): the seat, and by side (0 left, the model's -x) the handlebar's grip and
+// the bar's direction outward there, both in the steering head's frame, and the peg.
+struct BikeRest {
+    std::array<float, 3> seat{};                        // +0x84
+    std::array<std::array<float, 3>, 2> grip{}, bar{}; // +0x9C: {the right's grip, its bar}, the left's
+    std::array<std::array<float, 3>, 2> peg{};          // +0xCC: the right's, the left's
+};
+// Nothing for a car's file.
+std::optional<BikeRest> bike_rest(ByteSpan file, const CarFile& c);
 // A bike's tire set (in units of its rim's radius, the tire from about 0.84 to 1.30, its inside within
 // the rim) reshaped to axle `axle`'s tire in units of `unit` (1: metres; the rim's radius: the wheel's
 // own units): the part inside the rim scaled by the rim's radius, the rest stretched to reach the

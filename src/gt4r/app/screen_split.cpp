@@ -58,6 +58,7 @@ struct Setup {
     std::string course = "tsukuba", race = "sample_entry_1";
     std::array<std::string, kPlayers> car;
     std::array<u32, kPlayers> paint{};
+    std::array<menu::RiderGear, kPlayers> rider; // Tourist Trophy: what each wears
     std::array<int, kPlayers> tire{-1, -1}; // the tires chosen (-1 the car's own)
     std::array<RaceWorld::PlayerChoice, kPlayers> choice;
     std::array<int, kPlayers> view{race::DriveCamera::kInCar, race::DriveCamera::kInCar};
@@ -161,6 +162,7 @@ public:
         for (size_t i = 0; i < kPlayers; ++i) {
             WorldEntry e;
             e.label = setup.car[i], e.paint = setup.paint[i], e.grid_place = int(i);
+            e.rider = rider_clothes(sdb, setup.rider[i].rows());
             const RaceWorld::PlayerChoice& c = setup.choice[i];
             e.automatic = c.automatic, e.asm_on = c.asm_on, e.tcs_on = c.tcs_on, e.wheel_aid = c.wheel_aid, e.driver = c.wheel_lock;
             if (const int tire = race::split_tire(course.kind, setup.tire[i]); tire >= 0 && program) {
@@ -407,6 +409,9 @@ public:
         h.signs = replaying_ ? std::array<int, 3>{} : world_->signs(i);
         h.throttle = c.throttle, h.brake = c.brake;
         h.fuel_on = world_->counts_fuel(), h.fuel = replaying_ ? 1.0f : world_->fuel_share(i);
+        h.fuel_out = h.fuel_on && h.fuel <= 0;
+        h.maker = world_->car_maker(i);
+        h.front_brake = h.rear_brake = c.brake; // (the simulation's one brake works both)
         h.tires_on = !replaying_ && world_->wears_tires();
         for (int w = 0; w < 4; ++w) h.tire_rgb[w] = h.tires_on ? race::tire_color(world_->tire_level(i, w)) : 0;
         h.suggested_gear = replaying_ || finished(i) ? -1 : world_->suggested_gear(i);
@@ -627,6 +632,7 @@ public:
             setup_.car = {q.car, q.car_2p};
             setup_.paint = {u32(std::max(0, q.paint)), u32(std::max(0, q.paint_2p))};
             setup_.tire = {q.tire, q.tire_2p};
+            setup_.rider = q.riders;
             setup_.options = g.options;
             setup_.playlist = playlist_from(g.bgm_playlist);
             pictures_from_options(setup_.options);

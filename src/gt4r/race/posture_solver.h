@@ -136,6 +136,9 @@ struct Gaze {
     V3 at{};
 };
 
+// Solves the skeleton for a target already made, looking at `look` (null: ahead); the parts switched off in `c` stay.
+void solve_target(Controls& c, Skeleton& s, const Target& t, const V3* look);
+
 // Solves the skeleton (0x416FD8).
 void solve(Controls& c, Skeleton& s, const Places& p, const Gaze* gaze);
 

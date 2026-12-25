@@ -49,6 +49,11 @@ class RacePlaylist;
 struct SoundListener;
 } // namespace audio
 
+// Tourist Trophy's clothes as files of rider/lod: rows of RIDER_EQUIPMENT (helmet, suit, jacket, pants, gloves, boots; -1 none);
+// and those of a set that goes with a bike (RIDER_SET_ASSIGN: up to six), chosen by `pick`. Empty: the database has none.
+std::vector<std::string> rider_clothes(db::SpecDb& db, const std::array<s32, 6>& rows);
+std::vector<std::string> bike_riders_clothes(db::SpecDb& db, const std::string& bike, size_t pick);
+
 // A car of the race.
 struct WorldEntry {
     std::string label;     // the car's label in the database
@@ -59,6 +64,7 @@ struct WorldEntry {
     bool asm_on = true, tcs_on = true; // the aids (sim::Entry)
     bool wheel_aid = false;            // the steering wheel's slip aid (sim::Entry::wheel_aid)
     u8 driver = 0;                     // who drives (sim::Entry::driver)
+    std::vector<std::string> rider;    // Tourist Trophy: what the rider wears (files of rider/lod); empty: a set that goes with the bike
     float start_speed = 0; // a rolling start: metres per second at time 0 (sim::Entry::start_speed)
     std::optional<sim::Equipment> equipment; // the car's parts and settings (a garage car's); none: as sold
     std::optional<std::array<u8, 0x20>> condition; // a garage car's condition block (sim::Entry::condition)

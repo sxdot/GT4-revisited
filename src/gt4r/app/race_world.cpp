@@ -29,6 +29,7 @@
 #include "gt4r/sim/record_image.h"
 #include "gt4r/race/driver_figure.h"
 #include "gt4r/race/driver_state.h"
+#include "gt4r/race/rider_figure.h"
 #include "gt4r/race/license_scene.h"
 #include "gt4r/sim/program_prologue.h"
 #include "gt4r/race/picture_scale.h"
@@ -227,6 +228,19 @@ struct RaceWorld::Impl {
         race::posture::ShownRpm shown_rpm;
     };
     std::vector<MovingDriver> drivers;
+    // Tourist Trophy's riders (race/rider_figure.h): what each wears, a figure a file, on one skeleton.
+    struct Rider {
+        size_t car = 0;
+        const race::CarVisual* visual = nullptr;
+        std::vector<std::unique_ptr<race::DriverFigure>> figures;
+        race::RiderMotion motion;
+        bool posed = false;
+    };
+    std::vector<Rider> riders;
+    std::optional<race::RiderNumbers> rider_numbers;
+    std::map<std::string, std::unique_ptr<race::DriverModels>> rider_models; // by the file's name; null: not to be had
+    void add_rider(App& app, size_t car, const race::CarVisual& visual, const std::vector<std::string>& wears);
+    void add_riders(std::vector<render::DrawItem>& items, size_t car, const race::CarState& s, const RVec& eye, const race::CarVisual::LodView* view);
     // Each car's body's moving parts (a few cars' scripts: null for the others).
     std::vector<std::unique_ptr<race::CarVisual::Motion>> motions;
     const race::CarVisual::Motion* motion(size_t i) const { return i < motions.size() ? motions[i].get() : nullptr; }
@@ -252,6 +266,38 @@ struct RaceWorld::Impl {
     race::LicenseScene::CarSizes license_sizes;
     render::ScreenBatch overlay;
 };
+
+std::vector<std::string> rider_clothes(db::SpecDb& db, const std::array<s32, 6>& rows) {
+    std::vector<std::string> out;
+    const db::Labels* names = db.labels("RIDER_EQUIPMENTamerican"); // (every language's rows are the same)
+    for (const s32 row : rows)
+        if (const std::string* name = names && row > 0 ? names->label(u32(row)) : nullptr) out.push_back(*name);
+    return out;
+}
+
+std::vector<std::string> bike_riders_clothes(db::SpecDb& db, const std::string& bike, size_t pick) {
+    const db::Table* assign = db.table("RIDER_SET_ASSIGN");
+    const db::Labels* bikes = db.labels("RIDER_SET_ASSIGN");
+    const db::Table* sets = db.table("RIDER_SET");
+    const std::optional<u32> id = bikes ? bikes->id(bike) : std::nullopt;
+    if (!assign || !sets) return {};
+    std::vector<ByteSpan> found;
+    if (id)
+        for (const ByteSpan r = assign->row(*id); 4 * (found.size() + 1) <= r.size();) {
+            const u32 set = rd32(r, 4 * found.size());
+            const ByteSpan row = set ? sets->row(set) : ByteSpan{};
+            if (row.size() < 0x1C) break;
+            found.push_back(row);
+        }
+    if (found.empty()) // (a bike without a row of its own: one of the menus' whole outfits)
+        if (const db::Labels* names = db.labels("RIDER_SET"))
+            for (const auto& [name, row] : names->entries)
+                if (name.starts_with("arcade") && sets->row(row).size() >= 0x1C) found.push_back(sets->row(row));
+    if (found.empty()) return {};
+    std::array<s32, 6> rows;
+    for (size_t k = 0; k < rows.size(); ++k) rows[k] = s32(rd32(found[pick % found.size()], 4 + 4 * k));
+    return rider_clothes(db, rows);
+}
 
 RaceWorld::RaceWorld(App& app, const WorldSetup& setup) : app_(app), setup_(setup), computer_player_(setup.computer_player), impl_(std::make_unique<Impl>()) {
     Impl& m = *impl_;
@@ -455,15 +501,21 @@ RaceWorld::RaceWorld(App& app, const WorldSetup& setup) : app_(app), setup_(setu
                 m.drivers.push_back(std::move(d));
             }
         }
+        if (setup.drivers && visual->bike_rest()) {
+            const size_t i = car_visuals_.size() - 1;
+            std::vector<std::string> wears = i < setup.entries.size() ? setup.entries[i].rider : std::vector<std::string>();
+            if (wears.empty()) wears = bike_riders_clothes(*app.db(), entry->label, i);
+            m.add_rider(app, i, *visual, wears);
+        }
         names_.push_back(entry->name.empty() ? entry->label : entry->name);
         std::string maker;
         if (const db::Table* cars = app.db()->table("GENERIC_CAR"))
             if (const ByteSpan row = cars->row(entry->id); row.size() > 0x0F)
                 if (const auto it = app.db()->makers().find(row[0x0F]); it != app.db()->makers().end()) maker = it->second;
-        std::string key;
+        std::string maker_key;
         for (const char c : maker)
-            if (std::isalnum(static_cast<unsigned char>(c))) key += char(std::tolower(static_cast<unsigned char>(c)));
-        makers_.push_back(std::move(key));
+            if (std::isalnum(static_cast<unsigned char>(c))) maker_key += char(std::tolower(static_cast<unsigned char>(c)));
+        makers_.push_back(std::move(maker_key));
         // The short name (CAR_NAME_<language> +0x08: "VW Beetle 1100 ..."): in the name table whose
         // first name is the one above.
         std::string short_name;
@@ -1576,6 +1628,9 @@ void RaceWorld::present(std::span<const race::CarState> cars, const audio::Sound
     m.brake_ramps.resize(cars.size());
     for (size_t i = 0; i < cars.size(); ++i) m.brake_ramps[i] = Impl::ramp_step(m.brake_ramps[i], cars[i].brake_lamps);
     m.ghost_ramp = ghost_state_ ? Impl::ramp_step(m.ghost_ramp, ghost_state_->brake_lamps) : 0.0f;
+    // The riders move over with their bikes' lean.
+    for (Impl::Rider& r : m.riders)
+        if (r.car < cars.size()) r.motion.step(std::atan2(cars[r.car].right.y, cars[r.car].up.y), kStep);
     // The moving drivers' step: their cars' steering (the program's follower of 11.25 x the command).
     if (hand_speeds_)
         for (Impl::MovingDriver& d : m.drivers) {
@@ -1756,6 +1811,44 @@ void set_ghost_share(std::vector<render::DrawItem>& items, size_t first, float s
 
 } // namespace
 
+// The figures of what a rider wears.
+void RaceWorld::Impl::add_rider(App& app, size_t car, const race::CarVisual& visual, const std::vector<std::string>& wears) {
+    try {
+        if (!rider_numbers) {
+            const std::optional<Bytes> file = app.vfs()->read("character/driver.bin");
+            if (!file) return;
+            rider_numbers = race::read_rider_numbers(*file);
+        }
+        Rider r;
+        r.car = car, r.visual = &visual;
+        for (const std::string& name : wears) {
+            const auto [it, fresh] = rider_models.try_emplace(name);
+            if (fresh)
+                if (const std::optional<Bytes> file = app.vfs()->read("rider/lod/" + name)) {
+                    race::fit_rider(*rider_numbers, mdls::read_bones(*file)); // (a helmet has none)
+                    it->second = std::make_unique<race::DriverModels>(*app.gpu(), *file, name, nullptr, &rider_numbers->skeleton);
+                }
+            if (it->second) r.figures.push_back(std::make_unique<race::DriverFigure>(*it->second));
+        }
+        if (!r.figures.empty()) riders.push_back(std::move(r));
+    } catch (const std::exception& e) {
+        LOG_WARN("Race: a rider: %s", e.what());
+    }
+}
+
+void RaceWorld::Impl::add_riders(std::vector<render::DrawItem>& out, size_t car, const race::CarState& s, const RVec& eye, const race::CarVisual::LodView* lod) {
+    for (Rider& r : riders) {
+        if (r.car != car || !r.visual->driver_shows(s, eye, lod)) continue;
+        if (!r.posed) {
+            race::posture::Skeleton sk = rider_numbers->skeleton;
+            race::pose_rider(sk, rider_numbers->forms[race::kFormWith], *r.visual->bike_rest(), r.visual->bike_head(s), r.motion);
+            for (const std::unique_ptr<race::DriverFigure>& f : r.figures) f->set_skeleton(sk);
+            r.posed = true;
+        }
+        for (const std::unique_ptr<race::DriverFigure>& f : r.figures) f->add_items(out, r.visual->body_matrix(s));
+    }
+}
+
 // A car's moving drivers, posed once a picture.
 void RaceWorld::Impl::add_drivers(std::vector<render::DrawItem>& out, size_t car, const race::CarState& s, const RVec& eye, const race::CarVisual::LodView* lod) {
     for (MovingDriver& d : drivers) {
@@ -1884,6 +1977,7 @@ RaceWorld::Scene RaceWorld::collect(std::span<const race::CarState> cars, const 
         course_->upload_animations(cars);
         m.billboards.clut_animations().upload(), m.wet.clut_animations().upload();
         for (Impl::MovingDriver& d : m.drivers) d.posed = false;
+        for (Impl::Rider& r : m.riders) r.posed = false;
     }
     // (A photo's pictures take their lists whole: a step of the fade's whole time.)
     v.fade.update(course_->visible_nodes(pose.eye, lists), pose.eye, photo ? gt3r::race::SceneryFade::kSeconds : kStep);
@@ -1956,6 +2050,7 @@ RaceWorld::Scene RaceWorld::collect(std::span<const race::CarState> cars, const 
         if (int(i) == hidden) continue;
         const size_t first = m.items.size();
         m.add_drivers(m.items, i, cars[i], pose.eye, &lod_view);
+        if (!(i == focus && pose.heard_in_car)) m.add_riders(m.items, i, cars[i], pose.eye, &lod_view); // (not in the view over the handlebars)
         car_visuals_[i]->add_items(m.items, cars[i], pose.eye, dt, &lod_view, !(m.pit_live && m.pit_scene && int(i) == m.pit_shown && m.pit_scene->wheels_off(i)), m.motion(i));
         set_lamp(m.items, first, m.brake_ramp(i, cars[i]));
         if (const float a = car_alpha(i); a < 1)
@@ -2304,6 +2399,7 @@ void RaceWorld::render_mirror(Ui& ui, const SDL_FRect& rect, std::span<const rac
         car_visuals_[i]->add_shadow_items(m.mirror_items, cars[i], light, &shadow_view);
         const size_t first = m.mirror_items.size();
         m.add_drivers(m.mirror_items, i, cars[i], pose.eye, &lod_view);
+        m.add_riders(m.mirror_items, i, cars[i], pose.eye, &lod_view);
         car_visuals_[i]->add_items(m.mirror_items, cars[i], pose.eye, half <= 0 ? kStep : 0.0f, &lod_view, true, m.motion(i));
         set_lamp(m.mirror_items, first, m.brake_ramp(i, cars[i]));
         if (light) light_items(m.mirror_items, first, *light);

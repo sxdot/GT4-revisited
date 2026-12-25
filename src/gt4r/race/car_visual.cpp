@@ -361,6 +361,7 @@ CarVisual::CarVisual(render::GpuContext& ctx, ByteSpan file, ByteSpan pat, const
     lamp_level_ = opt.lamp_level;
     const car::CarFile c = car::CarFile::parse(file);
     bike_ = car::bike_geometry(file, c);
+    bike_rest_ = car::bike_rest(file, c);
     if (c.body_paint && c.body_paint < file.size()) pat = file.subspan(c.body_paint);
     Bytes painted;
     ByteSpan body = file.subspan(c.body);
@@ -822,6 +823,8 @@ void CarVisual::build_driver(ByteSpan file, const Options& opt, const std::strin
         moving_driver_ = false;
     }
 }
+
+render::Mat4 CarVisual::bike_head(const CarState& s) const { return bike_ ? bike_frames(s, spec_, *bike_).head : render::Mat4::identity(); }
 
 bool CarVisual::driver_shows(const CarState& s, const render::Vec3& eye, const LodView* view) const {
     const render::Vec3 at = v3(s.position) - eye;

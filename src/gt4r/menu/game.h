@@ -35,6 +35,7 @@ using OptionValue = std::variant<s32, float, std::string>;
 struct RiderGear {
     s32 helmet = -1, suit = -1, jacket = -1, pants = -1, gloves = -1, boots = -1;
     bool none() const { return helmet < 0 && suit < 0 && jacket < 0 && pants < 0; }
+    std::array<s32, 6> rows() const { return {helmet, suit, jacket, pants, gloves, boots}; }
 };
 
 struct RaceRequest {

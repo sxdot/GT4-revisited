@@ -240,6 +240,9 @@ public:
     float brake_glow(float heat) const { return heat * heat * glow_gain_; }
     // A car whose driver moves (an open racer): its models and its seats' cockpits, for a figure of each
     // car of its own (the caller's: DriverFigure). Null for the others, whose figures sit still.
+    // Where a bike holds its rider; null for a car. And its steering head's frame, in the model's.
+    const car::BikeRest* bike_rest() const { return bike_rest_ ? &*bike_rest_ : nullptr; }
+    render::Mat4 bike_head(const CarState& s) const;
     const DriverModels* moving_driver() const { return moving_driver_ ? driver_models_.get() : nullptr; }
     const std::vector<posture::Cockpit>& cockpits() const { return cockpits_; }
     // Whether the figures show from here (0x3B1750: not below 0.025 of the view's size factor / 420 at a metre).
@@ -270,6 +273,7 @@ private:
     std::vector<std::pair<std::unique_ptr<render::GpuModel>*, gt3r::scene::Model>> unuploaded_;
     CarSpec spec_;
     std::optional<car::BikeGeometry> bike_;
+    std::optional<car::BikeRest> bike_rest_;
     std::array<std::unique_ptr<render::GpuModel>, 2> body_;        // [brake lamps lit]
     std::array<std::unique_ptr<render::GpuModel>, 4> brakes_;      // the brake parts per wheel
     std::array<std::unique_ptr<render::GpuModel>, 4> glows_;       // their glow: the added shapes, drawn at the heat's strength

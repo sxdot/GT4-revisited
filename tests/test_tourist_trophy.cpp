@@ -11,6 +11,7 @@
 #include "gt4r/formats/model/car_model.h"
 #include "gt4r/menu/layout.h"
 #include "gt4r/race/car_pose.h"
+#include "gt4r/race/rider_figure.h"
 #include "gt4r/script/adc.h"
 #include "gt4r/sim/car_spec.h"
 #include "gt4r/sim/program.h"
@@ -271,6 +272,63 @@ TEST(bike_part_frames) {
     CHECK(std::abs(render::inverse(f.head).transform_point(origin(f.fork)).y + g.fork_length + g.travel[1]) < 1e-4f);
     const render::Vec3 up = origin(f.rear_wheel);
     CHECK(std::abs(-std::atan(up.y / up.z) - (g.swing_rest() + g.swing[0])) < 1e-4f);
+}
+
+// A rider of made-up sizes on a made-up bike: the hands reach the grips and the feet the pegs, and a lean takes the body
+// and the inner knee over to its side.
+TEST(rider_on_a_bike) {
+    Bytes file(0x20);
+    std::memcpy(file.data(), "RPA0", 4);
+    const auto put = [&](u32 id, float v) {
+        const size_t at = file.size();
+        file.resize(at + 8);
+        std::memcpy(file.data() + at, &id, 4), std::memcpy(file.data() + at + 4, &v, 4);
+    };
+    const float sizes[15] = {0.2f, 0.4f, 0.48f, 0.25f, 0.02f, 0.14f, 0.23f, 0.2f, 0.04f, 0.12f, 0.1f, 0.33f, 0.29f, 0.26f, 0.1f};
+    for (u32 i = 0; i < 15; ++i) put(0xE100 + i, sizes[i]);
+    for (u32 form = 0; form < 4; ++form)
+        for (u32 k = 0; k < 0x15; ++k) {
+            const float v = k == 0x02 ? 0.15f : k == 0x05 ? 0.5f : k == 0x08 ? 0.5f : k == 0x11 ? 0.2f : k == 0x13 ? 0.15f : 0.0f;
+            put(0xF000 + 0x100 * form + k, v);
+        }
+    const race::RiderNumbers n = race::read_rider_numbers(file);
+    car::BikeRest rest;
+    rest.seat = {0, 0.4f, 0.2f};
+    for (size_t k = 0; k < 2; ++k) {
+        const float side = k ? 1.0f : -1.0f;
+        rest.grip[k] = {side * 0.3f, 0.5f, -0.45f}, rest.bar[k] = {side, 0, 0.2f}, rest.peg[k] = {side * 0.2f, 0, 0.15f};
+    }
+    const auto posed = [&](float roll) {
+        race::RiderMotion m;
+        for (int i = 0; i < 300; ++i) m.step(roll, 1.0f / 60);
+        race::posture::Skeleton s = n.skeleton;
+        race::pose_rider(s, n.forms[race::kFormWith], rest, gt3r::render::Mat4::identity(), m);
+        return s;
+    };
+    const auto off = [](race::posture::V3 v, const std::array<float, 3>& at) {
+        return std::hypot(v.x.host() - at[0], v.y.host() - at[1], v.z.host() - at[2]);
+    };
+    using namespace race::posture;
+    for (const float roll : {-0.6f, 0.0f, 0.6f}) {
+        const race::posture::Skeleton s = posed(roll);
+        for (const Bone& b : s.bone) CHECK(std::isfinite(b.pos.x.host()) && std::isfinite(b.q.w.host()));
+        for (size_t k = 0; k < 2; ++k) {
+            const float hand = off(bone_end(s[k ? kRHand : kLHand]), rest.grip[k]), foot = off(s[k ? kRFoot : kLFoot].pos, rest.peg[k]);
+            std::printf("  roll %.1f, side %zu: hand %.3f m, foot %.3f m off\n", double(roll), k, double(hand), double(foot));
+            CHECK(hand < 0.15f);
+            CHECK(foot < 0.3f);
+        }
+        CHECK(s[kCranium].pos.y.host() > s[kPelvis].pos.y.host() + 0.3f);
+        CHECK(s[kCranium].pos.z.host() < s[kPelvis].pos.z.host()); // (leaning forward: the front is -z)
+    }
+    // (left is -x, and a lean to the left positive)
+    CHECK(posed(0.6f)[kPelvis].pos.x.host() < -0.05f);
+    CHECK(posed(-0.6f)[kPelvis].pos.x.host() > 0.05f);
+    bool refused = false;
+    try {
+        race::read_rider_numbers(Bytes(0x20));
+    } catch (const FormatError&) { refused = true; }
+    CHECK(refused);
 }
 
 // A showroom bike (car/menu/<model>): the body with one wheel and tire on each axle, on the middle line, both tires

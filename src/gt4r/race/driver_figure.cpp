@@ -84,8 +84,8 @@ std::vector<DriverPart> driver_parts(ByteSpan set) {
     return out;
 }
 
-DriverModels::DriverModels(render::GpuContext& ctx, ByteSpan set, const std::string& name, Keep* keep)
-    : ctx_(ctx), parts_(driver_parts(set)), skeleton_(driver_skeleton(set)), bones_(mdls::read_bones(set)) {
+DriverModels::DriverModels(render::GpuContext& ctx, ByteSpan set, const std::string& name, Keep* keep, const posture::Skeleton* skeleton)
+    : ctx_(ctx), parts_(driver_parts(set)), skeleton_(skeleton ? *skeleton : driver_skeleton(set)), bones_(mdls::read_bones(set)) {
     if (const ByteSpan d = extension(set, 0x800001); d.size() >= 8)
         for (size_t k = 0; k < 2; ++k) std::memcpy(&level_size_[k], d.data() + 4 * k, 4);
     models_.resize(parts_.size());

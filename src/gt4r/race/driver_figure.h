@@ -56,7 +56,8 @@ public:
     // the GPU's thread); otherwise null.
     using Keep = std::vector<std::pair<std::unique_ptr<render::GpuModel>*, gt3r::scene::Model>>;
     // Throws FormatError.
-    DriverModels(render::GpuContext& ctx, ByteSpan set, const std::string& name, Keep* keep = nullptr);
+    // `skeleton`: for a set without a skeleton of its own (a rider's clothes); null: the set's.
+    DriverModels(render::GpuContext& ctx, ByteSpan set, const std::string& name, Keep* keep = nullptr, const posture::Skeleton* skeleton = nullptr);
     const std::vector<DriverPart>& parts() const { return parts_; }
     const posture::Skeleton& skeleton() const { return skeleton_; }
 
