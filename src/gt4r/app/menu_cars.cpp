@@ -1160,8 +1160,7 @@ void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const 
         std::vector<render::DrawItem> thrown;
         c->visual->set_shadow_shear(shear);
         c->visual->add_shadow_items(thrown, state);
-        if (thrown.size() < 2) items_.insert(items_.end(), thrown.begin(), thrown.end());
-        else {
+        if (!thrown.empty()) { // (a bike has no shape under it: the thrown one alone)
             int layer = 0;
             for (const auto& [l, alpha] : stage_throws(lit.lights[0], stage_dark, stage_blur)) {
                 c->visual->set_shadow_shear({-l.x / l.y, 0, -l.z / l.y});
