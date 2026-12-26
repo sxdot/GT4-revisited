@@ -92,6 +92,31 @@ void lights_at(const menu::StageMotion& motion, float t, menu::FaceView& v) {
     for (float& a : v.world_ambient) a = 0;
 }
 
+// The throws of a stage's shadow: the light tilted sideways by the blur, five times a sample, weighing 1/2, 1/4 .. 1/32 of
+// `dark`, all the samples averaged; `alpha`: for a layer laid over the ones before it, so that the sum is left where all cover.
+struct StageThrow {
+    render::Vec3 light;
+    float alpha;
+};
+std::vector<StageThrow> stage_throws(const menu::FaceLight& from, float dark, float blur) {
+    const render::Vec3 n = render::normalize({from.pos[0], from.pos[1], from.pos[2]}), r2 = render::normalize({-n.z, 0, n.x});
+    constexpr int kSamples = 4;
+    static const float kTurn[6] = {-1, 1, -2, 2, -3, 3}; // (0x6956B8)
+    std::vector<StageThrow> out;
+    float before = 0;
+    for (int p = 1; p < 6; ++p)
+        for (int i = 0; i < kSamples; ++i) {
+            const float angle = blur * float(10 + p) / 16 * kDeg, phi = (float(i) + 0.125f) / kSamples + kTurn[p] / 8;
+            const float k = std::tan(angle) * std::sin(3.14159265f * phi);
+            const render::Vec3 l{n.x + r2.x * k, n.y, n.z + r2.z * k};
+            if (l.y < 0.1f) continue;
+            const float w = dark * float(1 << (7 - p)) / 128 / kSamples;
+            out.push_back({l, w / (1 - before)});
+            before += w;
+        }
+    return out;
+}
+
 } // namespace
 
 MenuCars::MenuCars(App& app) : app_(app) {
@@ -750,6 +775,42 @@ void MenuCars::draw_backdrops(const std::vector<render::DrawItem>& backdrops, co
     }
 }
 
+std::vector<render::DrawItem> MenuCars::rider_shadow(Face& f, const std::map<std::string, Mat4>& nodes, const menu::FaceLight& from, float dark, float blur) {
+    std::vector<render::DrawItem> out;
+    const ModelSet* set = model_set(nullptr, "", "/character/e3ridershadow.mdl");
+    if (!set || set->skinned_model < 0 || size_t(set->skinned_model) >= set->stored.size() || set->skin.empty()) return out;
+    const gt3r::scene::Model& stored = set->stored[size_t(set->skinned_model)];
+    if (!f.rider_shadow[0]) // the shape writing its depth, then its color where it is on top: each point of the floor once
+        for (size_t k = 0; k < 2; ++k) {
+            gt3r::scene::Model m = stored;
+            for (gt3r::scene::Mesh& mesh : m.meshes)
+                for (gt3r::scene::Primitive& p : mesh.primitives) {
+                    p.texture = -1;
+                    p.flags = gt3r::scene::kDoubleSided | (k == 0 ? gt3r::scene::kDepthOnly : gt3r::scene::kUnlit | gt3r::scene::kAlphaBlend | gt3r::scene::kNoDepthWrite);
+                }
+            f.rider_shadow[k] = std::make_unique<render::GpuModel>(*app_.gpu(), m);
+        }
+    std::vector<gt3r::scene::Mesh> meshes;
+    mdls::pose(stored.meshes, set->skin, menu::palette(set->bones, nodes), meshes);
+    for (gt3r::scene::Mesh& mesh : meshes)
+        for (gt3r::scene::Vertex& v : mesh.vertices) v.color = 0xFF000000u;
+    for (const std::unique_ptr<render::GpuModel>& g : f.rider_shadow)
+        if (!g->update_geometry(meshes)) return out;
+    int layer = 0;
+    for (const auto& [l, alpha] : stage_throws(from, dark, blur)) {
+        Mat4 flat; // onto the floor along the light
+        flat.m = {1, 0, 0, 0, -l.x / l.y, -kStageShadowDrop, -l.z / l.y, 0, 0, 0, 1, 0, 0, 0.0005f * float(layer++), 0, 1};
+        for (size_t k = 0; k < 2; ++k) {
+            render::DrawItem d{f.rider_shadow[k].get(), flat, 0};
+            if (k == 1) d.alpha = alpha;
+            d.in_order = true;
+            out.push_back(d);
+        }
+    }
+    if (!out.empty()) out.back().depth_reset = true; // (the rider's soles stand among the layers)
+    return out;
+}
+
 void MenuCars::draw_rider(Face& f, const menu::CarFaceSettings& s, const menu::CarMotion& m, const menu::SkeletonMotion& motion, const Mat4& view,
                           const Mat4& proj, const Vec3& eye, const SDL_FRect& page_rect, render::DrawOptions o) {
     // The riders looked at last stay built: a model with its pictures is some megabytes.
@@ -790,6 +851,10 @@ void MenuCars::draw_rider(Face& f, const menu::CarFaceSettings& s, const menu::C
         menu::FaceView lit = s.view;
         lights_at(*rider_light_, m.stage_time, lit);
         menu_face3d::light(lit, o);
+        const float dark = std::clamp(rider_light_->named_at("shadowDarkness0", m.stage_time, 0.6f), 0.0f, 1.0f);
+        const float blur = light_motion_ ? std::max(light_motion_->named_at("shadowBlur0", m.stage_time, 0.0f), 0.0f) : 0.0f;
+        std::vector<render::DrawItem> shadow = rider_shadow(f, nodes, lit.lights[0], dark, blur);
+        items.insert(items.begin(), shadow.begin(), shadow.end());
     }
     if (!f.rider_view) f.rider_view = std::make_unique<render::View3D>(*app_.gpu());
     f.rider_view->draw(app_.renderer(), page_rect, view, proj, eye, items, o);
@@ -1098,60 +1163,48 @@ void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const 
         c->visual->add_shadow_items(thrown, state);
         if (thrown.size() < 2) items_.insert(items_.end(), thrown.begin(), thrown.end());
         else {
-            const float lx = lit.lights[0].pos[0], ly = lit.lights[0].pos[1], lz = lit.lights[0].pos[2];
-            const render::Vec3 n = render::normalize({lx, ly, lz}), r2 = render::normalize({-n.z, 0, n.x});
-            constexpr int kSamples = 4;
-            static const float kTurn[6] = {-1, 1, -2, 2, -3, 3}; // (0x6956B8)
-            float before = 0;
             int layer = 0;
-            for (int p = 1; p < 6; ++p)
-                for (int i = 0; i < kSamples; ++i) {
-                    const float angle = stage_blur * float(10 + p) / 16 * kDeg, phi = (float(i) + 0.125f) / kSamples + kTurn[p] / 8;
-                    const float k = std::tan(angle) * std::sin(3.14159265f * phi);
-                    const render::Vec3 l{n.x + r2.x * k, n.y, n.z + r2.z * k};
-                    if (l.y < 0.1f) continue;
-                    const float w = stage_dark * float(1 << (7 - p)) / 128 / kSamples;
-                    c->visual->set_shadow_shear({-l.x / l.y, 0, -l.z / l.y});
-                    std::vector<render::DrawItem> one;
-                    c->visual->add_shadow_items(one, state);
-                    one[0].alpha = w / (1 - before);
-                    one[0].in_order = true;
-                    const float height = 0.0005f * float(layer++); // (each layer over the last)
-                    std::vector<render::DrawItem> tires;
-                    if (stage_tire_) {
-                        // Onto the floor along the light.
-                        Mat4 flat;
-                        flat.m = {1, 0, 0, 0, -l.x / l.y, -kStageShadowDrop, -l.z / l.y, 0, 0, 0, 1, 0, 0, height + 0.00025f, 0, 1};
-                        for (int k4 = 0; k4 < 4; ++k4) {
-                            if (c->bike && (k4 & 1)) continue;
-                            const int axle = k4 / 2;
-                            const float width = c->spec.tire_width[axle], radius = c->spec.tire_radius[axle];
-                            const course::Vec3 &right = state.right, &up = state.up, &ahead = state.forward, &at_w = state.wheels[k4].center;
-                            Mat4 wheel;
-                            wheel.m = {right.x * width,  right.y * width,  right.z * width,  0, up.x * radius, up.y * radius, up.z * radius, 0,
-                                       -ahead.x * radius, -ahead.y * radius, -ahead.z * radius, 0, at_w.x - right.x * width / 2,
-                                       at_w.y - right.y * width / 2, at_w.z - right.z * width / 2, 1};
-                            render::DrawItem tire{stage_tire_.get(), flat * wheel, 0};
-                            tire.alpha = one[0].alpha, tire.in_order = true;
-                            tires.push_back(tire);
-                        }
-                        one[0].transform = render::translate({0, height, 0}) * one[0].transform;
+            for (const auto& [l, alpha] : stage_throws(lit.lights[0], stage_dark, stage_blur)) {
+                c->visual->set_shadow_shear({-l.x / l.y, 0, -l.z / l.y});
+                std::vector<render::DrawItem> one;
+                c->visual->add_shadow_items(one, state);
+                one[0].alpha = alpha;
+                one[0].in_order = true;
+                const float height = 0.0005f * float(layer++); // (each layer over the last)
+                std::vector<render::DrawItem> tires;
+                if (stage_tire_) {
+                    // Onto the floor along the light.
+                    Mat4 flat;
+                    flat.m = {1, 0, 0, 0, -l.x / l.y, -kStageShadowDrop, -l.z / l.y, 0, 0, 0, 1, 0, 0, height + 0.00025f, 0, 1};
+                    for (int k4 = 0; k4 < 4; ++k4) {
+                        if (c->bike && (k4 & 1)) continue;
+                        const int axle = k4 / 2;
+                        const float width = c->spec.tire_width[axle], radius = c->spec.tire_radius[axle];
+                        const course::Vec3 &right = state.right, &up = state.up, &ahead = state.forward, &at_w = state.wheels[k4].center;
+                        Mat4 wheel;
+                        wheel.m = {right.x * width,  right.y * width,  right.z * width,  0, up.x * radius, up.y * radius, up.z * radius, 0,
+                                   -ahead.x * radius, -ahead.y * radius, -ahead.z * radius, 0, at_w.x - right.x * width / 2,
+                                   at_w.y - right.y * width / 2, at_w.z - right.z * width / 2, 1};
+                        render::DrawItem tire{stage_tire_.get(), flat * wheel, 0};
+                        tire.alpha = one[0].alpha, tire.in_order = true;
+                        tires.push_back(tire);
                     }
-                    // The layer's depth: its shapes' top surfaces (the tires', a hair above the body's, where they cover).
-                    if (const render::GpuModel* body_depth = c->visual->shadow_depth_model(); body_depth && stage_tire_depth_) {
-                        render::DrawItem d{body_depth, one[0].transform, 0};
-                        d.in_order = true;
-                        items_.push_back(d);
-                        for (const render::DrawItem& t : tires) {
-                            render::DrawItem td{stage_tire_depth_.get(), t.transform, 0};
-                            td.in_order = true;
-                            items_.push_back(td);
-                        }
-                    }
-                    items_.insert(items_.end(), tires.begin(), tires.end());
-                    items_.push_back(one[0]);
-                    before += w;
+                    one[0].transform = render::translate({0, height, 0}) * one[0].transform;
                 }
+                // The layer's depth: its shapes' top surfaces (the tires', a hair above the body's, where they cover).
+                if (const render::GpuModel* body_depth = c->visual->shadow_depth_model(); body_depth && stage_tire_depth_) {
+                    render::DrawItem d{body_depth, one[0].transform, 0};
+                    d.in_order = true;
+                    items_.push_back(d);
+                    for (const render::DrawItem& t : tires) {
+                        render::DrawItem td{stage_tire_depth_.get(), t.transform, 0};
+                        td.in_order = true;
+                        items_.push_back(td);
+                    }
+                }
+                items_.insert(items_.end(), tires.begin(), tires.end());
+                items_.push_back(one[0]);
+            }
             // The shape under the car, on the floor with the throws: drawn after them over a cleared depth (the throws' depth
             // writes, a hair above the floor, would hide it), then the car over it.
             if (layer > 0 && items_.back().in_order) items_.back().depth_reset = true;

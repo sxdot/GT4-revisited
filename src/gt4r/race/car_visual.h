@@ -136,6 +136,9 @@ public:
         // the race's sponsor's virtual 16 0x3D7448); a menu's car face and the car-selection stage lay theirs at the
         // wheels' contact points (0: the showroom's sponsor's virtual 16 0x459D60, the stage's floor plane 0x6956D8).
         float lift = 0.02f;
+        // One shadow of a bike and its rider, as dark where their shapes overlap: they write the frame's alpha, by which the
+        // shadow's color is then laid over the ground. (A picture without an alpha of its own only: not the menus'.)
+        bool merge = false;
     };
     void set_shadow(const Shadow& s);
     // Where the light throws the shadow (Shadow::shear), without making the shadows anew (a light
@@ -212,8 +215,9 @@ public:
     };
     static constexpr float kShadowDepthBias = 0.008f;
     // `light`: the light it stands in (null: the course's, in full). `view`: a race's view (null: no depth bias).
+    // `rider`: the rider's shape where it stands in the course (shadow_mask's), thrown with the bike's (Shadow::merge).
     void add_shadow_items(std::vector<render::DrawItem>& items, const CarState& s, const CarLight* light = nullptr,
-                          const ShadowView* view = nullptr) const;
+                          const ShadowView* view = nullptr, const std::vector<render::DrawItem>* rider = nullptr) const;
 
     // The model's frame in course space for a state: the body as drawn.
     render::Mat4 body_matrix(const CarState& s) const;
@@ -299,6 +303,8 @@ private:
     std::array<gt3r::scene::Model, 3> shadow_src_;
     std::array<std::unique_ptr<render::GpuModel>, 3> shadow_;
     std::unique_ptr<render::GpuModel> shadow_depth_;
+    // Shadow::merge: a square of 2 x 2 m on the ground that clears the frame's alpha, and one that lays the color by it.
+    std::unique_ptr<render::GpuModel> shadow_clear_, shadow_fill_;
     gt3r::race::CarLampSet lamps_;
     // The lamps' own colors and powers as the file has them, per list (head, tail, brake).
     std::vector<std::array<float, 3>> lamp_colors_[3];

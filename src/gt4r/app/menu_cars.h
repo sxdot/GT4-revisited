@@ -98,6 +98,7 @@ private:
         std::unique_ptr<gt3r::render::View3D> rider_view;
         std::unique_ptr<gt3r::render::GpuModel> rider_posed;
         std::string rider; // the one `rider_posed` is
+        std::array<std::unique_ptr<gt3r::render::GpuModel>, 2> rider_shadow; // their shape: its depth, its color
     };
     // A model set of a page's packs (loadModelSet): its models as stored, and for a skinned set
     // its bones and the vertices' weights.
@@ -165,6 +166,8 @@ private:
     const Backdrops& shown_backdrops() const { return backdrops_now_ && !backdrops_now_->empty() ? *backdrops_now_ : stage_; }
     std::unique_ptr<menu::StageMotion> rider_light_;    // charLight.mot: the lights on the rider
     std::unique_ptr<menu::SkeletonMotion> rider_motion_; // character.mot: how the rider stands and moves
+    // The rider's shadow on the stage's floor, as the bike's is thrown: the layers in order.
+    std::vector<gt3r::render::DrawItem> rider_shadow(Face& f, const std::map<std::string, gt3r::render::Mat4>& nodes, const menu::FaceLight& from, float dark, float blur);
     // The rider before the bike, lit by its own lights, over the picture (0x1AB3D8).
     void draw_rider(Face& f, const menu::CarFaceSettings& s, const menu::CarMotion& m, const menu::SkeletonMotion& motion, const gt3r::render::Mat4& view,
                     const gt3r::render::Mat4& proj, const gt3r::render::Vec3& eye, const SDL_FRect& page_rect, gt3r::render::DrawOptions o);

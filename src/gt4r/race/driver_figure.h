@@ -35,6 +35,9 @@ struct CockpitBytes {
 };
 CockpitBytes read_cockpit_bytes(ByteSpan car_file);
 
+// A model as a shape of CarVisual::Shadow::merge: it writes `alpha` to the frame's alpha, each vertex's times it, and nothing else.
+void shadow_mask(gt3r::scene::Model& m, float alpha);
+
 // The skeleton of a driver set (its extension record 0x800000). Throws FormatError.
 posture::Skeleton driver_skeleton(ByteSpan set);
 // A node's matrix.
@@ -57,7 +60,9 @@ public:
     using Keep = std::vector<std::pair<std::unique_ptr<render::GpuModel>*, gt3r::scene::Model>>;
     // Throws FormatError.
     // `skeleton`: for a set without a skeleton of its own (a rider's clothes); null: the set's.
-    DriverModels(render::GpuContext& ctx, ByteSpan set, const std::string& name, Keep* keep = nullptr, const posture::Skeleton* skeleton = nullptr);
+    // `shadow`: the figure's shape for CarVisual::add_shadow_items (it writes the frame's alpha alone).
+    DriverModels(render::GpuContext& ctx, ByteSpan set, const std::string& name, Keep* keep = nullptr, const posture::Skeleton* skeleton = nullptr,
+                 bool shadow = false);
     const std::vector<DriverPart>& parts() const { return parts_; }
     const posture::Skeleton& skeleton() const { return skeleton_; }
 

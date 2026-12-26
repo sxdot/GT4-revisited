@@ -233,12 +233,17 @@ struct RaceWorld::Impl {
         size_t car = 0;
         const race::CarVisual* visual = nullptr;
         std::vector<std::unique_ptr<race::DriverFigure>> figures;
+        std::unique_ptr<race::DriverFigure> shadow; // the shape that throws their shadow
         race::RiderMotion motion;
         bool posed = false;
     };
     std::vector<Rider> riders;
     std::optional<race::RiderNumbers> rider_numbers;
     std::map<std::string, std::unique_ptr<race::DriverModels>> rider_models; // by the file's name; null: not to be had
+    std::unique_ptr<race::DriverModels> rider_shadow; // character/e3ridershadow.mdl
+    void pose_rider(Rider& r, const race::CarState& s) const; // once a picture
+    // The shape of a bike's rider for its shadow (empty: none).
+    std::vector<render::DrawItem> rider_shape(size_t car, const race::CarState& s);
     void add_rider(App& app, size_t car, const race::CarVisual& visual, const std::vector<std::string>& wears);
     void add_riders(std::vector<render::DrawItem>& items, size_t car, const race::CarState& s, const RVec& eye, const race::CarVisual::LodView* view);
     // Each car's body's moving parts (a few cars' scripts: null for the others).
@@ -483,6 +488,7 @@ RaceWorld::RaceWorld(App& app, const WorldSetup& setup) : app_(app), setup_(setu
                 const float el = -env.shadow_elev * kPi / 180, az = -env.shadow_az * kPi / 180;
                 sh.shear = RVec{std::sin(az), 0, std::cos(az)} * (env.shadow_len * std::cos(el));
                 sh.headlamps = night_ ? env.headlamp_pool : 0.0f;
+                sh.merge = visual->bike_rest() != nullptr;
                 visual->set_shadow(sh);
             }
         }
@@ -1830,21 +1836,37 @@ void RaceWorld::Impl::add_rider(App& app, size_t car, const race::CarVisual& vis
                 }
             if (it->second) r.figures.push_back(std::make_unique<race::DriverFigure>(*it->second));
         }
-        if (!r.figures.empty()) riders.push_back(std::move(r));
+        if (r.figures.empty()) return;
+        if (!rider_shadow)
+            if (const std::optional<Bytes> file = app.vfs()->read("character/e3ridershadow.mdl"))
+                rider_shadow = std::make_unique<race::DriverModels>(*app.gpu(), *file, "ridershadow", nullptr, &rider_numbers->skeleton, true);
+        if (rider_shadow) r.shadow = std::make_unique<race::DriverFigure>(*rider_shadow);
+        riders.push_back(std::move(r));
     } catch (const std::exception& e) {
         LOG_WARN("Race: a rider: %s", e.what());
     }
 }
 
+void RaceWorld::Impl::pose_rider(Rider& r, const race::CarState& s) const {
+    if (r.posed) return;
+    race::posture::Skeleton sk = rider_numbers->skeleton;
+    race::pose_rider(sk, rider_numbers->forms[race::kFormWith], *r.visual->bike_rest(), r.visual->bike_head(s), r.motion);
+    for (const std::unique_ptr<race::DriverFigure>& f : r.figures) f->set_skeleton(sk);
+    if (r.shadow) r.shadow->set_skeleton(sk);
+    r.posed = true;
+}
+
+std::vector<render::DrawItem> RaceWorld::Impl::rider_shape(size_t car, const race::CarState& s) {
+    std::vector<render::DrawItem> out;
+    for (Rider& r : riders)
+        if (r.car == car && r.shadow) pose_rider(r, s), r.shadow->add_items(out, r.visual->body_matrix(s));
+    return out;
+}
+
 void RaceWorld::Impl::add_riders(std::vector<render::DrawItem>& out, size_t car, const race::CarState& s, const RVec& eye, const race::CarVisual::LodView* lod) {
     for (Rider& r : riders) {
         if (r.car != car || !r.visual->driver_shows(s, eye, lod)) continue;
-        if (!r.posed) {
-            race::posture::Skeleton sk = rider_numbers->skeleton;
-            race::pose_rider(sk, rider_numbers->forms[race::kFormWith], *r.visual->bike_rest(), r.visual->bike_head(s), r.motion);
-            for (const std::unique_ptr<race::DriverFigure>& f : r.figures) f->set_skeleton(sk);
-            r.posed = true;
-        }
+        pose_rider(r, s);
         for (const std::unique_ptr<race::DriverFigure>& f : r.figures) f->add_items(out, r.visual->body_matrix(s));
     }
 }
@@ -2016,7 +2038,8 @@ RaceWorld::Scene RaceWorld::collect(std::span<const race::CarState> cars, const 
         // A car's shadows go with its body: the in-car view's own car has none (docs/formats/camera.md "In-car view").
         if (int(i) == hidden) continue;
         const race::CarVisual::ShadowView shadow_view{pose.eye, pose.near};
-        car_visuals_[i]->add_shadow_items(m.items, cars[i], &m.lights[i], &shadow_view);
+        const std::vector<render::DrawItem> rider = m.rider_shape(i, cars[i]);
+        car_visuals_[i]->add_shadow_items(m.items, cars[i], &m.lights[i], &shadow_view, &rider);
     }
     if (ghost_state_ && !cars_hidden_ && !car_visuals_.empty()) {
         const RVec at{ghost_state_->position.x, ghost_state_->position.y, ghost_state_->position.z};
@@ -2396,7 +2419,8 @@ void RaceWorld::render_mirror(Ui& ui, const SDL_FRect& rect, std::span<const rac
         if (int(i) == hidden) continue;
         const race::CarLight* light = i < m.lights.size() ? &m.lights[i] : nullptr;
         const race::CarVisual::ShadowView shadow_view{pose.eye, race::kScreenNear}; // (the mirror's projection: the screen's near plane)
-        car_visuals_[i]->add_shadow_items(m.mirror_items, cars[i], light, &shadow_view);
+        const std::vector<render::DrawItem> rider = m.rider_shape(i, cars[i]);
+        car_visuals_[i]->add_shadow_items(m.mirror_items, cars[i], light, &shadow_view, &rider);
         const size_t first = m.mirror_items.size();
         m.add_drivers(m.mirror_items, i, cars[i], pose.eye, &lod_view);
         m.add_riders(m.mirror_items, i, cars[i], pose.eye, &lod_view);

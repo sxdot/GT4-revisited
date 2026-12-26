@@ -190,7 +190,7 @@ race's driver sets.
   weight[4] / 127 (summing to 127): 13 bytes, 10 without normals.
 - **Tourist Trophy's packed block** (flags 0xE000; all 2,873 packets of the riders' clothes): f32 position scale, u8 vertices, u8 the
   normals' place, u8 vertices, u8 0xFD (a 4 there in the block above), 8 bytes; a DMA tag (u16 quadwords, u16 0x7000, u32) and
-  its VIF unpacks, for each batch of up to 32 vertices a run of s16 position[3] (to 0x80), of s8 normal[3] / 127 (0x81), of u16
+  its VIF unpacks, for each batch of up to 32 vertices a run of s16 position[3] (to 0x80), of s8 normal[3] / 127 (0x81; none without a place for them), of u16
   weights (0x82: three of 5 bits, sixteenths, summing to 16) and of u8 bone[3] (0x83: the palette slot x 4, 0xFF none).
 - **The float block**: u16 vertices, u16 the normals' place; groups: u16 count (| 0x8000), u16 4,
   u8 bone[4]; per vertex f32 position[3], normal[3], weight[4].
@@ -937,8 +937,12 @@ peg asks, or as the lean does (from 10 degrees, the form's most at 20).
 
 This is the way the program poses a rider on a bike that stands, with the race's lean and steering in it. ❓ In a race the
 program adds a simulation of the body's own movement (0x3AF120, 0x3B0F80: tucking in, braking, bumps): not in the port.
-❓ Not in the port: the rider's thrown shadow, in a race and on the menus' stage (`character/e3ridershadow.mdl`: a plain body of the
-same bones, its packed vertices without normals).
+**Their shadow** is a shape of its own, `character/e3ridershadow.mdl` (an untextured body on the same bones, its packed vertices without
+normals): the first file of every rider's figure, drawn in a pass of its own and left out of the others (`RaceCarModel::vf38` 0x345E58).
+✔ In PCSX2 (Infineon by day, a chase view) the bike's and the rider's make one even shadow, no darker where they overlap, and it leans with them.
+Here both shapes, thrown along the light from where they stand, write the frame's alpha, and the shadow's color is laid over the ground by it
+(`CarVisual::Shadow::merge`). On the menus' stage the shape is thrown as the bike's is there ([menu.md](menu.md)), from light 0 of
+`charLight.mot` at its `shadowDarkness0`; ❓ the file has no `shadowBlur0`: the stage's (`light.mot`) is taken.
 A rider is not drawn in the view over the handlebars, nor with the bike in the front view, which draws none.
 
 ### The driver in the car (+0x34)

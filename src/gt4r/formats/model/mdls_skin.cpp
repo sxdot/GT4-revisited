@@ -65,7 +65,8 @@ std::vector<Symbol> read_symbols(ByteSpan d) {
 namespace {
 
 // Tourist Trophy's packed block: f32 scale, u8 vertices, u8 the normals' place, u8 vertices, u8 0xFD, 8 bytes; a DMA tag (u16
-// quadwords, u16 0x7000, u32) and its unpacks, a batch of up to 32 vertices after another: s16 position[3] x scale, s8 normal[3] / 127,
+// quadwords, u16 0x7000, u32) and its unpacks, a batch of up to 32 vertices after another: s16 position[3] x scale, s8 normal[3] / 127 (none
+// without a place for them),
 // u16 weights (three of 5 bits, sixteenths), u8 bone[3] x 4 (0xFF none). Each run is padded to 4 bytes.
 bool is_unpacks_block(ByteSpan d, size_t at) { return at + 28 <= d.size() && d[at + 7] == 0xFD && rd16(d, at + 18) == 0x7000; }
 
@@ -100,8 +101,8 @@ SkinBlock read_unpacks_block(ByteSpan d, size_t at) {
         }
         p += (bytes * count + 3) & ~size_t(3);
     }
-    for (const size_t k : done)
-        if (k != n) throw FormatError("MDLS skin: fewer vertices than counted");
+    for (size_t k = 0; k < 4; ++k)
+        if (done[k] != (k == 1 && !b.dest ? 0 : n)) throw FormatError("MDLS skin: fewer vertices than counted");
     return b;
 }
 

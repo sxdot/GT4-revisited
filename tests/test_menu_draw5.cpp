@@ -93,8 +93,24 @@ TEST(mdls_skin_unpacks_block) {
     CHECK(std::fabs(s.vertices[2].pos[0] - 3.0f) < 1e-5f && std::fabs(s.vertices[1].pos[1] + 0.5f) < 1e-5f);
     CHECK(s.vertices[1].normal[1] == 1.0f && s.vertices[1].bones[0] == 5 && s.vertices[2].bones[0] == 7 && s.vertices[2].bones[1] == 18);
     CHECK(s.vertices[0].weights[0] == 9 / 16.0f && s.vertices[0].weights[1] == 6 / 16.0f && s.vertices[0].weights[2] == 1 / 16.0f);
-    b[4] = 4;
+    b[5] = 0; // (no place for normals, but some there)
     CHECK(throws([&] { mdls::read_skin_block(b, 0, true); }));
+    b[5] = 0x80, b[4] = 4;
+    CHECK(throws([&] { mdls::read_skin_block(b, 0, true); }));
+    // A shadow's block: no normals.
+    Bytes f;
+    putf(f, 0.001f);
+    f.push_back(1), f.push_back(0), f.push_back(1), f.push_back(0xFD);
+    for (int i = 0; i < 4; ++i) put16(f, 0);
+    put16(f, 2), put16(f, 0x7000);
+    for (const u32 v : {0x00200003u, 0x01000104u, 0x69010080u}) put16(f, v & 0xFFFF), put16(f, v >> 16);
+    put16(f, 1000), put16(f, 0), put16(f, 0), put16(f, 0);
+    put16(f, 0x0082), put16(f, 0x6F01), put16(f, 16), put16(f, 0);
+    put16(f, 0x4083), put16(f, 0xEA01), f.push_back(4 * 3), f.push_back(0xFF), f.push_back(0xFF), f.push_back(0);
+    while (f.size() < 64) f.push_back(0);
+    const mdls::SkinBlock plain = mdls::read_skin_block(f, 0, true);
+    CHECK(plain.dest == 0 && plain.vertices.size() == 1 && plain.end == f.size() && plain.vertices[0].bones[0] == 3);
+    CHECK(std::fabs(plain.vertices[0].pos[0] - 1.0f) < 1e-5f && plain.vertices[0].weights[0] == 1.0f);
 }
 
 // A motion's clock: time 0 until played, 1/60 s a picture, held past the end without a loop,

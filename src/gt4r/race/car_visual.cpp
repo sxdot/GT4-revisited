@@ -1087,9 +1087,31 @@ bool CarVisual::upload_one() {
     return !unuploaded_.empty();
 }
 
+namespace {
+// A square of 2 x 2 m on y = 0.
+scene::Model ground_square(u32 color, u32 flags) {
+    scene::Model m;
+    scene::Mesh mesh;
+    for (int i = 0; i < 4; ++i) {
+        scene::Vertex v;
+        v.pos[0] = i & 1 ? 1.0f : -1.0f, v.pos[2] = i & 2 ? 1.0f : -1.0f;
+        v.normal[1] = 1, v.color = color;
+        mesh.vertices.push_back(v);
+    }
+    mesh.indices = {0, 1, 2, 2, 1, 3};
+    scene::Primitive p;
+    p.index_count = 6;
+    p.flags = flags | scene::kNoDepthWrite | scene::kUnlit | scene::kDoubleSided;
+    mesh.primitives.push_back(p);
+    m.meshes.push_back(std::move(mesh));
+    m.compute_bounds();
+    return m;
+}
+} // namespace
+
 void CarVisual::set_shadow(const Shadow& s) {
     shadow_look_ = s;
-    shadow_depth_.reset();
+    shadow_depth_.reset(), shadow_clear_.reset(), shadow_fill_.reset();
     if (s.on && s.depth_pass && !shadow_src_[0].meshes.empty()) {
         scene::Model m = shadow_src_[0];
         for (scene::Mesh& mesh : m.meshes)
@@ -1123,6 +1145,13 @@ void CarVisual::set_shadow(const Shadow& s) {
         // The shape's own alpha is the shadow's strength; its color is the course's.
         scene::Model m = shadow_src_[k];
         const float factor = s.alpha * (k == 0 ? s.light_factor : 1.0f);
+        if (k == 0 && s.merge) {
+            shadow_mask(m, factor);
+            shadow_[k] = std::make_unique<render::GpuModel>(*ctx_, m);
+            shadow_clear_ = std::make_unique<render::GpuModel>(*ctx_, ground_square(0, scene::kAlphaOnly));
+            shadow_fill_ = std::make_unique<render::GpuModel>(*ctx_, ground_square(rgb | 0xFF000000u, scene::kAlphaBlend));
+            continue;
+        }
         for (scene::Mesh& mesh : m.meshes) {
             for (scene::Vertex& v : mesh.vertices) {
                 const u32 a = u32(std::clamp(float(v.color >> 24) * factor, 0.0f, 255.0f));
@@ -1407,7 +1436,7 @@ bool CarVisual::ground_matrix(const CarState& s, Mat4& out, float lift) const {
 }
 
 void CarVisual::add_shadow_items(std::vector<render::DrawItem>& items, const CarState& s, const CarLight* light,
-                                 const ShadowView* view) const {
+                                 const ShadowView* view, const std::vector<render::DrawItem>* rider) const {
     if (!shadow_[0] && !shadow_[1] && !shadow_[2]) return;
     const size_t first = items.size();
     Mat4 ground;
@@ -1423,9 +1452,33 @@ void CarVisual::add_shadow_items(std::vector<render::DrawItem>& items, const Car
             Mat4 flat;
             const float drop = shadow_look_.height_drop;
             flat.m = {1, 0, 0, 0, sx, -drop, sz, 0, 0, 0, 1, 0, sx * q, -drop * q, sz * q, 1};
+            if (bike_) {
+                // A bike's shape leans with it: from where it stands in the course, along the light.
+                flat.m = {1, 0, 0, 0, sx, -drop, sz, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+                flat = flat * render::inverse(ground);
+            }
             render::DrawItem it{shadow_[0].get(), ground * flat, 0};
+            if (bike_) it.transform = it.transform * body_matrix(s);
             it.alpha = std::min(alpha, 1.0f);
-            items.push_back(it);
+            if (!shadow_clear_ || !shadow_fill_) {
+                items.push_back(it);
+                return;
+            }
+            // Room for a bike and its rider, 2 m tall, whichever way they lean and the light throws them.
+            const float reach = 2 + 2 * std::sqrt(sx * sx + sz * sz);
+            render::DrawItem clear{shadow_clear_.get(), ground * render::scale({reach, 1, reach}), 0};
+            clear.frame_alpha = it.frame_alpha = true;
+            items.push_back(clear), items.push_back(it);
+            if (rider)
+                for (render::DrawItem r : *rider) {
+                    r.transform = ground * flat * r.transform;
+                    r.alpha = std::min(shadow_look_.alpha * shadow_look_.light_factor, 1.0f) * it.alpha;
+                    r.frame_alpha = true;
+                    items.push_back(r);
+                }
+            render::DrawItem fill{shadow_fill_.get(), clear.transform, 0};
+            fill.dest_alpha_blend = 1;
+            items.push_back(fill);
         };
         if (light && light->lamps) {
             // The lamps' shadows, one away from each.

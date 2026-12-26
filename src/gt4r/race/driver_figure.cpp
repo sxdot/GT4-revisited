@@ -3,6 +3,7 @@
 #include "gt4r/formats/model/car_model.h"
 #include "gt4r/formats/model/mdls.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace gt4r::race {
@@ -64,6 +65,14 @@ render::Mat4 node_matrix(const posture::Bone& b) {
     return m;
 }
 
+void shadow_mask(gt3r::scene::Model& m, float alpha) {
+    for (gt3r::scene::Mesh& mesh : m.meshes) {
+        for (gt3r::scene::Vertex& v : mesh.vertices) v.color = u32(std::clamp(float(v.color >> 24) * alpha, 0.0f, 255.0f)) << 24;
+        for (gt3r::scene::Primitive& p : mesh.primitives)
+            p.texture = -1, p.alpha_ref = -1, p.flags = gt3r::scene::kAlphaOnly | gt3r::scene::kNoDepthWrite | gt3r::scene::kUnlit | gt3r::scene::kDoubleSided;
+    }
+}
+
 std::vector<DriverPart> driver_parts(ByteSpan set) {
     std::vector<DriverPart> out;
     const u32 models = mdls::read_header(set).models;
@@ -84,7 +93,8 @@ std::vector<DriverPart> driver_parts(ByteSpan set) {
     return out;
 }
 
-DriverModels::DriverModels(render::GpuContext& ctx, ByteSpan set, const std::string& name, Keep* keep, const posture::Skeleton* skeleton)
+DriverModels::DriverModels(render::GpuContext& ctx, ByteSpan set, const std::string& name, Keep* keep, const posture::Skeleton* skeleton,
+                           bool shadow)
     : ctx_(ctx), parts_(driver_parts(set)), skeleton_(skeleton ? *skeleton : driver_skeleton(set)), bones_(mdls::read_bones(set)) {
     if (const ByteSpan d = extension(set, 0x800001); d.size() >= 8)
         for (size_t k = 0; k < 2; ++k) std::memcpy(&level_size_[k], d.data() + 4 * k, 4);
@@ -104,6 +114,7 @@ DriverModels::DriverModels(render::GpuContext& ctx, ByteSpan set, const std::str
         bool any = false;
         for (const gt3r::scene::Mesh& mesh : m.meshes) any |= !mesh.indices.empty();
         if (!any) continue;
+        if (shadow) shadow_mask(m, 1);
         if (parts_[i].skinned) {
             stored_[i] = m;
             if (parts_[i].node < 0 && !skin_.empty()) bound_[i] = mdls::BoundSkin(m.meshes, skin_);
