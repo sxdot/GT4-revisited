@@ -939,10 +939,13 @@ This is the way the program poses a rider on a bike that stands, with the race's
 program adds a simulation of the body's own movement (0x3AF120, 0x3B0F80: tucking in, braking, bumps): not in the port.
 **Their shadow** is a shape of its own, `character/e3ridershadow.mdl` (an untextured body on the same bones, its packed vertices without
 normals): the first file of every rider's figure, drawn in a pass of its own and left out of the others (`RaceCarModel::vf38` 0x345E58).
-✔ In PCSX2 (Infineon by day, a chase view) the bike's and the rider's make one even shadow, no darker where they overlap, and it leans with them.
+✔ In PCSX2 (Laguna Seca by day, a chase view) the bike's and the rider's make one even shadow, no darker where they overlap, and it leans with them.
 Here both shapes, thrown along the light from where they stand, write the frame's alpha, and the shadow's color is laid over the ground by it
 (`CarVisual::Shadow::merge`). On the menus' stage the shape is thrown as the bike's is there ([menu.md](menu.md)), from light 0 of
-`charLight.mot` at its `shadowDarkness0`; ❓ the file has no `shadowBlur0`: the stage's (`light.mot`) is taken.
+`charLight.mot`; that file's `shadowDarkness0` is 0 and it has no `shadowBlur0`, and ✔ in PCSX2 about 0.3 of the floor's light is left in
+the shadow: `light.mot`'s 0.7. ❓ Its blur is taken too.
+**The bike's** shape is model 4 of its body (`car/open`, `car/menu`), the last; models 2 and 3 are empty, model 1 empty or the same shape again.
+The plane its shadow lies on is taken from the road 0.35 m to the left and right of each wheel's contact point.
 A rider is not drawn in the view over the handlebars, nor with the bike in the front view, which draws none.
 
 ### The driver in the car (+0x34)

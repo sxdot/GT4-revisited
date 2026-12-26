@@ -780,22 +780,20 @@ std::vector<render::DrawItem> MenuCars::rider_shadow(Face& f, const std::map<std
     const ModelSet* set = model_set(nullptr, "", "/character/e3ridershadow.mdl");
     if (!set || set->skinned_model < 0 || size_t(set->skinned_model) >= set->stored.size() || set->skin.empty()) return out;
     const gt3r::scene::Model& stored = set->stored[size_t(set->skinned_model)];
-    if (!f.rider_shadow[0]) // the shape writing its depth, then its color where it is on top: each point of the floor once
-        for (size_t k = 0; k < 2; ++k) {
-            gt3r::scene::Model m = stored;
-            for (gt3r::scene::Mesh& mesh : m.meshes)
-                for (gt3r::scene::Primitive& p : mesh.primitives) {
-                    p.texture = -1;
-                    p.flags = gt3r::scene::kDoubleSided | (k == 0 ? gt3r::scene::kDepthOnly : gt3r::scene::kUnlit | gt3r::scene::kAlphaBlend | gt3r::scene::kNoDepthWrite);
-                }
-            f.rider_shadow[k] = std::make_unique<render::GpuModel>(*app_.gpu(), m);
-        }
     std::vector<gt3r::scene::Mesh> meshes;
     mdls::pose(stored.meshes, set->skin, menu::palette(set->bones, nodes), meshes);
     for (gt3r::scene::Mesh& mesh : meshes)
         for (gt3r::scene::Vertex& v : mesh.vertices) v.color = 0xFF000000u;
-    for (const std::unique_ptr<render::GpuModel>& g : f.rider_shadow)
-        if (!g->update_geometry(meshes)) return out;
+    // The shape writing its depth, then its color where it is on top: each point of the floor once.
+    for (size_t k = 0; k < 2; ++k) {
+        for (gt3r::scene::Mesh& mesh : meshes)
+            for (gt3r::scene::Primitive& p : mesh.primitives) {
+                p.texture = -1;
+                p.flags = gt3r::scene::kDoubleSided | (k == 0 ? gt3r::scene::kDepthOnly : gt3r::scene::kUnlit | gt3r::scene::kAlphaBlend | gt3r::scene::kNoDepthWrite);
+            }
+        if (!f.rider_shadow[k]) f.rider_shadow[k] = std::make_unique<render::GpuModel>(*app_.gpu(), stored);
+        if (!f.rider_shadow[k]->update_geometry(meshes)) return out;
+    }
     int layer = 0;
     for (const auto& [l, alpha] : stage_throws(from, dark, blur)) {
         Mat4 flat; // onto the floor along the light
@@ -851,7 +849,8 @@ void MenuCars::draw_rider(Face& f, const menu::CarFaceSettings& s, const menu::C
         menu::FaceView lit = s.view;
         lights_at(*rider_light_, m.stage_time, lit);
         menu_face3d::light(lit, o);
-        const float dark = std::clamp(rider_light_->named_at("shadowDarkness0", m.stage_time, 0.6f), 0.0f, 1.0f);
+        // (As dark as the stage's: the rider's own lights give 0 for it.)
+        const float dark = light_motion_ ? std::clamp(light_motion_->named_at("shadowDarkness0", m.stage_time, 0.0f), 0.0f, 1.0f) : 0.0f;
         const float blur = light_motion_ ? std::max(light_motion_->named_at("shadowBlur0", m.stage_time, 0.0f), 0.0f) : 0.0f;
         std::vector<render::DrawItem> shadow = rider_shadow(f, nodes, lit.lights[0], dark, blur);
         items.insert(items.begin(), shadow.begin(), shadow.end());

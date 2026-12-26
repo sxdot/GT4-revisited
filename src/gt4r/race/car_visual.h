@@ -276,6 +276,8 @@ private:
     void to_gpu(std::unique_ptr<render::GpuModel>& slot, gt3r::scene::Model m, bool prepared = false);
     std::vector<std::pair<std::unique_ptr<render::GpuModel>*, gt3r::scene::Model>> unuploaded_;
     CarSpec spec_;
+    // The ground under the wheels, two points an axle a bike's too: what the plane under the car is made of.
+    void ground_points(const CarState& s, render::Vec3 (&out)[4]) const;
     std::optional<car::BikeGeometry> bike_;
     std::optional<car::BikeRest> bike_rest_;
     std::array<std::unique_ptr<render::GpuModel>, 2> body_;        // [brake lamps lit]

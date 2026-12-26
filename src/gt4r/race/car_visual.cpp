@@ -758,11 +758,11 @@ CarVisual::CarVisual(render::GpuContext& ctx, ByteSpan file, ByteSpan pat, const
         }
     // The shadows: model 1, the body's shape, which the race throws flat along the light, and
     // model 2, the shadow under the car (flat, at y = 0). Black shapes whose vertex alpha is
-    // their strength.
+    // their strength. A bike's shape is model 4, the last (its models 2 and 3 are empty).
     mdls::Converted shadows(body, body_scene(false, 1), &shared);
     for (u32 k = 0; k < 3 && body_models > k + 1; ++k) {
         gt3r::gtm1::Options o;
-        o.node = int(k + 1);
+        o.node = int(bike_ && k == 0 && body_models > 4 ? 4 : k + 1);
         shadow_src_[k] = shadows.build(o, name + "/shadow");
         if (mod && mod->fit) gt3r::fit_body(shadow_src_[k], *mod->fit);
     }
@@ -1393,9 +1393,22 @@ void wheel_ground(const CarState& s, const float (&tire_radius)[2], const course
     }
 }
 
+void CarVisual::ground_points(const CarState& s, render::Vec3 (&out)[4]) const {
+    wheel_ground(s, spec_.tire_radius, road_, out);
+    if (!bike_) return;
+    // A bike's wheels stand in a line: the ground a little to the left and right of each, level across it without a road.
+    const render::Vec3 ahead = (out[0] + out[1]) - (out[2] + out[3]);
+    const render::Vec3 across = render::normalize(render::cross(ahead, {0, 1, 0})) * 0.35f;
+    for (int w = 0; w < 4; ++w) {
+        const float center = s.wheels[w].center.y;
+        out[w] = out[w] + across * (w & 1 ? 1.0f : -1.0f);
+        if (float y; road_ && road_->height_at(out[w].x, out[w].z, center, y)) out[w].y = y;
+    }
+}
+
 bool CarVisual::road_mirror(const CarState& s, Mat4& out) const {
     render::Vec3 c[4], p{0, 0, 0};
-    wheel_ground(s, spec_.tire_radius, road_, c);
+    ground_points(s, c);
     for (int w = 0; w < 4; ++w) p = p + c[w] * 0.25f;
     const render::Vec3 ahead = (c[0] + c[1]) - (c[2] + c[3]), side = (c[1] + c[3]) - (c[0] + c[2]);
     if (!(render::length(ahead) > 0.5f) || !(render::length(side) > 0.5f)) return false;
@@ -1423,7 +1436,7 @@ bool CarVisual::ground_matrix(const CarState& s, Mat4& out, float lift) const {
     // On the road under the car: the plane through the ground under the four wheels, lifted `lift`.
     render::Vec3 contact{0, 0, 0};
     render::Vec3 c[4];
-    wheel_ground(s, spec_.tire_radius, road_, c);
+    ground_points(s, c);
     for (int w = 0; w < 4; ++w) contact = contact + c[w] * 0.25f;
     const render::Vec3 ahead = render::normalize((c[0] + c[1]) - (c[2] + c[3]));
     render::Vec3 side = render::normalize((c[1] + c[3]) - (c[0] + c[2]));
