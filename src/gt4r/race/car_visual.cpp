@@ -1396,13 +1396,20 @@ void wheel_ground(const CarState& s, const float (&tire_radius)[2], const course
 void CarVisual::ground_points(const CarState& s, render::Vec3 (&out)[4]) const {
     wheel_ground(s, spec_.tire_radius, road_, out);
     if (!bike_) return;
-    // A bike's wheels stand in a line: the ground a little to the left and right of each, level across it without a road.
+    // A bike's wheels stand in a line: points a little to the left and right of each, on the slope of the road's triangle
+    // under it (the road beside it may be a curb or a wall's foot), level across it without a road.
     const render::Vec3 ahead = (out[0] + out[1]) - (out[2] + out[3]);
     const render::Vec3 across = render::normalize(render::cross(ahead, {0, 1, 0})) * 0.35f;
     for (int w = 0; w < 4; ++w) {
-        const float center = s.wheels[w].center.y;
-        out[w] = out[w] + across * (w & 1 ? 1.0f : -1.0f);
-        if (float y; road_ && road_->height_at(out[w].x, out[w].z, center, y)) out[w].y = y;
+        render::Vec3 to = across * (w & 1 ? 1.0f : -1.0f);
+        int t = -1;
+        if (float y; road_ && road_->height_at(out[w].x, out[w].z, s.wheels[w].center.y, y, &t) && t >= 0) {
+            const auto& v = road_->triangles[size_t(t)].v;
+            const render::Vec3 a = v3(road_->vertices[v[0]].pos), b = v3(road_->vertices[v[1]].pos), c = v3(road_->vertices[v[2]].pos);
+            const render::Vec3 n = render::normalize(render::cross(b - a, c - a));
+            if (std::fabs(n.y) > 0.7f) to.y = -(n.x * to.x + n.z * to.z) / n.y;
+        }
+        out[w] = out[w] + to;
     }
 }
 

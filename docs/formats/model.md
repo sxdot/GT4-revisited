@@ -945,7 +945,8 @@ Here both shapes, thrown along the light from where they stand, write the frame'
 `charLight.mot`; that file's `shadowDarkness0` is 0 and it has no `shadowBlur0`, and ✔ in PCSX2 about 0.3 of the floor's light is left in
 the shadow: `light.mot`'s 0.7. ❓ Its blur is taken too.
 **The bike's** shape is model 4 of its body (`car/open`, `car/menu`), the last; models 2 and 3 are empty, model 1 empty or the same shape again.
-The plane its shadow lies on is taken from the road 0.35 m to the left and right of each wheel's contact point.
+The plane its shadow lies on is that of the road's triangle under each wheel: its wheels, in a line, give no slope across.
+✔ In PCSX2 its strength in the race (0x769CF0, 0x769D00) is the course's +0xA6C and factor as they are: 0.8 and 1 on Laguna Seca.
 A rider is not drawn in the view over the handlebars, nor with the bike in the front view, which draws none.
 
 ### The driver in the car (+0x34)
