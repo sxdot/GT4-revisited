@@ -937,6 +937,8 @@ peg asks, or as the lean does (from 10 degrees, the form's most at 20).
 
 This is the way the program poses a rider on a bike that stands, with the race's lean and steering in it. ❓ In a race the
 program adds a simulation of the body's own movement (0x3AF120, 0x3B0F80: tucking in, braking, bumps): not in the port.
+❓ Not in the port: the rider's thrown shadow, in a race and on the menus' stage (`character/e3ridershadow.mdl`: a plain body of the
+same bones, its packed vertices without normals).
 A rider is not drawn in the view over the handlebars, nor with the bike in the front view, which draws none.
 
 ### The driver in the car (+0x34)

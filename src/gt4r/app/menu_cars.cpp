@@ -458,13 +458,16 @@ const MenuCars::ModelSet* MenuCars::model_set(menu::Project* project, const std:
                     for (u32 i = 0; i < count && i < 16; ++i) {
                         gt3r::gtm1::Options mo;
                         mo.node = int(i);
-                        mo.static_env_maps = !set.bones.empty(); // (the mechanic's own reflection picture)
+                        // The mechanic's own reflection picture; a rider reflects the stage's, by their clothes' texels, as in a race.
+                        const bool own_picture = !on_disc && !set.bones.empty();
+                        mo.static_env_maps = own_picture, mo.weighted_reflection = on_disc;
+                        if (on_disc) mo.program_alpha_test = mo.gs_mip_levels = true;
                         gt3r::scene::Model m = mdls::build_model(*f, mo, mdls::Scene{}, path + "#" + std::to_string(i));
-                        if (!set.bones.empty()) weigh_reflections(m);
+                        if (own_picture) weigh_reflections(m);
                         // The page sees the face's picture through its alpha: an opaque
                         // primitive's texels are opaque there (the clothes' texture alpha weighs
                         // the reflection passes in the frame, not what shows).
-                        if (!set.bones.empty()) {
+                        if (own_picture) {
                             std::vector<bool> opaque(m.textures.size(), false), blended(m.textures.size(), false);
                             for (const gt3r::scene::Mesh& mesh : m.meshes)
                                 for (const gt3r::scene::Primitive& p : mesh.primitives)
@@ -771,7 +774,6 @@ void MenuCars::draw_rider(Face& f, const menu::CarFaceSettings& s, const menu::C
         const auto at = nodes.find(sym.name);
         if (at == nodes.end() || sym.value >= set->models.size()) continue;
         render::DrawItem it{set->models[sym.value].get(), at->second, 0};
-        it.sphere_map = true;
         items.push_back(it);
     }
     if (set->skinned_model >= 0 && size_t(set->skinned_model) < set->stored.size() && !set->skin.empty()) {
@@ -781,7 +783,6 @@ void MenuCars::draw_rider(Face& f, const menu::CarFaceSettings& s, const menu::C
             f.rider_posed = std::make_unique<render::GpuModel>(*app_.gpu(), *set->models[size_t(set->skinned_model)]), f.rider = s.character;
         if (f.rider_posed->update_geometry(meshes)) {
             render::DrawItem it{f.rider_posed.get(), Mat4::identity(), 0};
-            it.sphere_map = true;
             items.push_back(it);
         }
     }
