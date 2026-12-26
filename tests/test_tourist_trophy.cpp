@@ -88,6 +88,17 @@ TEST(program_key_found_in_boot_program) {
     CHECK(!find_program_key(no_key, encrypted));
 }
 
+TEST(two_wheeler_fills_the_cars_wheel_slots) {
+    race::CarState s;
+    s.wheels[0].ground = 1, s.wheels[0].slip = 0.25f, s.wheels[0].smoke = 0.5f;
+    s.wheels[1].ground = 2, s.wheels[1].slip = 0.75f, s.wheels[1].smoke = 1, s.wheels[1].spin = 3;
+    s.wheels[2].ground = 9, s.wheels[3].ground = 9;
+    race::two_wheeler_slots(s.wheels);
+    CHECK(s.wheels[0].ground == 1 && s.wheels[1].ground == 1 && s.wheels[2].ground == 2 && s.wheels[3].ground == 2);
+    CHECK(s.wheels[0].slip == 0.25f && s.wheels[2].slip == 0.75f && s.wheels[2].smoke == 1 && s.wheels[2].spin == 3);
+    CHECK(s.wheels[1].slip == 0 && s.wheels[3].slip == 0 && s.wheels[1].smoke == 0 && s.wheels[3].smoke == 0);
+}
+
 TEST(tourist_trophy_disc) {
     const char* path = std::getenv("GT4R_TT_DISC");
     if (!path || !*path) SKIP("GT4R_TT_DISC not set");

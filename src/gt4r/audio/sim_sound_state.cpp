@@ -45,17 +45,19 @@ CarSoundState sound_state(const sim::Session& session, size_t i, const RaceSound
     s.turbine_level = c.turbo_spool;
     s.turbine_pitch = c.turbo_pitch;
     s.blow_off = c.blowoff.host();
+    // (a two-wheeler's record has its rear wheel second, its state has it third: race::two_wheeler_slots)
+    const bool two = session.gt4_rules() && session.wheel_layout(i).kind == 1;
     for (size_t w = 0; w < 4; ++w) {
         const gt3r::sim::exact::Wheel& in = c.w[w];
-        const race::WheelState& at = car.wheels[w];
+        const race::WheelState& at = car.wheels[two && w == 1 ? 2 : w];
         WheelSoundState& o = s.wheels[w];
         o.position = at.center;
         o.surface = sound_surface(at.material, at.surface);
-        o.rolling = in.smoke_count != 0 || at.on_ground;
+        o.rolling = (in.smoke_count != 0 || at.on_ground) && !(two && w > 1);
         o.slip = in.slip_intensity.host();
         o.pitch = in.skid_pitch.host();
         o.rim_speed = in.rim_speed.host();
-        o.width = c.p.width[w >> 1].host();
+        o.width = c.p.width[two ? w & 1 : w >> 1].host();
     }
     s.nitrous = session.gt4_rules() && session.gt4_record(i).drive.fuel.nitrous_power.host() != 0; // (F +0x4DC, 0x354EB0)
     // The gearbox's whine (0x34FED0): the clutch's torque (F +0x51C), the gear's ratio against the

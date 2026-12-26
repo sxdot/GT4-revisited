@@ -1268,7 +1268,7 @@ void Session::publish(size_t i) {
     for (size_t w = 0; w < 4; ++w) {
         const ex::Wheel& wheel = c.w[w];
         race::WheelState& o = s.wheels[w];
-        const size_t a = w >> 1;
+        const size_t a = placed && w < layouts_[i].count ? layouts_[i].axle[w] & 1 : w >> 1;
         const float radius = c.p.tire_radius[a].host();
         o.on_ground = !(wheel.flags & 1) && !c.g[w].miss;
         o.ground = wheel.ground.host(), o.ground_given = true;
@@ -1317,6 +1317,7 @@ void Session::publish(size_t i) {
         o.material = x.materials[w];
         o.smoke = std::clamp(wheel.smoke_emit.host(), 0.0f, 1.0f);
     }
+    if (placed && layouts_[i].kind == 1) race::two_wheeler_slots(s.wheels);
     // The flaps by the body's wheel slot (0x3D6C18 by the layout's kind: 1 the two-wheeler's 0, 0, 1, 1; 2 0, 0, 1, 2; 3 0, 1,
     // 2, 2; else each slot its own wheel). (The game's 0x3450A8 blends the last step's and this one's by car +0x554 for a
     // draw between steps; a step is drawn here as it ends.)

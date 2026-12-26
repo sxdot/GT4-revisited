@@ -60,6 +60,14 @@ struct WheelState {
     float smoke = -1;     // the simulation's smoke and dust (the wheel's +0xBC, 0 .. 1); below 0 where it gives none
 };
 
+// A two-wheeler's wheels, given as front and rear in slots 0 and 1, into the car's four slots, as the program's slots by the
+// wheel layout's kind (0x3D6C18: 0, 0, 1, 1). Slots 1 and 3 repeat a wheel: its place alone, so that its slip, its smoke and
+// its heat count once.
+inline void two_wheeler_slots(WheelState (&w)[4]) {
+    w[2] = w[1], w[1] = w[0], w[3] = w[2];
+    for (WheelState* o : {&w[1], &w[3]}) o->slip = o->slip_angle = o->slip_ratio = o->smoke = o->brake_heat = 0;
+}
+
 struct CarState {
     Vec3 position;                // the body's reference point
     Vec3 right{1, 0, 0}, up{0, 1, 0}, forward{0, 0, 1}; // the body's axes, unit length
@@ -70,7 +78,7 @@ struct CarState {
     bool clutch_closed = true;    // the clutch is locked (F +0x522 = 1): the race display's gear digit is dimmed while it is not
     float throttle = 0, brake = 0, steer = 0; // as applied this step (after the aids)
     bool brake_lamps = false, reverse_lamps = false;
-    WheelState wheels[4];         // front left, front right, rear left, rear right
+    WheelState wheels[4];         // front left, front right, rear left, rear right (a two-wheeler's: two_wheeler_slots)
     // The flaps (the simulation's wheel +0xC0, -1 .. 1) by the body's wheel slot, as RaceCarParamSponsor's virtual 25 gives
     // the model's callbacks 1-4 (a slot's wheel by the wheel layout's kind: 0x3D6C18): the 787B's wiper, mud flaps.
     float flaps[4] = {0, 0, 0, 0};
