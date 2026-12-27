@@ -128,7 +128,7 @@ class GameHarness:
         # from script exceptions. A page can still render with either missing.
         stubs = self.data / (name + ".stubs")
         # Boot draws a starter and paint before the naming dialog.
-        env = dict(os.environ, TTR_DATA_DIR=str(self.data), TTR_TRACE_UI="1",
+        env = dict(os.environ, TTR_DATA_DIR=str(self.data), TTR_TRACE_UI="1", TTR_RSPEC_PAGES="0",
                    TTR_MENU_COUNTER=str(self.menu_counter), GT4R_STUB_LOG=str(stubs))
         if language is not None:
             env["TTR_LANGUAGE"] = language

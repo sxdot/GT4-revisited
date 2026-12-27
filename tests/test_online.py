@@ -70,7 +70,7 @@ class OnlineGameTest(unittest.TestCase):
             f"course = {course}\nlaps = 1\n{selections}\n")
         return self.spawn(folder, [APP, disc, *args, "--keys", keys, "--shot", folder / "final.png",
                                    "--shot-frame", str(end)], TTR_DATA_DIR=str(folder), TTR_TRACE_ONLINE="1",
-                          TTR_TRACE_INPUT="1", TTR_NET_LOOPBACK="1", GT4R_WINDOW="960x540", TTR_LANGUAGE=language)
+                          TTR_TRACE_INPUT="1", TTR_NET_LOOPBACK="1", TTR_RSPEC_PAGES="0", GT4R_WINDOW="960x540", TTR_LANGUAGE=language)
 
     def wait_for(self, client, pattern):
         proc, folder = client

@@ -82,7 +82,7 @@ class DiscordTest(unittest.TestCase):
         listener.listen()
         listener.settimeout(30)
         env = dict(os.environ, XDG_RUNTIME_DIR=str(folder), TTR_DATA_DIR=str(folder),
-                   TTR_NET_LOOPBACK="1", TTR_TRACE_ONLINE="1", TTR_DISCORD="1" if allow else "0",
+                   TTR_NET_LOOPBACK="1", TTR_RSPEC_PAGES="0", TTR_TRACE_ONLINE="1", TTR_DISCORD="1" if allow else "0",
                    GT4R_WINDOW="720x405")
         proc = self.spawn(folder, [APP, DISC, *args, "--keys", keys or f"wait{frames}",
                                    "--shot", folder / "end.png", "--shot-frame", str(frames),

@@ -3,7 +3,7 @@
 # Tourist Trophy R-Spec
 
 [**Downloads**](https://github.com/sxdot/GT4-revisited/releases) ·
-[Supported discs](#discs) · [Player guide](docs/GAME.md) · [Online battle](docs/ONLINE.md) ·
+[Supported discs](#discs) · [Player guide](docs/GAME.md) · [Online battle](docs/ONLINE.md) · [R-Spec Menu](docs/RSPEC_MENU.md) ·
 [How it works](#how-it-works) · [Build from source](#building) · [Discord](https://discord.gg/FAaYMn8AFM)
 
 Tourist Trophy R-Spec is an open-source, native reimplementation of *Tourist Trophy*.
