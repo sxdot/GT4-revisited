@@ -160,6 +160,7 @@ tuck. Strict Judgment also disables weight shifts.
 | Tuck | R1 | L2 |
 | Shift down / up with manual transmission | Square / Cross | L1 / R1 |
 | Look back | R3 | Circle |
+| Walk the bike backward (hold at a stop) | L1 | Triangle |
 | Change view | Triangle or Select | Select |
 | Toggle the loaded ghost | D-pad up | R3 |
 | Pause or resume | Start | Start |
