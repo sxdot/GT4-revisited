@@ -834,7 +834,7 @@
              LOG_WARN("Save folder: %s: %s", a.c_str(), why.c_str());
 --- a/screen_settings.cpp
 +++ b/screen_settings.cpp
-@@ -3,24 +3,24 @@
+@@ -3,24 +3,25 @@
  // applied at once, except where a row says when.
  
  #include "gt4r/app/app.h"
@@ -853,6 +853,7 @@
  #include "gt4r/app/settings_vr.h"
  #include "gt4r/app/page.h"
 -#include "gt4r/app/presence.h"
++#include "rspec/rspec_face.h"
  #include "gt4r/app/text_field.h"
 -#include "gt4r/app/updates.h"
  #include "gt4r/app/texture_dump.h"
@@ -863,7 +864,7 @@
  #include "race/custom_cameras.h"
  
  #include "app/frame_rate_choices.h"
-@@ -102,7 +102,9 @@
+@@ -102,7 +103,9 @@
      enum Page { kDisplay, kAudio, kControls, kViews, kDisc, kMods, kTouch, kPages };
      static_assert(int(kDisplay) == kDisplayPage && int(kMods) == kModsPage && int(kDisc) == kDiscPage);
  
@@ -874,7 +875,7 @@
  
      bool landscape_ui() const override { return true; }
      bool menu_input_any_device() const override { return true; }
-@@ -112,7 +114,7 @@
+@@ -112,7 +115,7 @@
  
      void on_event(App& app, const SDL_Event& e) override {
          if (name_field_.active()) return name_field_.event(e);
@@ -883,7 +884,7 @@
              const bool was_focused = sections_.focused;
              if (int d = sections_.key_event(e, app.menu())) return turn_by(app, d, sections_.focused);
              if (was_focused && !sections_.focused) rows_.reveal();
-@@ -122,7 +124,8 @@
+@@ -122,7 +125,8 @@
          if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) look_again_ = true;
      }
  
@@ -893,7 +894,7 @@
          if (!install_.empty()) {
              const std::string path = std::move(install_);
              install_.clear();
-@@ -132,27 +135,39 @@
+@@ -132,27 +136,39 @@
          poll_music_pick(app);
          poll_save_pick(app);
          poll_camera_file(app);
@@ -939,7 +940,7 @@
          if (rows_.choosing()) {
              rows_.update(app);
              return build(app);
-@@ -187,8 +202,13 @@
+@@ -187,8 +203,13 @@
              page_header(app, ui, "SETTINGS", "Camera name");
              return name_field_.draw(ui);
          }
@@ -954,7 +955,7 @@
                      sub ? kNames[page_] : "Back");
          UiRect area = gt3r::menu_body(ui);
          if (!sub) {
-@@ -215,6 +235,34 @@
+@@ -215,6 +236,34 @@
  private:
      static constexpr const char* kNames[kPages] = {"Display", "Audio", "Controls", "Views & replays", "Disc & saves", "Mods", "Touch"};
  
@@ -989,7 +990,7 @@
      // Keep the public page numbers stable for launch shortcuts.
      static constexpr Page kTouchOrder[] = {kDisplay, kAudio, kControls, kTouch, kViews, kDisc, kMods};
      int section(App& app) const {
-@@ -367,12 +415,9 @@
+@@ -367,12 +416,9 @@
          // and the 3D resolution, measured in a copy of the game.
          if (gt3r::platform::device_test_available()) {
              const App::DeviceTestStatus t = app.device_test_status();
@@ -1005,7 +1006,7 @@
              r.enabled = app.gpu() != nullptr && app.disc() && !t.running;
          }
          const std::vector<int> levels = app.gpu() ? app.gpu()->msaa_levels() : std::vector<int>{1, 2, 4, 8};
-@@ -406,7 +451,7 @@
+@@ -406,7 +452,7 @@
              .enabled = app.gpu() && app.gpu()->texture_compression_supported();
          int pw = 0, ph = 0;
          SDL_GetWindowSizeInPixels(app.window(), &pw, &ph);
@@ -1014,7 +1015,7 @@
          const std::vector<settings::Resolution> sizes = settings::resolutions(automatic, v.dynamic_resolution ? std::max(automatic, gt3r::platform::dynamic_ceiling(pw, ph)) : automatic,
                                                                                gt3r::platform::supersample_limit(float(pw), float(ph)));
          names.clear();
-@@ -423,12 +468,18 @@
+@@ -423,12 +469,18 @@
          rows_.choice("Tire smoke quality", {smoke_auto, "Full", "Reduced"}, size_t(v.smoke_picture),
                       [set](size_t i) { set([&](auto& n) { n.smoke_picture = settings::SmokePicture(i); }); })
              .enabled = app.gpu() != nullptr;
@@ -1035,7 +1036,7 @@
                                        [set](size_t i) { set([&](auto& n) { n.car_reflections = settings::CarReflections(i); }); });
              r.enabled = app.gpu() != nullptr;
              if (const std::string note = gt3r::render::car_reflections_note(v.car_reflections, mobile, stencil, supported); !note.empty()) r.tag = note;
-@@ -438,29 +489,20 @@
+@@ -438,29 +490,20 @@
                       {gt3r::platform::is_mobile() ? "Automatic (grouped)" : "Automatic (original order)", "Grouped", "Original order"},
                       size_t(v.scenery_sort), [set](size_t i) { set([&](auto& n) { n.scenery_sort = settings::ScenerySort(i); }); })
              .enabled = app.gpu() != nullptr;
@@ -1068,7 +1069,7 @@
          {
              const bool active_vk = app.gpu() != nullptr && app.gpu()->cinema_supported();
              const bool chosen_non_vk = v.gpu == settings::Gpu::Gles || v.gpu == settings::Gpu::GlesDriver || v.gpu == settings::Gpu::Off;
-@@ -583,7 +625,7 @@
+@@ -583,7 +626,7 @@
          std::string shown = app.music_folder();
          while (shown.size() > 1 && (shown.back() == '/' || shown.back() == '\\')) shown.pop_back();
          if (mobile) shown = shown.substr(shown.find_last_of("/\\") + 1);
@@ -1077,7 +1078,7 @@
          if (chosen) folder.other = [a] { a->set_music_folder(""); }, folder.other_hint = "restore default";
          if (!mobile || !chosen) rows_.action("Open music folder", "", mobile ? "open in Files" : "open folder", [this, a] { show(*a, a->music_folder()); });
          // Android: reading audio files not allowed (refused, or turned off in its settings).
-@@ -619,8 +661,22 @@
+@@ -619,8 +662,22 @@
          if (t.running) rows_.info("Running", "");
          else if (t.failed) rows_.info("The benchmark could not finish.", "");
          else if (t.stopped) rows_.info("The benchmark was stopped.", "");
@@ -1102,7 +1103,7 @@
              const gt3r::render::device_test::Result& r = *f->result;
              if (app.device_test_hand_set()) rows_.action("Apply benchmark settings", "", "use", [&app] { app.use_device_result(); });
              rows_.info("Graphics", app.device_test_gpu());
-@@ -642,8 +698,9 @@
+@@ -642,8 +699,9 @@
              const std::string msaa = value("msaa");
              row("Anti-aliasing", "msaa", msaa.empty() || msaa == "1" ? "None" : msaa + "x MSAA");
              const std::string detail = value("car_detail");
@@ -1113,7 +1114,7 @@
              // Lighting and ray tracing: tried where the passes run, when the highest settings hold 60 fps.
              const std::string lighting = value("lighting_shading"), rt = value("ray_tracing");
              if (lighting.empty()) {
-@@ -660,7 +717,6 @@
+@@ -660,7 +718,6 @@
              if (app.video().dynamic_resolution)
                  rows_.info("Minimum resolution", settings::percent(r.low_floor ? gt3r::platform::kMinRenderScale : gt3r::render::DynamicScale::kMin));
          }
@@ -1121,7 +1122,7 @@
      }
  
      static constexpr const char* kSongListRow = "Custom playlist";
-@@ -689,7 +745,7 @@
+@@ -689,7 +746,7 @@
      }
  
      void poll_music_pick(App& app) {
@@ -1130,7 +1131,7 @@
          // (also a picker left open by an earlier Settings page: answered here)
          const std::optional<gt3r::platform::FolderAnswer> answer = gt3r::platform::take_folder_pick();
          if (!answer) return;
-@@ -723,8 +779,12 @@
+@@ -723,8 +780,12 @@
          gt3r::InputManager& in = app.input();
          // (a touch screen's on-screen controls are player 1's whenever no controller is)
          const std::string first = in.device_name(0);
@@ -1145,7 +1146,7 @@
          const auto keep = [a] {
              input::save_config(a->input(), a->config());
              a->save_config();
-@@ -805,9 +865,9 @@
+@@ -805,9 +866,9 @@
          config_row(app, "Camera shake", "cameras", "in_car_shake", {{"off", "Off"}, {"on", "Original"}}, "on");
          your_cameras(app, cams);
          rows_.heading("Replays");
@@ -1158,7 +1159,7 @@
          const std::vector<std::pair<std::string, std::string>> drawn{{"off", "Off"}, {"on", "On"}};
          const bool full_lighting = app.effect_settings().use_full_lighting() &&
                                     app.gpu() && app.gpu()->cinema_supported() &&
-@@ -840,7 +900,7 @@
+@@ -840,7 +901,7 @@
              });
          }
          const bool disc = app.db() != nullptr, room = int(cams.size()) < gt3r::race::CustomCamera::kMaxCameras;
@@ -1167,7 +1168,7 @@
              gt3r::race::CustomCamera c;
              c.id = gt3r::race::new_custom_camera_id(cams);
              c.name = gt3r::race::new_custom_camera_name(cams);
-@@ -853,7 +913,7 @@
+@@ -853,7 +914,7 @@
              camera_file_.open_file(*a, kCameraFilters, int(SDL_arraysize(kCameraFilters)));
          });
          in.enabled = room && !camera_file_.waiting();
@@ -1176,7 +1177,7 @@
          out.enabled = !cams.empty() && !camera_file_.waiting();
      }
  
-@@ -875,7 +935,7 @@
+@@ -875,7 +936,7 @@
              n[i].enabled = v == 1;
              store(n);
          });
@@ -1185,7 +1186,7 @@
          edit.enabled = app.db() != nullptr;
          rows_.info("Order", std::to_string(i + 1) + " of " + std::to_string(cams.size()) + ", after the built-in views");
          PageRow& up = rows_.action("Move earlier", "Move up in the camera list", "move", [cams, i, store] {
-@@ -979,11 +1039,6 @@
+@@ -979,11 +1040,6 @@
                  rows_.info("Disc status", "Missing data").bad = true;
                  for (const std::string& line : Ui::wrap(d.problem, 560)) rows_.info(line, "");
              }
@@ -1197,7 +1198,7 @@
          }
          rows_.action("Open disc image", "ISO or CHD", "choose file", [a] { a->show_open_dialog(); });
          if (!app.last_error().empty()) {
-@@ -1002,26 +1057,16 @@
+@@ -1002,26 +1058,16 @@
          }
          save_rows(app);
          rows_.action("Saved games", "", "manage saves", [a] { a->push(make_saves_screen(*a)); });
@@ -1234,7 +1235,7 @@
          }
          rows_.heading("Application");
          rows_.choice("Start screen", {"Game", "Home screen"}, app.config().get("game", "start").value_or("game") == "hub", [a](size_t i) {
-@@ -1048,43 +1093,19 @@
+@@ -1048,43 +1094,19 @@
      void about_rows() {
          const gt3r::SourceInfo& src = gt3r::build_info().source;
          rows_.heading("About");
@@ -1289,7 +1290,7 @@
      }
  
      // The save folder: another one (such as one a sync app keeps the same on the player's other devices; Android: any folder its
-@@ -1106,7 +1127,7 @@
+@@ -1106,7 +1128,7 @@
  #endif
              // Phones and tablets: a chosen folder by its name (its path is long), the game's as the Files app shows it.
              if (mobile && !picked) shown = shown.substr(shown.find_last_of("/\\") + 1);
@@ -1298,7 +1299,7 @@
              saves_view_.shown = std::move(shown);
          }
          PageRow& saves = rows_.action("Save folder", saves_view_.shown, "choose folder", [this, a] { choose_save_folder(*a); });
-@@ -1120,7 +1141,7 @@
+@@ -1120,7 +1142,7 @@
      }
  
      void choose_save_folder(App& app) {
@@ -1307,7 +1308,7 @@
          if (app.scripted()) { // (a scripted run's answer: GT4R_DIALOG)
              if (const char* path = SDL_getenv("GT4R_DIALOG")) use_save_folder(app, path);
              return;
-@@ -1175,11 +1196,8 @@
+@@ -1175,11 +1197,8 @@
          const auto add = [&out](const std::string& s) { out += (out.empty() ? "" : ", ") + s; };
          if (!m.files.empty()) add(count_text(m.files.size(), "file", "files"));
          if (!m.makers.empty()) add(count_text(m.makers.size(), "manufacturer", "manufacturers"));
@@ -1320,7 +1321,7 @@
          if (m.texture_count() != 0) add(count_text(m.texture_count(), "texture", "textures"));
          if (!m.shaders.empty()) add(count_text(m.shaders.size(), "shader pass", "shader passes"));
          return out.empty() ? "No supported files found" : out;
-@@ -1198,24 +1216,9 @@
+@@ -1198,24 +1217,9 @@
              });
          }
          rows_.action("Export textures", "Create a texture pack", "export", [this, a] {
@@ -1346,7 +1347,7 @@
          if (!app.vfs() || app.vfs()->mods().empty()) return;
          rows_.heading("Mods higher in the list take priority");
          for (const settings::ModPlace& place : places(app))
-@@ -1276,9 +1279,10 @@
+@@ -1276,9 +1280,10 @@
          mod_makers(app, *m);
          mod_cars(app, *m);
          mod_events(app, *m);
@@ -1359,7 +1360,7 @@
      void mod_shader_errors(App& app, const gt3r::ModInfo& m) {
          gt3r::render::ModShaders* shaders = app.gpu() ? app.gpu()->mod_shaders() : nullptr;
          if (!shaders || !m.active()) return;
-@@ -1288,8 +1292,6 @@
+@@ -1288,8 +1293,6 @@
              rows_.info((slash == std::string::npos ? e.path : e.path.substr(slash + 1)) + " is not drawn", e.message.substr(0, e.message.find('\n')));
          }
      }
@@ -1368,7 +1369,7 @@
      void mod_events(App& app, const gt3r::ModInfo& m) {
          if (m.events.empty()) return;
          rows_.heading("Events");
-@@ -1299,7 +1301,7 @@
+@@ -1299,7 +1302,7 @@
              return;
          }
          if (sdb->prologue()) {
@@ -1377,7 +1378,7 @@
              return;
          }
          const db::ModEvents& events = sdb->mod_events();
-@@ -1335,7 +1337,7 @@
+@@ -1335,7 +1338,7 @@
              return;
          }
          if (sdb->prologue()) {
@@ -1386,7 +1387,7 @@
              return;
          }
          for (const db::ModMakers::Status& s : sdb->mod_makers().statuses()) {
-@@ -1350,14 +1352,14 @@
+@@ -1350,14 +1353,14 @@
      // A mod's cars (formats/db/mod_cars.h): each one's name, or why it is not in the game.
      void mod_cars(App& app, const gt3r::ModInfo& m) {
          if (m.cars.empty()) return;
@@ -1404,7 +1405,7 @@
              return;
          }
          for (const db::ModCarStatus& c : sdb->mod_cars().statuses()) {
-@@ -1404,18 +1406,6 @@
+@@ -1404,18 +1407,6 @@
          job_ = std::make_unique<InstallJob>(path, app.mods_dir(), app.data_dir() + "mods-staging");
      }
  
@@ -1423,7 +1424,7 @@
      static std::string dump_dir(App& app) { return app.data_dir() + "textures/" + app.disc()->info().key; }
  
      void poll(App& app) {
-@@ -1424,14 +1414,6 @@
+@@ -1424,14 +1415,6 @@
              if (!error.empty()) say(error, true);
              else if (!path.empty()) install(app, path);
          }
@@ -1438,7 +1439,7 @@
          if (dump_.finished()) {
              std::string message = dump_.message();
              const bool ok = dump_.ok();
-@@ -1480,6 +1462,8 @@
+@@ -1480,6 +1463,8 @@
          std::optional<gt3r::platform::DiscRecord> record;
      };
  
@@ -1447,7 +1448,7 @@
      bool scripted_ = false;
      int page_ = 0, list_row_ = 0, list_first_ = 0;
      bool look_again_ = true, discs_known_ = false, message_bad_ = false, previewing_ = false, asked_ = false;
-@@ -1498,7 +1482,6 @@
+@@ -1498,7 +1483,6 @@
          bool reachable = true;
      } saves_view_;
      bool save_picking_ = false;
@@ -1455,7 +1456,7 @@
      std::unique_ptr<InstallJob> job_;
      TextureDump dump_;
      std::string install_, message_, mod_;
-@@ -1515,4 +1498,8 @@
+@@ -1515,4 +1499,8 @@
  
  std::unique_ptr<Screen> make_settings_screen(App& app, int page, const std::string& install) { return std::make_unique<SettingsScreen>(app, page, install); }
  
