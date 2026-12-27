@@ -41,5 +41,3 @@ files first. Re-run **desktop (macos-arm64)** on the original tag run. The depen
 release job checks the tag and existing files, adds the attested ZIP and updates
 `SHA256SUMS`. It preserves release notes and existing binaries. If only the checksum
 upload failed, re-run **release** alone.
-
-## Discord announcements

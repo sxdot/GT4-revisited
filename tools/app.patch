@@ -1,27 +1,27 @@
 --- a/app_identity.h
 +++ b/app_identity.h
 @@ -2,7 +2,7 @@
-
+ 
  // The app's name where a player or a log reader sees it: the window, the system's app name, message boxes, the log, and
  // what the engine says for the app (its base/app_identity.h: the log's file names and first line, the text a host sends a
 -// player whose game is too old). gt4r.log and gt4r.prev.log in the data folder.
 +// player whose game is too old). ttr.log and ttr.prev.log in the data folder.
-
+ 
  #include "gt4r_version.h"
-
+ 
 @@ -13,11 +13,11 @@
-
+ 
  namespace gt4r {
-
+ 
 -inline constexpr const char* kAppName = "GT4 Revisited";
 -inline constexpr const char* kAppId = "org.gt4revisited.gt4r";
 +inline constexpr const char* kAppName = "Tourist Trophy R-Spec";
 +inline constexpr const char* kAppId = "org.ttrspec.ttr";
-
+ 
  // Once, first thing at start (before the log file opens).
 -inline void name_the_engine() { gt3r::set_app_identity({kAppName, GT4R_VERSION, "gt4r"}); }
 +inline void name_the_engine() { gt3r::set_app_identity({kAppName, GT4R_VERSION, "ttr"}); }
-
+ 
  // The log's file name in the data folder: this session's, or the one before.
  inline std::string log_file_name(bool previous) { return gt3r::log_file::file_name(previous); }
 --- a/app.h
@@ -87,14 +87,14 @@
 -#include "gt4r/app/online.h"
 -#include "gt4r/app/presence.h"
 -#include "gt4r/app/updates.h"
-
+ 
  #include "gt4r/formats/course/course_recipe.h"
  #include "gt4r/input/player_controls.h"
  #include "gt4r/menu/game.h"
  #include "gt4r/save/host_files.h"
 -#include "gt4r/menu/program_tables.h"
 -#include "gt4r/race/car_liveries.h"
-
+ 
  #include "app/button_prompts.h"
  #include "app/online_lobby.h"
  #include "net/join_link.h"
@@ -106,7 +106,7 @@
 @@ -82,6 +82,15 @@
  };
  #endif
-
+ 
 +// Discord's URL only wakes the game. The join itself arrives over IPC.
 +// Keep both registered schemes out of the disc picker, even for a bad link.
 +bool app_url(const char* path) {
@@ -121,7 +121,7 @@
  // frames fall out of step with what goes by the clock. The process says it is doing work the
 @@ -129,7 +138,7 @@
  bool started_by_launcher() { return launcher_flag(SDL_getenv("RECOMPLAUNCHER")); }
-
+ 
  std::string user_data_dir() {
 -    std::string dir = named_data_dir(SDL_getenv("GT4R_DATA_DIR"), SDL_getenv("RECOMPLAUNCHER_DATA"));
 +    std::string dir = named_data_dir(SDL_getenv("TTR_DATA_DIR"), SDL_getenv("RECOMPLAUNCHER_DATA"));
@@ -212,7 +212,7 @@
 +    }
      load_settings();
      if (mobile) video_.fullscreen = true; // (phones and tablets: the whole screen, without the system's bars)
-
+ 
 @@ -344,7 +364,7 @@
      gpu.pipeline_cache = user_data_dir() + "vulkan_pipelines.cache";
      gpu.angle = video_.gpu != settings::Gpu::GlesDriver;
@@ -242,7 +242,7 @@
      thermal_start();
 @@ -413,15 +433,15 @@
      dialog_mutex_ = SDL_CreateMutex();
-
+ 
      std::string disc_path;
 -    gt3r::LaunchSession online;
      for (int i = 1; i < argc; ++i) {
@@ -398,7 +398,7 @@
 +            else if (config_.get("game", "start").value_or("game") != "hub") push(make_game_screen(*this)); // the game from power on
          }
      }
-
+ 
      apply_screen_changes();
 -    updates().poll(*this);
      if (vfs_ && pcsx2_relister_.finish(*vfs_)) use_texture_packs(); // (a registered pack's pictures changed)
@@ -430,7 +430,7 @@
              const bool holds = (!scripted_ && !device_testing() && !benchmark_) || gt3r::ShaderWait::test_delay_ms() > 0;
              const bool held = gpu_ && shader_wait_.frame(holds && disc_, gpu_->warm_progress(), menu_, dt);
              if (!was_waiting && !held) top->update(*this, dt);
-@@ -993,7 +1000,6 @@
+@@ -994,7 +1001,6 @@
      if (held) shader_wait_.render(*ui_);
      else if (!screens_.empty()) screens_.back()->render(*this, *ui_);
      draw_parting();
@@ -438,7 +438,7 @@
      if (touch_ui_) {
          touch_.set_safe_area(safe_area_window());
          touch_.render(*ui_);
-@@ -1029,8 +1035,8 @@
+@@ -1030,8 +1036,8 @@
          char stamp[40];
          const std::time_t t = std::time(nullptr);
          std::strftime(stamp, sizeof stamp, "%Y-%m-%d %H.%M.%S", std::localtime(&t));
@@ -449,7 +449,7 @@
          save_screenshot(path);
      }
      if (gamma_frame_) gamma_pass_->end(video_.gamma); // (after the pictures: they keep the game's own colors)
-@@ -1101,7 +1107,7 @@
+@@ -1102,7 +1108,7 @@
      if (benchmark_) {
          benchmark_->note_frame(now, end_ticks_, double(end_ticks_ - now) / 1e6, double(update_end - update_start) / 1e6,
                                 double(render_end - render_start) / 1e6, present_ms, gpu_ ? gpu_->render_scale() : 0.0f);
@@ -458,9 +458,9 @@
      }
      if (double(end_ticks_ - before_present) / 1e6 > 250) LOG_WARN("Frame %d: presenting took %.0f ms", frame_, double(end_ticks_ - before_present) / 1e6);
      const gt3r::hitch::Phases phases{now, input_start, update_start, update_end, render_start, before_present};
-@@ -1119,6 +1125,10 @@
+@@ -1120,6 +1126,10 @@
  }
-
+ 
  SDL_AppResult App::event(const SDL_Event& e) {
 +    if (e.type == SDL_EVENT_DROP_FILE && e.drop.data && app_url(e.drop.data)) {
 +        gt3r::net::join_links().add(e.drop.data);
@@ -469,7 +469,7 @@
      if (e.type == SDL_EVENT_QUIT) {
          if (!screens_.empty()) screens_.back()->on_quit(*this);
          return SDL_APP_SUCCESS;
-@@ -1140,10 +1150,7 @@
+@@ -1141,10 +1151,7 @@
      if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) input_->window_focus_gained();
      if (audio_ && (e.type == SDL_EVENT_AUDIO_DEVICE_ADDED || e.type == SDL_EVENT_AUDIO_DEVICE_REMOVED)) audio_->device_event(e);
      mouse_event(e);
@@ -481,15 +481,15 @@
          const std::string path = e.drop.data;
          const bool zip = path.size() > 4 && gt3r::to_lower(path.substr(path.size() - 4)) == ".zip";
          if (!zip) request_disc(path);
-@@ -1204,7 +1211,6 @@
+@@ -1205,7 +1212,6 @@
  }
-
+ 
  void App::screen_event(const SDL_Event& e) {
 -    if (updates().modal()) return;
      if (shader_wait_.active()) shader_wait_.on_event(e);
      else if (!screens_.empty()) screens_.back()->on_event(*this, e);
  }
-@@ -1247,7 +1253,7 @@
+@@ -1248,7 +1254,7 @@
      if (benchmark_ && !benchmark_->write_result(*this)) LOG_ERROR("Benchmark: could not write %s", benchmark_->config().output_path.c_str());
      if (profile_report_on_exit_ && gt3r::global_profiler().frame_count() > 0)
          LOG_INFO("\n%s", gt3r::global_profiler().format_report().c_str());
@@ -498,7 +498,7 @@
      // The device test's copy ended before its result (the player closed it): a stop, not a failure.
      if (device_runner_ && !device_runner_->done()) device_runner_->stop();
      recorder_.reset(); // (the video and its sound closed)
-@@ -1289,7 +1295,7 @@
+@@ -1290,7 +1296,7 @@
      // Its time from the first drawing, a frame's step at most a 30th of a second (the race's first pictures may be long ones:
      // the fade is seen whole).
      const Uint64 now = SDL_GetTicksNS();
@@ -519,13 +519,13 @@
 +        chooser_.game = "Tourist Trophy";
          chooser_.version = "v" GT4R_VERSION;
      }
-
+ 
 --- a/device_test.cpp
 +++ b/device_test.cpp
 @@ -22,23 +22,18 @@
-
+ 
  namespace dt = gt3r::render::device_test;
-
+ 
 -// The scene: Tsukuba in the wet with six cars, the computer driving, from a second after the start with the field ahead in
 -// the chase view and their spray behind them; no display. The section after the lead-in is the heaviest of the first 25 s,
 -// its load even within 6% (a Galaxy A15). Prologue has no wet Tsukuba: its dry one, the heaviest of its courses measured.
@@ -557,7 +557,7 @@
      if (ray_tracing) {
          p.best.emplace_back("lighting_shading", "original");
          p.best.emplace_back("ray_tracing", "off");
-@@ -58,16 +53,8 @@
+@@ -58,18 +53,10 @@
          if (args[i] == "--device-test-at") device_test_at_ = std::sscanf(args[i + 1].c_str(), "%d,%d", &device_test_x_, &device_test_y_) == 2;
      }
      if (device_test_file_.empty()) return false;
@@ -566,15 +566,17 @@
 -    else device_test_scene_given_ = true;
 +    if (std::find(args.begin(), args.end(), "--device-test-current") != args.end()) device_mode_ = dt::Mode::Current;
      return true;
--}
--
+ }
+ 
 -void App::device_test_scene() {
 -    // The scene, unless a run asks for another (GT4R_RACE in the environment, for measuring other courses).
 -    if (device_test_scene_given_) return;
 -    SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "GT4R_RACE", db() && db()->prologue() ? kPrologueScene : kScene, true);
- }
-
+-}
+-
  void App::device_test_setup() {
+     if (!gpu_) {
+         LOG_WARN("Device test: no 3D renderer");
 @@ -84,12 +71,12 @@
          if (device_test_at_) SDL_SetWindowPosition(window_, device_test_x_, device_test_y_);
          SDL_SyncWindow(window_);
@@ -677,7 +679,7 @@
 @@ -168,7 +172,7 @@
      gpu_->set_render_scale(s);
  }
-
+ 
 -void App::start_device_test() {
 +void App::start_device_test(DeviceTestMode mode) {
      if (!disc_ || device_testing() || device_launcher_.state() == dt::Launcher::State::Running) return;
@@ -691,7 +693,7 @@
 +    device_mode_ = mode;
 +    device_launcher_.start(std::move(args), result_path(data_dir_, mode), mode);
  }
-
+ 
  void App::poll_device_test() {
 @@ -195,9 +200,9 @@
      }
@@ -709,23 +711,23 @@
 @@ -228,8 +233,8 @@
      return s;
  }
-
+ 
 -const dt::FileState* App::device_test_result() const {
 -    const dt::FileState& f = device_result_;
 +const dt::FileState* App::device_test_result(DeviceTestMode mode) const {
 +    const dt::FileState& f = mode == dt::Mode::Current ? device_current_ : device_result_;
      return f.status == dt::FileState::Status::Done && f.result && f.device == device_text_ ? &f : nullptr;
  }
-
+ 
 @@ -240,14 +245,19 @@
-
+ 
  int App::device_test_hand_set() const {
      const dt::FileState* f = device_test_result();
 -    return f ? dt::hand_set_count(config_, *f->result) : 0;
 +    if (!f || !f->result->calibrated()) return 0;
 +    return dt::hand_set_count(config_, *f->result) + int(video_.render_scale.has_value()) + int(!video_.dynamic_resolution);
  }
-
+ 
  void App::use_device_result() {
      const dt::FileState* f = device_test_result();
 -    if (!f) return;
@@ -741,7 +743,7 @@
      save_config();
 @@ -255,14 +265,31 @@
  }
-
+ 
  void App::load_device_result() {
 -    device_result_ = {};
 -    if (std::optional<gt3r::IniDocument> doc = gt3r::IniDocument::load(result_path(data_dir_))) device_result_ = dt::read_file(*doc);
@@ -765,7 +767,7 @@
 +    if (auto value = device_value("car_reflections")) return *value != "off";
 +    return gt3r::to_lower(config_.get("video", "car_reflections").value_or("auto")) != "off";
  }
-
+ 
  std::optional<std::string> App::device_value(const std::string& key) const {
      // (a benchmark run with its own settings: none of this device's Automatic choices)
      if (benchmark_ && benchmark_->config().settings_profile == gt3r::benchmark::SettingsProfile::Canonical) return std::nullopt;
@@ -795,7 +797,7 @@
      dynamic_.reset(top, hz, scale, lowest);
      if (rates_.draw > 0) dynamic_.set_refresh(hz, float(rates_.draw));
 @@ -265,6 +266,12 @@
-
+ 
  // The picture of the frame being drawn: the game's (Screen::follows_aspect) as wide as the aspect ratio makes it (a race's picture,
  // Screen::view_fills_narrow, with fill down to 1:1). Revisited pages use the full window and adapt to the input device.
 +SDL_Point App::menu_model_size(const SDL_FRect& dst) const {
@@ -834,7 +836,7 @@
 +++ b/screen_settings.cpp
 @@ -3,24 +3,24 @@
  // applied at once, except where a row says when.
-
+ 
  #include "gt4r/app/app.h"
 +#include "game/ride_controls.h"
 +#include "game/screens.h"
@@ -859,20 +861,57 @@
  #include "disc/disc.h"
 -#include "formats/pcsx2_textures.h"
  #include "race/custom_cameras.h"
-
+ 
  #include "app/frame_rate_choices.h"
-@@ -99,7 +99,9 @@
+@@ -102,7 +102,9 @@
      enum Page { kDisplay, kAudio, kControls, kViews, kDisc, kMods, kTouch, kPages };
      static_assert(int(kDisplay) == kDisplayPage && int(kMods) == kModsPage && int(kDisc) == kDiscPage);
-
+ 
 -    SettingsScreen(App& app, int page, std::string install) : scripted_(app.scripted()), page_(std::clamp(page, 0, int(kPages) - 1)), install_(std::move(install)) {}
 +    SettingsScreen(App& app, int page, std::string install, std::shared_ptr<GameOptions> controls = {})
 +        : game_options_(std::move(controls)), scripted_(app.scripted()),
 +          page_(std::clamp(page, 0, int(kPages) - 1)), install_(std::move(install)) {}
-
+ 
      bool landscape_ui() const override { return true; }
      bool menu_input_any_device() const override { return true; }
-@@ -141,7 +143,7 @@
+@@ -112,7 +114,7 @@
+ 
+     void on_event(App& app, const SDL_Event& e) override {
+         if (name_field_.active()) return name_field_.event(e);
+-        if (!sub_page() && !rows_.choosing() && !question_.open() && !job_ && !dump_.running()) {
++        if (!native() && !sub_page() && !rows_.choosing() && !question_.open() && !job_ && !dump_.running()) {
+             const bool was_focused = sections_.focused;
+             if (int d = sections_.key_event(e, app.menu())) return turn_by(app, d, sections_.focused);
+             if (was_focused && !sections_.focused) rows_.reveal();
+@@ -122,7 +124,8 @@
+         if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) look_again_ = true;
+     }
+ 
+-    void update(App& app, double) override {
++    void update(App& app, double dt) override {
++        NativePage::ready(app);
+         if (!install_.empty()) {
+             const std::string path = std::move(install_);
+             install_.clear();
+@@ -132,27 +135,39 @@
+         poll_music_pick(app);
+         poll_save_pick(app);
+         poll_camera_file(app);
+-        if (name_field_.active()) return name_camera(app);
++        if (name_field_.active()) return name_camera(app), still(app, dt);
+         if (look_again_ && !job_ && !dump_.running()) {
+             look_again_ = false;
+             discs_known_ = false;
+             if (page_ == kMods) app.rescan_mods();
+             if (page_ == kAudio) app.follow_music_folder(true); // (songs copied in meanwhile)
+         }
+-        if (question_.open()) return question_.update(app);
+-        if (job_ && job_->stage() != InstallJob::Stage::Planned) return; // (unpacking: it waits)
++        if (question_.open()) {
++            question_.update(app);
++            return still(app, dt);
++        }
++        if (job_ && job_->stage() != InstallJob::Stage::Planned) return still(app, dt); // (unpacking: it waits)
          const MenuInput& m = app.menu();
          // (a benchmark run from here that ends with a result: its results page)
          const bool bench_running = app.device_test_status().running;
@@ -881,16 +920,76 @@
          bench_running_ = bench_running;
          if (dump_.running()) {
              if (m.pressed(PadButton::Triangle)) dump_.cancel();
-@@ -185,7 +187,7 @@
+             for (const auto& a : app.pointer())
+-                if (a.kind == Pointer::Kind::Click && stop_.contains(a.x, a.y)) dump_.cancel();
+-            return;
++                if (a.kind == Pointer::Kind::Click && (native() || stop_.contains(a.x, a.y))) dump_.cancel();
++            return still(app, dt);
+         }
+         build(app);
++        if (native()) {
++            const NativePage::Did did = native_.update(app, dt, look(app), rows_);
++            if (native()) {
++                sections_.focused = false;
++                if (did.tab >= 0 && did.tab < tab_count(app) && !sub_page()) turn_to(app, page_at(app, did.tab));
++                if (did.back) return back(app);
++                return build(app);
++            }
++        }
+         if (rows_.choosing()) {
+             rows_.update(app);
+             return build(app);
+@@ -187,8 +202,13 @@
+             page_header(app, ui, "SETTINGS", "Camera name");
              return name_field_.draw(ui);
          }
++        if (NativePage::ready(app)) {
++            native_.render(app, ui);
++            if (question_.open()) question_.render(ui);
++            return;
++        }
          const bool sub = sub_page();
 -        page_header(app, ui, sub ? page_title_ : "Settings", "GT4 Revisited " GT4R_VERSION,
 +        page_header(app, ui, sub ? page_title_ : "Settings", "Tourist Trophy R-Spec " GT4R_VERSION,
                      sub ? kNames[page_] : "Back");
          UiRect area = gt3r::menu_body(ui);
          if (!sub) {
-@@ -368,12 +370,9 @@
+@@ -215,6 +235,34 @@
+ private:
+     static constexpr const char* kNames[kPages] = {"Display", "Audio", "Controls", "Views & replays", "Disc & saves", "Mods", "Touch"};
+ 
++    // ---- On the game's own page (rspec/rspec_face.h) ----
++
++    // (the on-screen keyboard of a name is the app's, on its own page)
++    bool native() const { return NativePage::on() && !name_field_.keyboard_open(); }
++    // The page goes on while something else takes the keys.
++    void still(App& app, double dt) {
++        if (!native()) return;
++        build(app);
++        native_.update(app, dt, look(app), rows_, false);
++    }
++    static int tab_count(App& app) { return app.touch_ui() ? int(kPages) : int(kTouch); }
++    NativePage::Look look(App& app) const {
++        NativePage::Look l;
++        const bool sub = sub_page();
++        l.place = sub ? "settings/" + std::to_string(page_) : std::string("settings");
++        l.title = "Settings", l.tab = section(app), l.side = "Tourist Trophy R-Spec " GT4R_VERSION;
++        l.window = sub ? page_title_ : std::string(kNames[page_]);
++        if (!sub)
++            for (int i = 0; i < tab_count(app); ++i) l.tabs.push_back(kNames[page_at(app, i)]);
++        l.message = message_, l.bad = message_bad_;
++        if (page_ == kMods && mod_.empty() && app.vfs() && app.vfs()->mods().empty()) l.help = "No mods are installed.";
++        if (name_field_.active()) l.typing = "Type its name, then Enter", l.typed = name_field_.text + "_";
++        if (job_ && job_->stage() != InstallJob::Stage::Planned) l.work = job_->stage() == InstallJob::Stage::Reading ? "Reading the archive" : "Installing", l.work_part = job_->progress();
++        if (dump_.running()) l.work = "Saving the textures (" + std::to_string(dump_.saved()) + ")", l.work_part = dump_.progress(), l.work_hint = "Triangle or a click stops it";
++        return l;
++    }
++    NativePage native_;
++
+     // Keep the public page numbers stable for launch shortcuts.
+     static constexpr Page kTouchOrder[] = {kDisplay, kAudio, kControls, kTouch, kViews, kDisc, kMods};
+     int section(App& app) const {
+@@ -367,12 +415,9 @@
          // and the 3D resolution, measured in a copy of the game.
          if (gt3r::platform::device_test_available()) {
              const App::DeviceTestStatus t = app.device_test_status();
@@ -906,7 +1005,7 @@
              r.enabled = app.gpu() != nullptr && app.disc() && !t.running;
          }
          const std::vector<int> levels = app.gpu() ? app.gpu()->msaa_levels() : std::vector<int>{1, 2, 4, 8};
-@@ -407,7 +406,7 @@
+@@ -406,7 +451,7 @@
              .enabled = app.gpu() && app.gpu()->texture_compression_supported();
          int pw = 0, ph = 0;
          SDL_GetWindowSizeInPixels(app.window(), &pw, &ph);
@@ -915,7 +1014,7 @@
          const std::vector<settings::Resolution> sizes = settings::resolutions(automatic, v.dynamic_resolution ? std::max(automatic, gt3r::platform::dynamic_ceiling(pw, ph)) : automatic,
                                                                                gt3r::platform::supersample_limit(float(pw), float(ph)));
          names.clear();
-@@ -424,12 +423,18 @@
+@@ -423,12 +468,18 @@
          rows_.choice("Tire smoke quality", {smoke_auto, "Full", "Reduced"}, size_t(v.smoke_picture),
                       [set](size_t i) { set([&](auto& n) { n.smoke_picture = settings::SmokePicture(i); }); })
              .enabled = app.gpu() != nullptr;
@@ -936,7 +1035,7 @@
                                        [set](size_t i) { set([&](auto& n) { n.car_reflections = settings::CarReflections(i); }); });
              r.enabled = app.gpu() != nullptr;
              if (const std::string note = gt3r::render::car_reflections_note(v.car_reflections, mobile, stencil, supported); !note.empty()) r.tag = note;
-@@ -439,29 +444,20 @@
+@@ -438,29 +489,20 @@
                       {gt3r::platform::is_mobile() ? "Automatic (grouped)" : "Automatic (original order)", "Grouped", "Original order"},
                       size_t(v.scenery_sort), [set](size_t i) { set([&](auto& n) { n.scenery_sort = settings::ScenerySort(i); }); })
              .enabled = app.gpu() != nullptr;
@@ -955,7 +1054,7 @@
 +        rows_.choice("Menu bike reflections", {stage_auto, "Enhanced", "Original"}, size_t(v.menu_car_stage),
                       [set](size_t i) { set([&](auto& n) { n.menu_car_stage = settings::MenuCarStage(i); }); })
              .enabled = app.gpu() != nullptr;
-
+ 
          const std::string detail_auto = app.automatic_value("car_detail", "original");
 -        rows_.choice("Car detail in races", {detail_auto == "full" ? "Automatic (Full)" : detail_auto == "high" ? "Automatic (High)" : "Automatic (Original)", "Original", "High", "Full"},
 +        rows_.choice("Bike detail in races", {detail_auto == "full" ? "Automatic (Full)" : detail_auto == "high" ? "Automatic (High)" : "Automatic (Original)", "Original", "High", "Full"},
@@ -969,7 +1068,7 @@
          {
              const bool active_vk = app.gpu() != nullptr && app.gpu()->cinema_supported();
              const bool chosen_non_vk = v.gpu == settings::Gpu::Gles || v.gpu == settings::Gpu::GlesDriver || v.gpu == settings::Gpu::Off;
-@@ -584,7 +580,7 @@
+@@ -583,7 +625,7 @@
          std::string shown = app.music_folder();
          while (shown.size() > 1 && (shown.back() == '/' || shown.back() == '\\')) shown.pop_back();
          if (mobile) shown = shown.substr(shown.find_last_of("/\\") + 1);
@@ -978,7 +1077,7 @@
          if (chosen) folder.other = [a] { a->set_music_folder(""); }, folder.other_hint = "restore default";
          if (!mobile || !chosen) rows_.action("Open music folder", "", mobile ? "open in Files" : "open folder", [this, a] { show(*a, a->music_folder()); });
          // Android: reading audio files not allowed (refused, or turned off in its settings).
-@@ -620,8 +616,22 @@
+@@ -619,8 +661,22 @@
          if (t.running) rows_.info("Running", "");
          else if (t.failed) rows_.info("The benchmark could not finish.", "");
          else if (t.stopped) rows_.info("The benchmark was stopped.", "");
@@ -1003,7 +1102,7 @@
              const gt3r::render::device_test::Result& r = *f->result;
              if (app.device_test_hand_set()) rows_.action("Apply benchmark settings", "", "use", [&app] { app.use_device_result(); });
              rows_.info("Graphics", app.device_test_gpu());
-@@ -643,8 +653,9 @@
+@@ -642,8 +698,9 @@
              const std::string msaa = value("msaa");
              row("Anti-aliasing", "msaa", msaa.empty() || msaa == "1" ? "None" : msaa + "x MSAA");
              const std::string detail = value("car_detail");
@@ -1014,24 +1113,24 @@
              // Lighting and ray tracing: tried where the passes run, when the highest settings hold 60 fps.
              const std::string lighting = value("lighting_shading"), rt = value("ray_tracing");
              if (lighting.empty()) {
-@@ -661,7 +672,6 @@
+@@ -660,7 +717,6 @@
              if (app.video().dynamic_resolution)
                  rows_.info("Minimum resolution", settings::percent(r.low_floor ? gt3r::platform::kMinRenderScale : gt3r::render::DynamicScale::kMin));
          }
 -        rows_.action("Run again", "", "run", [&app] { app.start_device_test(); }).enabled = app.gpu() != nullptr && app.disc() && !t.running;
      }
-
+ 
      static constexpr const char* kSongListRow = "Custom playlist";
-@@ -690,7 +700,7 @@
+@@ -689,7 +745,7 @@
      }
-
+ 
      void poll_music_pick(App& app) {
 -        if (pack_picking_ || save_picking_) return;
 +        if (save_picking_) return;
          // (also a picker left open by an earlier Settings page: answered here)
          const std::optional<gt3r::platform::FolderAnswer> answer = gt3r::platform::take_folder_pick();
          if (!answer) return;
-@@ -724,8 +734,12 @@
+@@ -723,8 +779,12 @@
          gt3r::InputManager& in = app.input();
          // (a touch screen's on-screen controls are player 1's whenever no controller is)
          const std::string first = in.device_name(0);
@@ -1046,7 +1145,7 @@
          const auto keep = [a] {
              input::save_config(a->input(), a->config());
              a->save_config();
-@@ -806,9 +820,9 @@
+@@ -805,9 +865,9 @@
          config_row(app, "Camera shake", "cameras", "in_car_shake", {{"off", "Off"}, {"on", "Original"}}, "on");
          your_cameras(app, cams);
          rows_.heading("Replays");
@@ -1059,7 +1158,7 @@
          const std::vector<std::pair<std::string, std::string>> drawn{{"off", "Off"}, {"on", "On"}};
          const bool full_lighting = app.effect_settings().use_full_lighting() &&
                                     app.gpu() && app.gpu()->cinema_supported() &&
-@@ -841,7 +855,7 @@
+@@ -840,7 +900,7 @@
              });
          }
          const bool disc = app.db() != nullptr, room = int(cams.size()) < gt3r::race::CustomCamera::kMaxCameras;
@@ -1068,7 +1167,7 @@
              gt3r::race::CustomCamera c;
              c.id = gt3r::race::new_custom_camera_id(cams);
              c.name = gt3r::race::new_custom_camera_name(cams);
-@@ -854,7 +868,7 @@
+@@ -853,7 +913,7 @@
              camera_file_.open_file(*a, kCameraFilters, int(SDL_arraysize(kCameraFilters)));
          });
          in.enabled = room && !camera_file_.waiting();
@@ -1076,8 +1175,8 @@
 +        PageRow& out = rows_.action("Export all cameras", "Save to file", "choose location", [this, a, cams] { export_cameras(*a, cams, "TT R-Spec cameras.ini"); });
          out.enabled = !cams.empty() && !camera_file_.waiting();
      }
-
-@@ -876,7 +890,7 @@
+ 
+@@ -875,7 +935,7 @@
              n[i].enabled = v == 1;
              store(n);
          });
@@ -1086,7 +1185,7 @@
          edit.enabled = app.db() != nullptr;
          rows_.info("Order", std::to_string(i + 1) + " of " + std::to_string(cams.size()) + ", after the built-in views");
          PageRow& up = rows_.action("Move earlier", "Move up in the camera list", "move", [cams, i, store] {
-@@ -980,11 +994,6 @@
+@@ -979,11 +1039,6 @@
                  rows_.info("Disc status", "Missing data").bad = true;
                  for (const std::string& line : Ui::wrap(d.problem, 560)) rows_.info(line, "");
              }
@@ -1098,7 +1197,7 @@
          }
          rows_.action("Open disc image", "ISO or CHD", "choose file", [a] { a->show_open_dialog(); });
          if (!app.last_error().empty()) {
-@@ -1003,26 +1012,16 @@
+@@ -1002,26 +1057,16 @@
          }
          save_rows(app);
          rows_.action("Saved games", "", "manage saves", [a] { a->push(make_saves_screen(*a)); });
@@ -1135,7 +1234,7 @@
          }
          rows_.heading("Application");
          rows_.choice("Start screen", {"Game", "Home screen"}, app.config().get("game", "start").value_or("game") == "hub", [a](size_t i) {
-@@ -1049,43 +1048,19 @@
+@@ -1048,43 +1093,19 @@
      void about_rows() {
          const gt3r::SourceInfo& src = gt3r::build_info().source;
          rows_.heading("About");
@@ -1188,9 +1287,9 @@
 +        if (shared.fork()) page("GT3 engine fork", shared.repository);
 +        page("GT3 engine project", shared.upstream);
      }
-
+ 
      // The save folder: another one (such as one a sync app keeps the same on the player's other devices; Android: any folder its
-@@ -1107,7 +1082,7 @@
+@@ -1106,7 +1127,7 @@
  #endif
              // Phones and tablets: a chosen folder by its name (its path is long), the game's as the Files app shows it.
              if (mobile && !picked) shown = shown.substr(shown.find_last_of("/\\") + 1);
@@ -1199,16 +1298,16 @@
              saves_view_.shown = std::move(shown);
          }
          PageRow& saves = rows_.action("Save folder", saves_view_.shown, "choose folder", [this, a] { choose_save_folder(*a); });
-@@ -1121,7 +1096,7 @@
+@@ -1120,7 +1141,7 @@
      }
-
+ 
      void choose_save_folder(App& app) {
 -        if (save_picking_ || music_picking_ || pack_picking_) return;
 +        if (save_picking_ || music_picking_) return;
          if (app.scripted()) { // (a scripted run's answer: GT4R_DIALOG)
              if (const char* path = SDL_getenv("GT4R_DIALOG")) use_save_folder(app, path);
              return;
-@@ -1176,11 +1151,8 @@
+@@ -1175,11 +1196,8 @@
          const auto add = [&out](const std::string& s) { out += (out.empty() ? "" : ", ") + s; };
          if (!m.files.empty()) add(count_text(m.files.size(), "file", "files"));
          if (!m.makers.empty()) add(count_text(m.makers.size(), "manufacturer", "manufacturers"));
@@ -1221,14 +1320,14 @@
          if (m.texture_count() != 0) add(count_text(m.texture_count(), "texture", "textures"));
          if (!m.shaders.empty()) add(count_text(m.shaders.size(), "shader pass", "shader passes"));
          return out.empty() ? "No supported files found" : out;
-@@ -1199,23 +1171,8 @@
+@@ -1198,24 +1216,9 @@
              });
          }
          rows_.action("Export textures", "Create a texture pack", "export", [this, a] {
 -            question_.ask("Export textures?", {"Export car, course and character textures as PNG files.", "This takes a few minutes and requires about 1 GB.", Ui::elide(dump_dir(*a), 340)}, "Export", "Cancel",
 +            question_.ask("Export textures?", {"Export bike, course and rider textures as PNG files.", "This takes a few minutes and requires about 1 GB.", Ui::elide(dump_dir(*a), 340)}, "Export", "Cancel",
                            [this, a] { dump_.start(*a, dump_dir(*a)); });
--        });
+         });
 -        rows_.action("Add a PCSX2 texture pack", "Folder or ZIP", "choose source", [this, a] {
 -            if (pack_picking_ || save_picking_ || job_ || dump_.running()) return;
 -            question_.ask("Add a PCSX2 texture pack",
@@ -1243,24 +1342,24 @@
 -                              pack_picking_ = gt3r::platform::start_folder_pick(a->window(), "", gt3r::platform::FolderUse::Saves);
 -                              if (!pack_picking_) say("Could not open the folder picker.", true);
 -                          });
-         });
+-        });
          if (!app.vfs() || app.vfs()->mods().empty()) return;
          rows_.heading("Mods higher in the list take priority");
-@@ -1277,9 +1234,10 @@
+         for (const settings::ModPlace& place : places(app))
+@@ -1276,9 +1279,10 @@
          mod_makers(app, *m);
          mod_cars(app, *m);
          mod_events(app, *m);
--    }
++        if (!m->liveries.empty()) rows_.info("Custom liveries", "Unsupported");
+     }
 -    // A mod's shader passes that are not drawn (the engine's render/mod_shaders.h), each with the first of the compiler's
 -    // messages (all of them in the log).
-+        if (!m->liveries.empty()) rows_.info("Custom liveries", "Unsupported");
-+    }
 +    // A mod's events (formats/db/mod_events.h): each one's title and hall, or why it is not in the game, and what of its file
 +    // this game does otherwise or leaves out.
      void mod_shader_errors(App& app, const gt3r::ModInfo& m) {
          gt3r::render::ModShaders* shaders = app.gpu() ? app.gpu()->mod_shaders() : nullptr;
          if (!shaders || !m.active()) return;
-@@ -1289,8 +1247,6 @@
+@@ -1288,8 +1292,6 @@
              rows_.info((slash == std::string::npos ? e.path : e.path.substr(slash + 1)) + " is not drawn", e.message.substr(0, e.message.find('\n')));
          }
      }
@@ -1269,7 +1368,7 @@
      void mod_events(App& app, const gt3r::ModInfo& m) {
          if (m.events.empty()) return;
          rows_.heading("Events");
-@@ -1300,7 +1256,7 @@
+@@ -1299,7 +1301,7 @@
              return;
          }
          if (sdb->prologue()) {
@@ -1278,7 +1377,7 @@
              return;
          }
          const db::ModEvents& events = sdb->mod_events();
-@@ -1336,7 +1292,7 @@
+@@ -1335,7 +1337,7 @@
              return;
          }
          if (sdb->prologue()) {
@@ -1287,7 +1386,7 @@
              return;
          }
          for (const db::ModMakers::Status& s : sdb->mod_makers().statuses()) {
-@@ -1351,14 +1307,14 @@
+@@ -1350,14 +1352,14 @@
      // A mod's cars (formats/db/mod_cars.h): each one's name, or why it is not in the game.
      void mod_cars(App& app, const gt3r::ModInfo& m) {
          if (m.cars.empty()) return;
@@ -1305,10 +1404,10 @@
              return;
          }
          for (const db::ModCarStatus& c : sdb->mod_cars().statuses()) {
-@@ -1405,18 +1361,6 @@
+@@ -1404,18 +1406,6 @@
          job_ = std::make_unique<InstallJob>(path, app.mods_dir(), app.data_dir() + "mods-staging");
      }
-
+ 
 -    void register_pack(App& app, const std::string& picked) {
 -        if (job_ || dump_.running() || !app.disc() || !app.vfs()) return;
 -        std::string error;
@@ -1322,13 +1421,12 @@
 -    }
 -
      static std::string dump_dir(App& app) { return app.data_dir() + "textures/" + app.disc()->info().key; }
-
+ 
      void poll(App& app) {
-@@ -1424,14 +1368,6 @@
-         if (archive_.take(path, error)) {
+@@ -1424,14 +1414,6 @@
              if (!error.empty()) say(error, true);
              else if (!path.empty()) install(app, path);
--        }
+         }
 -        if (pack_picking_) {
 -            if (const auto answer = gt3r::platform::take_folder_pick()) {
 -                pack_picking_ = false;
@@ -1336,19 +1434,20 @@
 -                if (answer->kind == Kind::Picked) register_pack(app, answer->path);
 -                else if (answer->kind != Kind::Cancelled) say("Could not keep access to the selected folder.", true);
 -            }
-         }
+-        }
          if (dump_.finished()) {
              std::string message = dump_.message();
-@@ -1481,6 +1417,8 @@
+             const bool ok = dump_.ok();
+@@ -1480,6 +1462,8 @@
          std::optional<gt3r::platform::DiscRecord> record;
      };
-
+ 
 +    // The Display page can turn to Controls without returning to TT.
 +    std::shared_ptr<GameOptions> game_options_;
      bool scripted_ = false;
      int page_ = 0, list_row_ = 0, list_first_ = 0;
      bool look_again_ = true, discs_known_ = false, message_bad_ = false, previewing_ = false, asked_ = false;
-@@ -1499,7 +1437,6 @@
+@@ -1498,7 +1482,6 @@
          bool reachable = true;
      } saves_view_;
      bool save_picking_ = false;
@@ -1356,10 +1455,10 @@
      std::unique_ptr<InstallJob> job_;
      TextureDump dump_;
      std::string install_, message_, mod_;
-@@ -1516,4 +1453,8 @@
-
+@@ -1515,4 +1498,8 @@
+ 
  std::unique_ptr<Screen> make_settings_screen(App& app, int page, const std::string& install) { return std::make_unique<SettingsScreen>(app, page, install); }
-
+ 
 +std::unique_ptr<Screen> make_game_settings_screen(App& app, std::shared_ptr<GameOptions> options) {
 +    return std::make_unique<SettingsScreen>(app, kDisplayPage, std::string{}, std::move(options));
 +}
@@ -1367,13 +1466,14 @@
  } // namespace gt4r
 --- a/screen_hub.cpp
 +++ b/screen_hub.cpp
-@@ -2,20 +2,17 @@
+@@ -2,20 +2,18 @@
  // pages, the asset browser.
-
+ 
  #include "gt4r/app/app.h"
 -#include "gt4r/app/suspend_resume.h"
 -#include "gt4r/settings/wheel_choice.h"
  #include "gt4r/app/screen_saves.h"
++#include "rspec/rspec_face.h"
  #include "app/launcher.h"
 -#include "gt4r/app/updates.h"
 -#include "gt4r/save/save_library.h"
@@ -1381,7 +1481,7 @@
 +#include "game/screens.h"
 +#include "game/suspend.h"
 +#include "tt/rider_edit.h"
-
+ 
  #include "base/log.h"
  #include "gt4r/formats/course/course_file.h"
  #include "gt4r/formats/model/car_model.h"
@@ -1390,12 +1490,11 @@
 -#include "gt4r/net/identity.h"
  #include "disc/disc.h"
  #include "gt4r_version.h"
-
-@@ -24,31 +21,6 @@
- namespace gt4r {
-
+ 
+@@ -25,31 +23,6 @@
+ 
  namespace {
--
+ 
 -// The 3D viewer over the database's cars: each car's showroom model (car/menu/<model>), else its
 -// race model (car/lod/<model>).
 -std::unique_ptr<Screen> make_cars_screen(App& app) {
@@ -1420,15 +1519,16 @@
 -        throw FormatError("This car has no model on the disc (" + c.model + ").");
 -    });
 -}
-
+-
  // The same over the courses that have a file (crs/<label>).
  std::unique_ptr<Screen> make_courses_screen(App& app) {
-@@ -77,23 +49,16 @@
+     std::vector<db::CourseEntry> courses;
+@@ -77,23 +50,18 @@
      bool update_prompts() const override { return true; }      // (the update dialog at startup: app/updates.h)
-
+ 
      bool landscape_ui() const override { return true; }
 -    void cancel_contact() override { home_.cancel(); }
-
+ 
      void update(App& app, double dt) override {
 -        const std::string stamp = !developer_ && app.disc() ? suspend_saves_of(app).stamp() : std::string();
 -        if (home_.items.empty() || disc_ != app.disc() || stamp != suspend_stamp_) {
@@ -1436,8 +1536,11 @@
 -            build(app);
 -        }
 -        home_.badge = developer_ ? "" : updates().badge_text();
+-        const int action = home_.update(app.menu(), app.pointer(), dt);
 +        if (home_.items.empty() || disc_ != app.disc()) build(app);
-         const int action = home_.update(app.menu(), app.pointer(), dt);
++        int action = Launcher::kNone;
++        if (NativePage::ready(app)) action = developer_ ? native_list(app, dt) : native_menu(app, dt);
++        else action = home_.update(app.menu(), app.pointer(), dt);
          if (action == Launcher::kNone) return;
          try {
              switch (action) {
@@ -1449,7 +1552,7 @@
              case 31: { // Resolution beside the frame rate: on / off
                  settings::Video v = app.video();
                  v.fps_resolution = !v.fps_resolution;
-@@ -101,24 +66,22 @@
+@@ -101,24 +69,22 @@
                  break;
              }
              case 3: app.show_open_dialog(); break;
@@ -1458,10 +1561,10 @@
              case 7: app.push(make_game_screen(app)); break;
 -            case 32: app.push(make_suspended_screen(app)); break;
              case 26: app.push(make_quick_race_screen(app)); break;
-+            case 28: app.push(make_online_game_screen(app)); break;
+-            case 30: app.push(make_event_creator_screen(app)); break;
+             case 28: app.push(make_online_game_screen(app)); break;
 +            case 32: app.push(tt::game::resume_race(app)); break;
-             case 30: app.push(make_event_creator_screen(app)); break;
--            case 28: app.push(make_online_game_screen(app)); break;
++            case 30: app.push(make_event_creator_screen(app)); break;
              case 8: app.push(make_controls_screen(app)); break;
              case 9: app.push(make_saves_screen(app)); break;
 -            case 22: app.push(make_save_editor(app)); break;
@@ -1477,7 +1580,93 @@
              default: return;
              }
              error_.clear();
-@@ -157,24 +120,15 @@
+@@ -130,6 +96,7 @@
+     }
+ 
+     void render(App& app, Ui& ui) override {
++        if (NativePage::ready(app)) return native_.render(app, ui);
+         if (home_.items.empty()) build(app);
+         const DiscInfo& d = app.disc()->info();
+         home_.notice = error_.empty() ? app.last_error() : error_;
+@@ -141,6 +108,77 @@
+     }
+ 
+ private:
++    // ---- The game's own pages (rspec/rspec_face.h): what was chosen, kNone nothing ----
++
++    // The R-Spec Menu: a tile for each item, in three groups.
++    int native_menu(App& app, double dt) {
++        struct Tile {
++            int action, group;
++            const char* icon; // a picture of the disc's Options
++            const char* help;
++        };
++        static constexpr Tile kTiles[] = {
++            {7, 0, "Arcade", "Tourist Trophy from the start: the opening movie, then the title."},
++            {32, 0, "Replay", "Continue the race you left."},
++            {26, 0, "Race", "A race on any course with any bike. Nothing is unlocked and nothing is saved to your rider."},
++            {30, 0, "Course", "A race of your own: the course, the start, the penalties and every opponent."},
++            {28, 0, "Network", "Race over the local network or the internet: open a lobby, join one by code, or find one near you."},
++            {9, 1, "Album", "Your riders: load one, start a new one, or bring one from a PlayStation 2 memory card."},
++            {22, 1, "Color", "Change a rider: the career, the garage, licenses, gear and records. The save as it was is kept."},
++            {27, 1, "SplitBattle", "Every bike of the disc: its engine, equipment and finishes."},
++            {Launcher::kDisc, 1, "Misc", "Your disc library: switch to another disc, or add one."},
++            {20, 2, "Screen", "Display, sound, both players' controls, views and replays, the disc and the save folder."},
++            {8, 2, "JP/Controller", "Which controller rides, the race controls and your own bindings, steering, rumble and triggers."},
++            {21, 2, "Unit", "Install mods and texture packs, and choose which are used."},
++            {23, 2, "Camera", "Viewers for the disc's bikes, courses and files, and a race set up by hand."},
++        };
++        const DiscInfo& d = app.disc()->info();
++        menu::LobbyView v;
++        v.text["page"] = "menu", v.text["place"] = "menu";
++        v.text["title"] = "R-Spec Menu", v.text["version"] = "Tourist Trophy R-Spec " GT4R_VERSION, v.text["disc"] = home_.disc;
++        v.text["group0"] = "Race", v.text["group1"] = "Garage & riders", v.text["group2"] = "Setup";
++        menu::LobbyRows groups[3];
++        std::vector<int> actions[3];
++        for (const Tile& t : kTiles) {
++            const auto item = std::find_if(home_.items.begin(), home_.items.end(), [&](const auto& i) { return i.key == t.action; });
++            if (item == home_.items.end() && t.action != Launcher::kDisc) continue;
++            menu::LobbyRow& r = groups[t.group].emplace_back();
++            r.image = std::string("image/option-tt/") + t.icon + ".png";
++            std::string note;
++            if (t.action == Launcher::kDisc) r.label = "Discs", note = home_.release + (d.verified ? "" : d.modified ? "  (a modified copy)" : "  (not a tested release)");
++            else r.label = item->name, note = t.action != 8 ? item->note : app.touch_ui() ? "Touch screen" : app.input().device_name(0);
++            r.note = (note.empty() ? std::string() : note + ".   ") + t.help;
++            actions[t.group].push_back(t.action);
++        }
++        for (int g = 0; g < 3; ++g) v.list("tiles" + std::to_string(g), std::move(groups[g]));
++        if (home_.quit) v.number["exit"] = 1, v.text["exit_tip"] = "Leave Tourist Trophy R-Spec.";
++        const std::string error = !error_.empty() ? error_ : !app.last_error().empty() ? app.last_error() : d.problem;
++        v.text["message"] = error, v.number["message_bad"] = 1;
++        for (const RspecFace::Act& a : native_.update(app, dt, std::move(v))) {
++            if (a.verb == "exit") return Launcher::kQuit;
++            const int g = a.list.size() == 6 && a.list.rfind("tiles", 0) == 0 ? a.list[5] - '0' : -1;
++            if (g >= 0 && g < 3 && a.index >= 0 && size_t(a.index) < actions[g].size()) return actions[g][size_t(a.index)];
++        }
++        return Launcher::kNone;
++    }
++
++    // Developer tools as a page of rows.
++    int native_list(App& app, double dt) {
++        int chosen = Launcher::kNone;
++        rows_.rows.clear();
++        for (const auto& item : home_.items) {
++            const auto choose = [&chosen, key = item.key] { chosen = key; };
++            if (item.key == 31) rows_.choice(item.name, {"Off", "On"}, item.note == "On", [choose](size_t) { choose(); });
++            else rows_.action(item.name, item.note, "open", choose);
++        }
++        NativePage::Look look;
++        look.place = "developer", look.title = "Developer Tools", look.window = "The disc's bikes, courses and files", look.side = "Tourist Trophy R-Spec " GT4R_VERSION;
++        look.message = error_, look.bad = true;
++        const NativePage::Did did = native_.update(app, dt, look, rows_);
++        rows_.rows.clear();
++        return did.back ? int(Launcher::kBack) : chosen;
++    }
++
+     void build(App& app) {
+         disc_ = app.disc();
+         const DiscInfo& d = disc_->info();
+@@ -157,24 +195,15 @@
              home_.quit = true;
  #endif
              add(7, "Play", MenuIcon::Play);
@@ -1508,7 +1697,7 @@
              } catch (const std::exception& e) {
                  LOG_WARN("Current save: %s", e.what());
              }
-@@ -183,7 +137,8 @@
+@@ -183,7 +212,8 @@
              add(20, "Settings", MenuIcon::Settings, 1);
              add(8, "Controls", MenuIcon::Controls, 1);
              add(21, "Mods", MenuIcon::Mods, 1, std::to_string(active) + " active");
@@ -1518,7 +1707,7 @@
              add(22, "Save editor", MenuIcon::Edit, 1);
              add(23, "Developer tools", MenuIcon::Tools, 1);
              return;
-@@ -197,13 +152,7 @@
+@@ -197,22 +227,17 @@
          } catch (const std::exception& e) {
              error_ = e.what();
          }
@@ -1533,28 +1722,33 @@
          if (courses) add(1, "Courses", MenuIcon::Flag, 0, std::to_string(courses));
          if (cars && courses && app.gpu()) add(6, "Test race", MenuIcon::Timer, 1);
          add(2, "Asset browser", MenuIcon::Files, 1, std::to_string(disc_->files().size()) + " files");
-@@ -212,7 +161,6 @@
+         add(31, "Show resolution with FPS", MenuIcon::Settings, 1, app.video().fps_resolution ? "On" : "Off");
+     }
      bool developer_ = false;
++    NativePage native_;
++    PageRows rows_;
      Launcher home_;
      const Disc* disc_ = nullptr;
 -    std::string suspend_stamp_;
      std::string error_;
  };
-
+ 
 --- a/screen_controls.cpp
 +++ b/screen_controls.cpp
-@@ -4,7 +4,9 @@
+@@ -4,8 +4,11 @@
  // game's own options (app/game_options.h). Ours are kept in config.ini.
-
+ 
  #include "gt4r/app/app.h"
 -#include "gt4r/app/game_options.h"
 +#include "game/ride_controls.h"
 +#include "tt/race_device.h"
 +#include "gt4r/menu/game.h"
  #include "gt4r/app/page.h"
++#include "rspec/rspec_face.h"
  #include "gt4r/input/player_controls.h"
  #include "platform/render_scale.h"
-@@ -26,7 +28,7 @@
+ 
+@@ -26,7 +29,7 @@
  class ControlsScreen : public Screen {
  public:
      ControlsScreen(App& app, int player, bool to_game, ControlsSection section, std::shared_ptr<GameOptions> options)
@@ -1563,7 +1757,72 @@
            wheel_(input::WheelSettings::load(app.config())) {
          first_row_ = section == ControlsSection::Wheel ? "Wheel driven as" : section == ControlsSection::Rumble ? "Rumble" : section == ControlsSection::Steering ? "Active steering" : "";
      }
-@@ -99,7 +101,7 @@
+@@ -37,6 +40,7 @@
+ 
+     void update(App& app, double dt) override {
+         gt3r::InputManager& in = app.input();
++        NativePage::ready(app);
+         if (note_left_ > 0 && (note_left_ -= dt) <= 0) note_.clear();
+         if (test_left_ > 0) { // the motors' test
+             test_left_ -= dt;
+@@ -44,13 +48,15 @@
+         }
+         if (capturing_) {
+             capture(app, dt);
+-            build(app);
+-            return;
++            return still(app, dt);
+         }
+         const MenuInput& m = app.menu();
+-        if (confirm_.open()) return confirm_.update(app);
++        if (confirm_.open()) {
++            confirm_.update(app);
++            return still(app, dt);
++        }
+         build(app);
+-        if (rows_.choosing()) {
++        if (!NativePage::on() && rows_.choosing()) {
+             if (rows_.update(app).changed) changed_ = true;
+             return build(app);
+         }
+@@ -63,16 +69,16 @@
+                     rows_.selected = int(i);
+                     break;
+                 }
+-        if (m.pressed(PadButton::Triangle)) {
+-            if (changed_) save(app);
+-            if (const std::string error = options_->close(); !error.empty()) {
+-                message_ = "Your saved game could not be changed: " + error;
+-                return;
++        if (NativePage::on()) {
++            const NativePage::Did did = native_.update(app, dt, look(app), rows_);
++            if (NativePage::on()) {
++                if (did.back) return leave(app);
++                if (did.select && selected_binding()) clear_selected(in);
++                changed_ = changed_ || did.changed;
++                return build(app);
+             }
+-            in.set_rumble(player_, {});
+-            app.pop();
+-            return;
+         }
++        if (m.pressed(PadButton::Triangle)) return leave(app);
+         if (m.pressed(PadButton::Select) && selected_binding()) clear_selected(in);
+         else if (rows_.update(app).changed) changed_ = true;
+         build(app);
+@@ -88,6 +94,11 @@
+     }
+ 
+     void render(App& app, Ui& ui) override {
++        if (NativePage::ready(app)) {
++            native_.render(app, ui);
++            if (confirm_.open()) confirm_.render(ui);
++            return;
++        }
+         gt3r::InputManager& in = app.input();
+         page_header(app, ui, "Player " + std::to_string(player_ + 1) + " controls", in.device_name(player_), to_game_ ? "Back to game" : "Back");
+         const auto& p = ui.palette();
+@@ -99,7 +110,7 @@
          {
              gt3r::MenuClip clip(ui, side);
              // What the race would be given now.
@@ -1572,7 +1831,7 @@
              const sim::rules::PadFrame& f = now.frame;
              const float x = side.x + 14, w = side.w - 28;
              const float top = side.y + 8 - meters_.offset();
-@@ -122,8 +124,10 @@
+@@ -122,8 +133,10 @@
              if (now.has_clutch) bar(154, "Clutch", float(f.clutch) / 255.0f, false);
              std::string more = std::string("Steered by ") + (f.kind == 6 ? "a wheel, 900 degrees" : f.kind == 4 ? "a wheel, 200 degrees" : f.kind == 2 ? "a stick" : "buttons");
              if (f.shift) more += f.shift > 0 ? ", shift up" : ", shift down";
@@ -1585,7 +1844,7 @@
              if (now.views & input::RaceInput::kPlayView) more += ", change view";
              if (now.views & (input::RaceInput::kBackView | input::RaceInput::kRearView)) more += ", look back";
              float y = top + 158 + below * 1.16f;
-@@ -135,8 +139,10 @@
+@@ -135,8 +148,10 @@
                  y += 6;
              };
              detail(more, p.ink);
@@ -1598,7 +1857,68 @@
              for (const std::string* text : {&message_, &note_})
                  if (!text->empty()) detail(*text, Color{255,160,147});
              meters_.layout(side, y - top + 12, 24);
-@@ -243,7 +249,7 @@
+@@ -164,6 +179,60 @@
+     }
+ 
+ private:
++    // Triangle: what was changed is kept.
++    void leave(App& app) {
++        if (changed_) save(app);
++        if (const std::string error = options_->close(); !error.empty()) {
++            message_ = "Your saved game could not be changed: " + error;
++            return;
++        }
++        app.input().set_rumble(player_, {});
++        app.pop();
++    }
++
++    // On the game's own page (rspec/rspec_face.h): what the race reads now is the window's bar, a binding waited for lies over it.
++    // `still`: the page while something else has the keys.
++    void still(App& app, double dt) {
++        build(app);
++        if (NativePage::on()) native_.update(app, dt, look(app), rows_, false);
++    }
++    NativePage::Look look(App& app) {
++        gt3r::InputManager& in = app.input();
++        NativePage::Look l;
++        l.place = "controls/" + std::to_string(player_), l.title = "Player " + std::to_string(player_ + 1) + "'s Controls", l.side = in.device_name(player_);
++        l.back = to_game_ ? "Back to game" : "Back";
++        const input::RaceInput now = tt::input::device_input(in, player_, wheel_, keys_);
++        const sim::rules::PadFrame& f = now.frame;
++        const auto pedal = [](bool analog, int v) { return percent(analog ? float(v) / 4096.0f : v ? 1.0f : 0.0f); };
++        const float steer = f.flags & 1 ? -float(f.steer) / 4096.0f : f.steer > 0 ? -1.0f : f.steer < 0 ? 1.0f : 0.0f;
++        l.window = "Live input:  steering " + (std::fabs(steer) < 0.005f ? std::string("0%") : percent(std::fabs(steer)) + (steer < 0 ? " left" : " right")) + "   accelerator " +
++                   pedal(f.flags & 2, f.throttle) + "   brake " + pedal(f.flags & 4, f.brake);
++        if (f.back) l.window += "   walking back";
++        if (now.has_clutch) l.window += "   clutch " + percent(float(f.clutch) / 255.0f);
++        if (f.shift) l.window += f.shift > 0 ? "   shift up" : "   shift down";
++        if (f.third) l.window += "   rear brake";
++        if (f.nitrous & 1) l.window += "   tuck";
++        if (f.nitrous & 2) l.window += "   rider forward";
++        if (f.nitrous & 4) l.window += "   rider back";
++        if (now.views & input::RaceInput::kPlayView) l.window += "   change view";
++        if (now.views & (input::RaceInput::kBackView | input::RaceInput::kRearView)) l.window += "   look back";
++        if (rows_.selected >= wheel_first_ && rows_.selected < wheel_end_) l.help = "This saves TT's wheel setting. Bikes use the lean controls.";
++        else if (!in.wheel_steering(player_) && in.race_uses_menu_pad(player_)) l.help = "Editing a Classic binding creates a custom riding layout.";
++        l.message = !message_.empty() ? message_ : note_, l.bad = true;
++        if (selected_binding()) l.hints.emplace_back("{Select|Delete}", "clear");
++        if (capturing_) {
++            l.work = releasing_ ? "Release all buttons, keys and pedals" : "Press a control   (" + std::to_string(int(std::ceil(std::max(0.0, capture_left_)))) + " s)";
++            l.work_title = target_.label, l.work_hint = "Esc, Back or a click: leave it as it is";
++            if (!releasing_ && chord_ >= 0) {
++                std::string held;
++                for (const gt3r::InputSource& s : in.chord_so_far()) held += (held.empty() ? "" : " + ") + in.describe(player_, s);
++                if (!held.empty()) l.work = held;
++            }
++        }
++        return l;
++    }
++    NativePage native_;
++
+     struct Binding {
+         std::string label;
+         PadTarget target;
+@@ -243,7 +312,7 @@
          const bool race = !b.menu;
          if (b.action >= 0 || (race ? in.is_race_custom(player_) : in.is_custom(player_)) || !in.has_custom(player_, race)) return edit();
          static const char* const kKinds[] = {"the controller layout", "the wheel layout", "the keyboard layout", "no buttons"};
@@ -1607,7 +1927,7 @@
                                        : std::string("Replace your custom menu buttons with ") + kKinds[size_t(in.kind(player_))] + " plus this change?";
          confirm_.ask("Replace bindings?", {text}, "Replace", "Cancel", [this, edit] { edit(), changed_ = true; });
      }
-@@ -270,7 +276,7 @@
+@@ -270,7 +339,7 @@
          rows_.pick("Controller", devices, in.device_filter(p), [&in, p](const std::string& v) { in.set_device_filter(p, v); });
          const bool wheel = in.wheel_steering(p);
          if (!wheel) {
@@ -1616,7 +1936,7 @@
              const bool custom = in.is_race_custom(p);
              if (custom || in.has_custom(p, true)) layouts.emplace_back("custom", "Custom");
              rows_.pick("Race controls", layouts, custom ? "custom" : in.race_layout(p), [&in, p](const std::string& v) {
-@@ -319,7 +325,7 @@
+@@ -319,7 +388,7 @@
                  if (o) o->set_wheel_feedback(p, on);
                  if (on || !o) set_ffb([&](auto& c) { c.wheel = on; }); // (ours stays on while the game's is per player)
              });
@@ -1625,7 +1945,7 @@
                         [set_ffb](const std::string& v) { set_ffb([&](auto& c) { c.wheel_mode = v; }); });
              rows_.slider("Strength", ffb.strength, 0, 2, 0.05f, percent, [set_ffb](float v) { set_ffb([&](auto& c) { c.strength = v; }); });
              rows_.slider("Steering force", ffb.steering, 0, 1, 0.05f, percent, [set_ffb](float v) { set_ffb([&](auto& c) { c.steering = v; }); });
-@@ -331,14 +337,14 @@
+@@ -331,14 +400,14 @@
          {
              // Off is the game's own vibration option (the DualShock 2's "ON", per player), which the race honors whatever the kind.
              GameOptions* o = options_->state() ? options_.get() : nullptr;
@@ -1643,9 +1963,9 @@
          }
          if (!wheel) {
              rows_.pick("Triggers", {{"off", "Free"}, {"on", "Brake resistance, the edge of grip"}}, ffb.triggers ? "on" : "off",
-@@ -409,14 +415,27 @@
+@@ -409,14 +478,27 @@
      }
-
+ 
      // The game's steering options (its Options' Steering page), this player's.
 +    int wheel_first_ = 0, wheel_end_ = 0;
      void steering_rows(int p) {
@@ -1673,15 +1993,15 @@
                     [o, p](const std::string& v) { o->set_active_steering(p, v == "on"); });
          rows_.pick("Steering type (GT FORCE, Driving Force)", {{"AMATEUR", "Amateur"}, {"PROFESSIONAL", "Professional"}, {"SIMULATION", "Simulation"}},
                     o->steering_type(p), [o, p](const std::string& v) { o->set_steering_type(p, v); });
-@@ -424,6 +443,7 @@
+@@ -424,6 +506,7 @@
                     [o, p](const std::string& v) { o->set_power_assist(p, v == "on"); });
          rows_.pick("Force strength (Driving Force Pro)", {{"0", "Weak"}, {"1", "Strong"}}, o->force_strength(p) > 0 ? "1" : "0",
                     [o, p](const std::string& v) { o->set_force_strength(p, v == "1" ? 1 : 0); });
 +        wheel_end_ = int(rows_.rows.size());
      }
-
+ 
      static Binding button(const char* label, PadButton b, bool menu = false) {
-@@ -449,10 +469,16 @@
+@@ -449,10 +532,16 @@
      std::vector<Binding> bindings(const gt3r::InputManager& in) const {
          const bool wheel = in.wheel_steering(player_);
          std::vector<Binding> out{axis("Steer (an axis)", gt3r::InputSource::Half::Full), axis("Steer left", gt3r::InputSource::Half::Negative), axis("Steer right", gt3r::InputSource::Half::Positive),
@@ -1700,17 +2020,17 @@
          if (wheel) {
              for (const Binding& b : {button("Right paddle", PadButton::R1), button("Left paddle", PadButton::L1), button("Lever: shift up", PadButton::R2), button("Lever: shift down", PadButton::L2),
                                       button("Change view", PadButton::Select, true), button("Look back (wheel's Down)", PadButton::Down), button("Ghost (wheel's Up)", PadButton::Up),
-@@ -504,6 +530,7 @@
+@@ -504,6 +593,7 @@
          changed_ = false;
      }
-
+ 
 +    tt::input::DigitalSteering keys_;
      int player_ = 0;
      bool to_game_ = false;                  // opened from the game's pages (the Options' controller pages): back goes to them
      std::string first_row_;                 // the row of the section the page was opened at, selected once the rows are there
 --- a/screen_saves.cpp
 +++ b/screen_saves.cpp
-@@ -1,15 +1,13 @@
+@@ -1,15 +1,14 @@
 -// The saved games: every game in the data folder (save/save_library.h) with its name and date; load one, start a new one, save the
 -// one being played, export one to a PlayStation 2 memory card image and import one, take one away. From the home screen, from the
 -// title's Save Game, and from Prologue's save and load items.
@@ -1719,7 +2039,8 @@
  #include "gt4r/app/app.h"
  #include "gt4r/app/page.h"
  #include "gt4r/app/screen_saves.h"
-
++#include "rspec/rspec_face.h"
+ 
  #include "base/file.h"
  #include "base/log.h"
 -#include "gt4r/save/card_image.h"
@@ -1727,17 +2048,17 @@
 +#include "game/screens.h"
 +#include "tt/rider_card.h"
 +#include "tt/rider_edit.h"
-
+ 
  #include <SDL3/SDL.h>
-
-@@ -22,26 +20,19 @@
-
+ 
+@@ -22,49 +21,48 @@
+ 
  namespace {
-
+ 
 -constexpr SDL_DialogFileFilter kCards[] = {{"PlayStation 2 memory card", "ps2;mcd;bin"}, {"All files", "*"}};
 +constexpr SDL_DialogFileFilter kCards[] = {{"Tourist Trophy R-Spec rider", "ttr"}, {"All files", "*"}};
 +constexpr SDL_DialogFileFilter kRiders[] = {{"TT rider or PS2 card", "ttr;ps2;mcd"}, {"All files", "*"}};
-
+ 
  std::string date_text(std::time_t t) {
      char out[32] = "";
      if (const std::tm* tm = t ? std::localtime(&t) : nullptr) std::strftime(out, sizeof out, "%Y-%m-%d %H:%M", tm);
@@ -1760,17 +2081,31 @@
 +        library_=std::make_unique<tt::tour::Saves>(app.games_dir(),db_->events);
          list(app);
      }
-
-@@ -52,7 +43,7 @@
+ 
+     bool landscape_ui() const override { return true; }
+-    void update(App& app, double) override {
+-        if (question_.open()) return question_.update(app);
++    void update(App& app, double dt) override {
++        NativePage::ready(app);
++        if (question_.open()) {
++            question_.update(app);
++            return still(app, dt);
++        }
+         if (std::exchange(stale_, false)) list(app); // (back from the editor)
          if (window_.waiting()) {
              std::string path, error;
-             if (!window_.take(path, error)) return;
+-            if (!window_.take(path, error)) return;
 -            if (!path.empty()) take_file(app, path);
++            if (!window_.take(path, error)) return still(app, dt);
 +            if (!path.empty()) { try { take_file(app,path); } catch (const std::exception& e) { say(e.what(),true); } }
              else if (!error.empty()) say(error, true);
              return;
          }
-@@ -61,7 +52,7 @@
+         build(app);
+-        rows_.update(app);
++        bool back = false;
++        if (NativePage::on()) back = native_.update(app, dt, look(app), rows_).back;
++        else rows_.update(app), back = app.menu().pressed(PadButton::Triangle);
          if (go_) {
              const std::function<void()> go = std::exchange(go_, {});
              note_.clear();
@@ -1778,9 +2113,20 @@
 +            try { go(); } catch (const std::exception& e) { say(e.what(),true); }
              if (!closing_) list(app);
          }
-         if (app.menu().pressed(PadButton::Triangle)) {
-@@ -74,8 +65,8 @@
+-        if (app.menu().pressed(PadButton::Triangle)) {
++        if (back) {
+             if (chosen_ >= 0) rows_.selected = first_game() + chosen_, chosen_ = -1;
+             else app.pop();
+         }
+@@ -72,10 +70,15 @@
+     }
+ 
      void render(App& app, Ui& ui) override {
++        if (NativePage::ready(app)) {
++            native_.render(app, ui);
++            if (question_.open()) question_.render(ui);
++            return;
++        }
          build(app);
          const bool detail = chosen_ >= 0 && chosen_ < int(games_.size());
 -        std::string heading = "Saved games";
@@ -1790,7 +2136,7 @@
          if (detail) {
              const auto& g = games_[size_t(chosen_)];
              heading = g.name.empty() ? "Unnamed save" : g.name;
-@@ -86,7 +77,7 @@
+@@ -86,17 +89,38 @@
          if (window_.waiting()) area = gt3r::menu_message(ui, area, "Choose a file in the system picker.");
          else if (!note_.empty()) area = gt3r::menu_message(ui, area, note_, bad_);
          else if (games_.empty() && !detail)
@@ -1799,7 +2145,30 @@
          rows_.render(ui, area);
          ui.footer(rows_.hint() + (detail ? "   {Triangle} Back to list" : "   {Triangle} Back"));
          if (question_.open()) question_.render(ui);
-@@ -96,7 +87,7 @@
+     }
+ 
+ private:
++    // On the game's own page (rspec/rspec_face.h); `still`: while something else has the keys.
++    void still(App& app, double dt) {
++        if (!NativePage::on()) return;
++        build(app);
++        native_.update(app, dt, look(app), rows_, false);
++    }
++    NativePage::Look look(App& app) const {
++        NativePage::Look l;
++        const bool one = chosen_ >= 0 && chosen_ < int(games_.size());
++        l.place = one ? "saves/one" : "saves", l.title = "Riders", l.side = app.disc() ? app.disc()->info().description : "Tourist Trophy";
++        l.back = !one && hooks_.load ? "Back to game" : "Back", l.window = "Your riders";
++        if (one) {
++            const auto& g = games_[size_t(chosen_)];
++            l.window = (g.name.empty() ? "Unnamed save" : g.name) + "   " + date_text(g.when);
++        } else if (games_.empty()) l.help = "Create a rider or import an existing rider.";
++        l.message = note_, l.bad = bad_;
++        if (window_.waiting()) l.work = "Choose a file in the system picker";
++        return l;
++    }
++    NativePage native_;
++
      void list(App& app) {
          games_.clear();
          try {
@@ -1808,7 +2177,7 @@
          } catch (const std::exception& e) {
              say(e.what(), true);
          }
-@@ -113,26 +104,36 @@
+@@ -113,26 +137,36 @@
              rows_.action(std::move(label), std::move(value), std::move(hint), [this, what = std::move(what)] { go_ = what; });
          };
          if (chosen_ >= 0 && chosen_ < int(games_.size())) {
@@ -1833,9 +2202,6 @@
 -            row("Export PS2 card image", "", "choose file", [this, g, ap] {
 -                from_ = g.card;
 -                ask(*ap, true, (g.name.empty() ? std::string("GT4") : g.name) + ".ps2");
--            });
--            // (Not while a game runs: it saves by itself.)
--            if (g.readable && !hooks_.load) row("Edit", "", "open editor", [this, g, ap] { ap->push(make_save_editor(*ap, g.card)), stale_ = true; });
 +            if (g.good) row("Export rider", "Tourist Trophy R-Spec save", "choose file", [this, g, ap] {
 +                from_ = g.file;
 +                ask(*ap, true, g.file);
@@ -1845,7 +2211,9 @@
 +                chosen_=-1;
 +                rows_.selected=first_game();
 +                stale_=true;
-+            });
+             });
+-            // (Not while a game runs: it saves by itself.)
+-            if (g.readable && !hooks_.load) row("Edit", "", "open editor", [this, g, ap] { ap->push(make_save_editor(*ap, g.card)), stale_ = true; });
              row("Delete", "", "delete", [this, g] {
 -                if (g.current && hooks_.load) return say("Load another save before deleting the current one.", true);
 +                if (g.active && hooks_.load) return say("Load another save before deleting the current one.", true);
@@ -1861,7 +2229,7 @@
                      chosen_ = -1;
                      rows_.selected = 0;
                      stale_ = true;
-@@ -146,16 +147,19 @@
+@@ -146,16 +180,19 @@
                  if (why.empty()) say("Game saved.");
                  else say(why, true);
              });
@@ -1888,15 +2256,15 @@
 +            row(label, (g.active ? "Active   " : "") + date_text(g.when), "open", [this, i] { chosen_ = int(i), rows_.selected = 0; });
          }
      }
-
-@@ -163,33 +167,27 @@
+ 
+@@ -163,33 +200,27 @@
      void ask(App& app, bool write, const std::string& name) {
          writing_ = write;
          if (write) window_.save_file(app, kCards, SDL_arraysize(kCards), name);
 -        else window_.open_file(app, kCards, SDL_arraysize(kCards));
 +        else window_.open_file(app, kRiders, SDL_arraysize(kRiders));
      }
-
+ 
      void take_file(App& app, const std::string& path) {
          if (writing_) {
 -            std::string why;
@@ -1906,7 +2274,9 @@
 -            if (gt3r::write_host_file(path, image)) say("Exported as " + path);
 -            else say("Could not write to " + path, true);
 -            return;
--        }
++            library_->export_game(from_,path);
++            return say("Exported to "+path);
+         }
 -        const Bytes image = gt3r::read_host_file(path).value_or(Bytes{});
 -        const std::string card = library_->new_card();
 -        const save::CardImageResult r = save::import_card(image, card, library_->product());
@@ -1914,9 +2284,6 @@
 -        else if (std::find(r.folders.begin(), r.folders.end(), "BASCUS-97102GAMEDATA") != r.folders.end() && !prologue_)
 -            say("This is a GT3 save. To transfer licenses and credits, press Start on the GT Mode Game Status screen.", true);
 -        else say("Import failed. " + (r.message.empty() ? std::string("Choose a PS2 memory card image.") : r.message), true);
-+            library_->export_game(from_,path);
-+            return say("Exported to "+path);
-+        }
 +        if (tt::tour::ps2::save_path(path)) {
 +            tt::tour::RiderEdit copy(*library_,tt::tour::import_card_rider(path,db_->events,*app.db()));
 +            copy.save();
@@ -1924,7 +2291,7 @@
 +        say("Imported into a new rider slot.");
          list(app);
      }
-
+ 
      SavesHooks hooks_;
 -    bool prologue_ = false, closing_ = false, writing_ = false, stale_ = false, bad_ = false;
 -    std::unique_ptr<save::SaveLibrary> library_;
@@ -1973,7 +2340,7 @@
 +++ b/menu_page_drawer.h
 @@ -5,6 +5,7 @@
  // drawn by `draw_live`, called in their place in the page's order.
-
+ 
  #include "gt4r/app/picture_shape.h"
 +#include "tt/menu_graph_strip.h"
  #include "gt4r/app/app.h"
@@ -1997,7 +2364,7 @@
  #include "gt4r/menu/transform.h"
  #include "gt4r/save/game_data.h"
 @@ -60,17 +61,9 @@
-
+ 
  // The shape buttons' colours in texts, from the disc's program (read once).
  inline std::array<menu::TextColor, 4> program_button_colors(App& app) {
 -    static std::optional<std::array<menu::TextColor, 4>> found;
@@ -2015,7 +2382,7 @@
 +    (void)app;
 +    return {{{0,153,155,255},{247,28,84,255},{81,114,179,255},{247,104,161,255}}};
  }
-
+ 
  // Draws a page into a rectangle of the screen.
 @@ -78,8 +71,7 @@
  public:
@@ -2045,7 +2412,7 @@
      // A face whose content is not the layout's pictures and text (a movie, a 3D view): drawn by
      // this in its place in the page (`at`: the page's 640 x 480; `dst`: on the screen).
      // `project`, `page`: where its pictures are.
-@@ -200,19 +192,20 @@
+@@ -200,20 +192,23 @@
      void draw(menu::Project& project, const LiveWidget& page, float x, float y, float scale, int state, const Affine& base = {}, float opacity = 1) {
          use(project);
          ox_ = x, oy_ = y, scale_ = scale, page_ = page.name, widgets_drawn = 0, m_ = base;
@@ -2068,11 +2435,28 @@
                  if (menu_frame > it->second.seen + 600) it = measured_.erase(it);
                  else ++it;
 -        }
+-        const Rect whole{0, 0, 640, 480};
 +            }
-         const Rect whole{0, 0, 640, 480};
++        // (A page laid out wide, rspec/wide_page.h, shows what it has beside the 640.)
++        const float side = page.data.number("wide_side");
++        const Rect whole{-side, 0, 640 + 2 * side, 480};
          set_clip(whole);
          over_.clear();
-@@ -285,8 +278,10 @@
+         forced_ = state;
+@@ -233,9 +228,9 @@
+     void draw_one(menu::Project& project, const std::string& page, const LiveWidget& w, float x, float y, float scale, const Affine& m = {}) {
+         use(project);
+         ox_ = x, oy_ = y, scale_ = scale, page_ = page, m_ = m;
+-        const Rect whole{0, 0, 640, 480};
+-        set_clip(whole);
+-        widget(w, whole, 1.0f, whole, 0);
++        const Rect whole{0, 0, 640, 480}, seen{-beside, 0, 640 + 2 * beside, 480};
++        set_clip(seen);
++        widget(w, whole, 1.0f, seen, 0);
+         SDL_SetRenderClipRect(r_, nullptr);
+     }
+ 
+@@ -285,8 +280,10 @@
      // scissor is in whole lines (menu::scissor; ❓ Prologue's is not read and kept as it is).
      void set_clip(const Rect& r) {
          const SDL_FRect f = to_screen(fonts_.count("hn_14") ? menu::scissor(r) : r);
@@ -2084,8 +2468,8 @@
 +        const SDL_Rect c{x0, y0, std::max(0, int(std::lround(f.x + f.w)) - x0), std::max(0, int(std::lround(f.y + f.h)) - y0)};
          SDL_SetRenderClipRect(r_, &c);
      }
-
-@@ -356,7 +351,7 @@
+ 
+@@ -356,7 +353,7 @@
      }
      // A picture of the page's packs; a mod car's stands in by its body car's, a mod maker's is its own (mod_car_pictures.h).
      const gt3r::Tex1::Image* pack_image(const std::string& path) {
@@ -2094,8 +2478,8 @@
          if (img || (path.find("piece/car_") == std::string::npos && path.find("piece/tune") == std::string::npos &&
                      path.find("piece/wheel_mini/") == std::string::npos && path.find("gtauto/logo/") == std::string::npos &&
                      path.find("gtmode/event/ticket/") == std::string::npos))
-@@ -574,13 +569,54 @@
-
+@@ -574,13 +571,54 @@
+ 
      // A graph (mGraphFace, 0x2E88F8): its points as fractions of the rectangle, through the
      // transforms, each segment a band of the line's width across it (0x218430).
 -    void graph(const Widget& w, const Rect& at, float opacity) {
@@ -2152,7 +2536,7 @@
              const SDL_FPoint a = to_screen(at.x + p.x * at.w, at.y + p.y * at.h), b = to_screen(at.x + q.x * at.w, at.y + q.y * at.h);
              const float dx = b.x - a.x, dy = b.y - a.y, len = std::sqrt(dx * dx + dy * dy);
              if (len <= 0) continue;
-@@ -650,6 +686,7 @@
+@@ -650,6 +688,7 @@
      // The project whose pages are drawn, and its language's double-byte font (read once).
      void use(menu::Project& project) {
          project_ = &project;
@@ -2160,7 +2544,7 @@
          auto [it, fresh] = kanji_fonts_.try_emplace(project.language());
          if (fresh && vfs_)
              for (const std::string& path : menu::kanji_font_paths(project.language(), online_test_)) {
-@@ -885,15 +922,21 @@
+@@ -885,15 +924,21 @@
          float y = row == 0 ? at.y : row == 1 ? at.y + at.h / 2 : at.y + at.h;
          std::optional<Rect> tip_clip;
          if (w.type == "ToolTipFace") {
@@ -2187,7 +2571,7 @@
                  tip.stepped = menu_frame;
              }
              for (int n = 0; tip.stepped < menu_frame && n < 600; ++n, ++tip.stepped) tip.scroll.step(tip_hold);
-@@ -965,8 +1008,7 @@
+@@ -965,8 +1010,7 @@
      void widget(const LiveWidget& live, const Rect& parent, float opacity, const Rect& clip, int parent_state, bool on_plate = false) {
          const Widget& w = live.data;
          const int state = menu::drawn_state(live, parent_state) | forced_;
@@ -2197,7 +2581,7 @@
          if (!menu::state_shows(state, int(w.number("visible_condition")), int(w.number("visible_compare")))) return;
          Rect at = parent;
          if (const std::optional<Rect> g = w.rect("geometry")) at = {parent.x + g->x, parent.y + g->y, g->w, g->h};
-@@ -1052,20 +1094,16 @@
+@@ -1052,20 +1096,16 @@
              };
              LiveWidget* page = const_cast<LiveWidget&>(live).page();
              std::shared_ptr<LiveWidget> focus = page ? page->focus.lock() : nullptr;
@@ -2222,7 +2606,16 @@
          else if (t == "FlashFace") {
              // (Cut to the face's rectangle: 0x272C60's clip.)
              const Rect own = menu::cut(clip, bounds(at));
-@@ -1118,7 +1156,8 @@
+@@ -1078,7 +1118,7 @@
+         else if (draw_live) draw_live(live, project_, page_, at, to_screen(bounds(at)), face);
+ 
+         Rect inner = clip;
+-        const bool clips = w.has("clip") ? w.number("clip") != 0 : menu::clips_by_default(t);
++        const bool clips = (w.has("clip") ? w.number("clip") != 0 : menu::clips_by_default(t)) && w.number("wide_side") <= 0;
+         if (clips) {
+             inner = menu::cut(clip, bounds(at));
+             if (inner.w <= 0 || inner.h <= 0) return;
+@@ -1118,7 +1158,8 @@
      struct Tip {
          std::string text;
          float w = 0;
@@ -2232,7 +2625,7 @@
          u64 stepped = 0, seen = 0;
      };
      std::map<const void*, Tip> tips_; // by the live tool tip face
-@@ -1129,6 +1168,7 @@
+@@ -1129,6 +1170,7 @@
      };
      std::unordered_map<const LiveWidget*, Measured> measured_; // by the live text face
      menu::Project* project_ = nullptr;
@@ -2275,7 +2668,7 @@
 @@ -346,13 +346,26 @@
      textures_ = pack->size() ? std::move(pack) : nullptr;
  }
-
+ 
 +// TT keeps the same stream, sequence, effect and layered engine formats
 +// under separate roots. Resolve the aliases for open_stream and source_of
 +// as well, so the GT4R async readers and mods see the same files.
@@ -2294,7 +2687,7 @@
 +    std::string p = tt_path(base_, normalize_vfs_path(path));
      return overrides_.count(p) || rims_.count(p) || recipes_.count(p) || (base_ && base_->find(p));
  }
-
+ 
  std::optional<Bytes> Vfs::read(const std::string& path) const {
 -    std::string p = normalize_vfs_path(path);
 +    std::string p = tt_path(base_, normalize_vfs_path(path));
@@ -2303,7 +2696,7 @@
          for (const ModInfo& m : mods_)
 @@ -423,7 +436,7 @@
  }
-
+ 
  std::optional<Vfs::Stream> Vfs::open_stream(const std::string& path) const {
 -    std::string p = normalize_vfs_path(path);
 +    std::string p = tt_path(base_, normalize_vfs_path(path));
@@ -2312,14 +2705,14 @@
          if (!file) return std::nullopt;
 @@ -454,13 +467,13 @@
  }
-
+ 
  std::string Vfs::source_of(const std::string& path) const {
 -    std::string p = normalize_vfs_path(path);
 +    std::string p = tt_path(base_, normalize_vfs_path(path));
      if (auto it = override_source_.find(p); it != override_source_.end()) return it->second;
      return base_ && base_->find(p) ? "disc" : "";
  }
-
+ 
  std::vector<std::string> Vfs::list_dir(const std::string& dir) const {
 -    std::string prefix = normalize_vfs_path(dir);
 +    std::string prefix = tt_path(base_, normalize_vfs_path(dir));
@@ -2329,7 +2722,7 @@
 --- a/race_hud.h
 +++ b/race_hud.h
 @@ -20,6 +20,16 @@
-
+ 
  // What the display shows this frame.
  struct HudState {
 +    // Tourist Trophy. Meter selection is independent of the car panels.
@@ -2365,7 +2758,7 @@
  #include "gt4r/app/race_hybrid_monitor.h"
  #include "formats/pcsx2_textures.h"
  #include "gt4r/app/kanji_cells.h"
-@@ -57,12 +60,12 @@
+@@ -58,12 +61,12 @@
  SDL_FRect to_ui(const DisplayRect& r) {
      const float k = scale(), g = shrink.k;
      const float x = shrink.px + (r.x - shrink.px) * g, y = shrink.py + (r.y - shrink.py) * g + shrink.dy;
@@ -2380,7 +2773,7 @@
  }
  struct OriginScope {
      explicit OriginScope(SDL_FPoint at) { origin = at; }
-@@ -134,7 +137,7 @@
+@@ -135,7 +138,7 @@
      std::map<std::pair<const race::StrobeMovie*, size_t>, SDL_Texture*> gradient_textures; // (a gradient's ramp, 256 x 1)
      Bytes pack_file;
      std::optional<menu::ImagePack> pack;
@@ -2389,7 +2782,7 @@
      Picture course_logo;
      race::DisplayLayout layout, total, mode1, split[2]; // (the halves': above and below, side by side)
      const race::DisplayLayout* cur = &layout; // the layout drawn now
-@@ -166,7 +169,6 @@
+@@ -167,7 +170,6 @@
      // the gear it last showed, and each part's last time.
      race::Blinker gear_blinkers[2] = {race::suggested_gear_blinker(), race::suggested_gear_blinker()};
      race::Blinker lamp_blinkers[2] = {race::shift_lamp_blinker(), race::shift_lamp_blinker()};
@@ -2397,7 +2790,7 @@
      // The hybrid panel's monitor (its picture relit each frame), its last time, and the stability lamp's blinker.
      HybridMonitor monitor;
      Picture monitor_picture;
-@@ -175,7 +177,7 @@
+@@ -176,7 +178,7 @@
      race::Blinker hybrid_lamp = race::hybrid_lamp_blinker();
      float gear_fade[2] = {};
      int gear_shown[2] = {};
@@ -2406,9 +2799,9 @@
      // Seconds since a part's last frame (none when the race's clock went back or stood still, at most 0.1).
      static float since(double now, double& last) { return float(std::clamp(now - std::exchange(last, now), 0.0, 0.1)); }
      // Touch screens: the chase panel's groups tied to the right and to the left side, drawn smaller where the controls leave them
-@@ -194,30 +196,32 @@
+@@ -195,30 +197,32 @@
      }
-
+ 
      // A picture of the pack by its short name ("JP/lap"): the pack's entry image/<name>.png.
 -    const Picture& picture(const std::string& name) {
 -        auto it = pictures.find(name);
@@ -2431,10 +2824,9 @@
              LOG_WARN("Race display: picture %s: %s", name.c_str(), e.what());
          }
 -        return pictures.emplace(name, p).first->second;
--    }
--    Picture read_picture(ByteSpan set) {
 +        return pictures.emplace(key, p).first->second;
-+    }
+     }
+-    Picture read_picture(ByteSpan set) {
 +    Picture read_picture(ByteSpan set, size_t layer) {
          Picture p;
          const gt3r::Tex1 tex = gt3r::Tex1::parse(set);
@@ -2449,7 +2841,7 @@
          p.texture = make_texture(img);
          p.w = float(img.layout_width()), p.h = float(img.layout_height());
          return p;
-@@ -363,6 +367,10 @@
+@@ -364,6 +368,10 @@
          return {};
      }
      void draw_chase_panel(const HudState& s);
@@ -2460,16 +2852,16 @@
      void draw_hybrid_panel(const HudState& s);
      void draw_driver_panel(const HudState& s);
      void draw_bars(const HudState& s, float x, float y);
-@@ -400,6 +408,8 @@
+@@ -401,6 +409,8 @@
      }
  };
-
+ 
 +#include "game/tt_hud.inc"
 +
  RaceHud::RaceHud(App& app, ByteSpan gtcm) : impl_(std::make_unique<Impl>()) {
      Impl& m = *impl_;
      m.r = app.renderer();
-@@ -409,7 +419,7 @@
+@@ -410,7 +420,7 @@
          // kr_race.kf; every Prologue's system.fnt (its movies' sw_16, sw_20: the name entry's letters).
          m.prologue = app.disc()->info().game == Game::Prologue;
          const std::string region = app.disc()->info().region;
@@ -2478,7 +2870,7 @@
              m.fonts = menu::read_fonts(*file);
              m.spacing = menu::read_font_spacing(*file);
          }
-@@ -424,7 +434,7 @@
+@@ -425,7 +435,7 @@
              for (const auto& [name, sp] : menu::read_font_spacing(*file)) m.spacing.emplace(name, sp);
          }
          for (const gt3r::text::LatinFont& f : m.menu_fonts.fonts) m.font_by_name.emplace(f.name, &f);
@@ -2487,7 +2879,7 @@
              m.race_fonts = menu::read_fonts(*file);
              for (const auto& [name, sp] : menu::read_font_spacing(*file)) m.spacing.emplace(name, sp);
          }
-@@ -434,7 +444,7 @@
+@@ -435,7 +445,7 @@
          m.mph = info.region == "us" || info.region == "uk";
          std::vector<std::string> regions{info.language, "US", "GB", "JP"};
          for (const std::string& region : regions) {
@@ -2496,7 +2888,7 @@
                  m.pack_file = std::move(*file);
                  m.pack.emplace(menu::ImagePack::parse(m.pack_file));
                  m.language = region;
-@@ -444,27 +454,12 @@
+@@ -445,27 +455,12 @@
          // The race's words in the game's language, as its menus' (0x3AEA30: "rtext/race%s.rt2" of the language 0x624978 names,
          // 0x48EDA0): Japan's raceJP.rt2, Korea's raceKR.rt2.
          for (const std::string& region : regions)
@@ -2527,7 +2919,7 @@
          m.map = race::CourseMap::parse(gtcm);
          if (m.map.valid()) m.map_texture = m.make_texture(m.map.shown.width ? m.map.shown : m.map.image);
      } catch (const std::exception& e) {
-@@ -477,7 +472,7 @@
+@@ -478,7 +473,7 @@
  void RaceHud::set_language(App& app, const std::string& language) {
      Impl& m = *impl_;
      if (language.empty() || language == m.language || !app.vfs()) return;
@@ -2536,17 +2928,17 @@
      if (!file || !menu::ImagePack::is_pack(*file)) return;
      for (auto& [name, p] : m.pictures)
          if (p.texture) SDL_DestroyTexture(p.texture);
-@@ -488,7 +483,7 @@
+@@ -489,7 +484,7 @@
      m.pack_file = std::move(*file);
      m.pack.emplace(menu::ImagePack::parse(m.pack_file));
      m.language = language;
 -    if (const std::optional<Bytes> t = app.vfs()->read("rtext/race" + language + ".rt2"); t && menu::TextTable::is_table(*t)) m.words.emplace(menu::TextTable::parse(*t));
 +    if (const std::optional<Bytes> t = app.vfs()->read("rtext/TTrace" + language + ".rt2"); t && menu::TextTable::is_table(*t)) m.words.emplace(menu::TextTable::parse(*t));
  }
-
+ 
  RaceHud::~RaceHud() {
-@@ -831,7 +826,7 @@
-
+@@ -832,7 +827,7 @@
+ 
  std::string RaceHud::word(const std::string& key) const {
      if (impl_->words) {
 -        if (const std::string* s = impl_->words->find("RaceDisplay", key)) return *s;
@@ -2554,7 +2946,7 @@
          for (const std::string& page : impl_->words->pages())
              if (const std::string* s = impl_->words->find(page, key)) return *s;
      }
-@@ -911,7 +906,7 @@
+@@ -924,7 +919,7 @@
          draw_picture(watch, {left - 8 - watch.w, float(p->y) + 7 - watch.h, watch.w, watch.h}, kNeutral, o);
      }
      const bool with_total = cur == &total; // (0x3A2480: "Total Time" over the race's time, "Best Lap" over the best lap)
@@ -2563,7 +2955,7 @@
      if (const DisplayPlace* p = cur->find(element::kTotalTime); p && s.show_time)
          draw_text(times, race::place_x(*p, true), float(p->y), kCentered | kPlain, kTextGray, o, race::format_total_time(s.total_ms));
      if (const DisplayPlace* p = cur->find(element::kBestTime); p && s.show_time)
-@@ -951,21 +946,16 @@
+@@ -964,21 +959,16 @@
          shifted.emplace(f);
      }
      const float sx = s.split == 2 ? 203.0f - race::anchor_push(game_area::side()) : 320.0f;
@@ -2593,8 +2985,8 @@
 +        draw_text(font("hn_20R"), sx, sy, kCentered, s.status_red ? 0x800000C8u : kTextGray, status, s.status);
      }
  }
-
-@@ -975,6 +965,14 @@
+ 
+@@ -988,6 +978,14 @@
  void RaceHud::Impl::draw_words(const HudState& s) {
      const float o = s.split ? s.opacity : 1.0f;
      const FontSpec times = font("hn_20R");
@@ -2609,7 +3001,7 @@
      if (const DisplayPlace* p = cur->find(element::kEventLine)) {
          draw_text(times, race::place_x(*p, true), float(p->y), kCentered, kTextGray, o * s.event_opacity, s.event);
          // A gap to another car or to a reference time (0x3A0E40, 0x3A1098: offset (32, 25) with the other car's picture,
-@@ -1010,14 +1008,28 @@
+@@ -1023,14 +1021,28 @@
      const Picture& rival = picture("point_rival");
      const bool lettered = s.letters.size() == s.cars.size() && !s.letters.empty(); // (the network races': carptr_0 .. carptr_5)
      auto letter = [&](size_t i) -> const Picture& { return picture("carptr_" + std::to_string(std::clamp(s.letters[i], 0, 5))); };
@@ -2640,7 +3032,7 @@
      } else if (!s.cars.empty()) {
          // The player's marker pulses twice a second: up in a tenth of a second, down in three.
          const float t = float(std::fmod(s.time, 0.5));
-@@ -1331,17 +1343,22 @@
+@@ -1347,17 +1359,22 @@
      // several times from last frame's angle to this one's.
      const float angle = race::needle_angle(value, min, max, a0, a1);
      if (!needle_set) last_angle = angle;
@@ -2669,7 +3061,7 @@
          v.insert(v.end(), {base_l, base_m, tip_m, base_l, tip_m, tip_l, base_m, base_r, tip_r, base_m, tip_r, tip_m});
      }
      triangles(v);
-@@ -1434,7 +1451,7 @@
+@@ -1450,7 +1467,7 @@
      // (a display faded out still shows its own words: FINISH and the points after the player's finish)
      const bool faded = s.opacity <= 0;
      if (faded && s.replay) return;
@@ -2678,7 +3070,7 @@
      // Touch screens: the parts at the bottom corners (the meters, the signs, the fuel) moved clear of the on-screen controls, by
      // where they were last drawn.
      const DisplayRect lower_right = race::take_lower_box(true), lower_left = race::take_lower_box(false);
-@@ -1500,7 +1517,7 @@
+@@ -1516,7 +1533,7 @@
          edge.reset();
          half_scope.reset();
          if (s.split == 1 && s.half == 1) edge.emplace(1);
@@ -2687,7 +3079,7 @@
          return;
      }
      const auto draw_logo = [&] {
-@@ -1591,6 +1608,7 @@
+@@ -1607,6 +1624,7 @@
      // the REPLAY sign (its message is set up hidden, 0x39B6D4: ✔ the original's replay in Display shows none).
      impl_->draw_map(s);
      impl_->draw_top(s);
@@ -2695,7 +3087,7 @@
      draw_plate();
      edge.reset(), edge.emplace(1);
      draw_car_name(s.show_meter);
-@@ -1599,11 +1617,9 @@
+@@ -1615,11 +1633,9 @@
          return;
      }
      if (!s.tooltip.empty() && !s.replay) impl_->draw_tooltip(s.tooltip, s.opacity);
@@ -2707,7 +3099,7 @@
      if (s.steering_shown && !s.hybrid) impl_->draw_steering(s);
 +    if (s.show_meter) impl_->motorcycle(s);
  }
-
+ 
  // RaceSteeringDisplay: the wheel's picture about (320, 450), turned a quarter turn at full lock; four copies from the last
 --- a/race_photo.cpp
 +++ b/race_photo.cpp
@@ -2770,7 +3162,7 @@
                          const gt3r::Tex1::Image img = replacement ? std::move(*replacement) : set.decode(gs, index);
 --- a/view3d.cpp
 +++ b/view3d.cpp
-@@ -2824,6 +2824,10 @@
+@@ -2897,6 +2897,10 @@
              if (ctx_.stencil())
                  key.stencil = v.item->wet_stencil == 1 ? 1 : v.item->wet_stencil == 2 ? 2 : 6;
          }
@@ -2783,7 +3175,7 @@
          const size_t pi = size_t(&p - v.mesh->primitives.data());
 --- a/gpu_context.cpp
 +++ b/gpu_context.cpp
-@@ -1008,9 +1008,14 @@
+@@ -1009,9 +1009,14 @@
                      : key.stencil == 1 && !key.cover ? SDL_GPU_STENCILOP_ZERO : SDL_GPU_STENCILOP_REPLACE;
          s.compare_op = key.stencil == 3 ? SDL_GPU_COMPAREOP_NOT_EQUAL
                         : key.stencil >= 4 ? SDL_GPU_COMPAREOP_EQUAL : SDL_GPU_COMPAREOP_ALWAYS;
@@ -2808,22 +3200,22 @@
  #include "gt4r/menu/project.h"
  #include "gt4r/menu/stage_motion.h"
  #include "gt4r/race/car_visual.h"
-@@ -23,12 +22,14 @@
+@@ -24,12 +23,14 @@
  #include <optional>
  #include <string>
-
+ 
 +namespace tt::game { class BikeStage; }
  namespace gt4r {
-
+ 
  class App;
  class MenuMovies;
-
+ 
  class MenuCars {
 +    friend class tt::game::BikeStage;
  public:
      explicit MenuCars(App& app);
      ~MenuCars();
-@@ -117,13 +118,6 @@
+@@ -119,13 +120,6 @@
      // Lets go of the cars no face draws and not asked for in this picture, past the few last asked for, and starts the
      // waiting ones, the last asked for first, while workers are free (end_frame).
      void keep_cars();
@@ -2837,14 +3229,14 @@
      // The face's camera and lights by its model stream; false: it has none.
      bool stream_view(const menu::LiveWidget& face, menu::CarFaceSettings& s);
      SDL_GPUTexture* env_texture(menu::Project* project, const std::string& page, const std::string& path);
-@@ -135,6 +129,9 @@
+@@ -137,6 +131,9 @@
      };
      bool ensure_target(Target& t, int w, int h, bool wrap = true);
      void release_target(Target& t);
 +    void draw_mirror(const std::vector<gt3r::render::DrawItem>& mirrored, const gt3r::render::DrawOptions& o,
 +                     const gt3r::render::Mat4& view, const gt3r::render::Mat4& proj, gt3r::render::Vec3 eye,
 +                     const SDL_FRect& page_rect);
-
+ 
      App& app_;
      bool still_ = false;
 --- a/menu_cars.cpp
@@ -2860,7 +3252,7 @@
 @@ -67,30 +66,11 @@
      return s;
  }
-
+ 
 -// Gran Turismo 3's camera for the prize cars' roulette: the eye and look-at springs, 40 degrees across the page. From further
 -// back and lower on the page than there: this page has its "Congratulations" over the cars, and the whole carousel stands
 -// clear of it.
@@ -2872,7 +3264,7 @@
 -}
 -
  } // namespace
-
+ 
  MenuCars::MenuCars(App& app) : app_(app), mods_seen_(app.mods_generation()) {
      if (app.gpu()) view_ = std::make_unique<render::View3D>(*app.gpu());
 -    // The car list and the database tables a car's model needs, read while the menus load: on
@@ -2887,7 +3279,7 @@
 -    }
 +    // TT uses the stage and reflection cache with its own bike renderer.
  }
-
+ 
  MenuCars::~MenuCars() {
 @@ -144,7 +124,6 @@
  void MenuCars::release_pictures() {
@@ -2906,7 +3298,7 @@
      if (!fading_ && !any_face_ && behind_) SDL_DestroyTexture(behind_), behind_ = nullptr;
      keep_cars();
  }
-@@ -248,15 +225,14 @@
+@@ -250,15 +227,14 @@
          if (model == models_.end()) throw FormatError("no such car in the database");
          const std::string path = "car/menu/" + model->second;
          c.spec = race::read_car_spec(*db, code);
@@ -2926,7 +3318,7 @@
          render::GpuContext* gpu = app_.gpu();
          c.loading = std::async(std::launch::async, [gpu, vfs = app_.vfs(), path, spec = c.spec, o, code, wing, wheel, rear = c.wheels]() mutable {
              std::optional<Bytes> file = vfs->read(path);
-@@ -329,7 +305,7 @@
+@@ -339,7 +315,7 @@
      if (stage_tried_) return;
      stage_tried_ = true;
      try {
@@ -2935,7 +3327,7 @@
              // Its models are the backdrops the light motion cross-fades.
              const u32 count = f->size() > 0x18 ? rd16(*f, 0x16) : 0;
              for (u32 i = 0; i < count && i < 8; ++i) {
-@@ -342,7 +318,7 @@
+@@ -352,7 +328,7 @@
                  stage_.push_back(std::make_unique<render::GpuModel>(*app_.gpu(), bg));
              }
          }
@@ -2944,7 +3336,7 @@
              // A cylinder of radius 1 and length 1 about x, drawn black with the thrown shadows only: blended over what the
              // depth-only copy left on top (the stage's shadow below).
              gt3r::scene::Model tire = mdls::build_model(*f, mdls::Options{}, "tire");
-@@ -356,13 +332,13 @@
+@@ -366,13 +342,13 @@
                  for (gt3r::scene::Primitive& p : mesh.primitives) p.flags = gt3r::scene::kDepthOnly | gt3r::scene::kDoubleSided;
              stage_tire_depth_ = std::make_unique<render::GpuModel>(*app_.gpu(), tire);
          }
@@ -2961,7 +3353,7 @@
              std::array<std::array<float, 3>, 3> rows;
              for (int r = 0; r < 3; ++r)
                  for (int c = 0; c < 3; ++c) rows[size_t(r)][size_t(c)] = view.at(r, c);
-@@ -571,8 +547,8 @@
+@@ -581,8 +557,8 @@
      // reaches ahead of and behind its middle.
      if (db::SpecDb* db = app_.db()) {
          const db::Labels* cars = db->labels("GENERIC_CAR");
@@ -2972,10 +3364,10 @@
          const std::optional<u32> id = cars ? cars->id(code) : std::nullopt;
          if (id && link && rows) {
              const ByteSpan l = link->row(*id);
-@@ -774,114 +750,48 @@
+@@ -784,114 +760,48 @@
      }
  }
-
+ 
 -void MenuCars::roulette_light(const Mat4& to_page, const SDL_FRect& page_rect, float x, float z, float half, float alpha) {
 -    constexpr int kAround = 48;
 -    static constexpr float kRing[3] = {0, 0.55f, 1}, kBright[3] = {0.95f, 0.6f, 0};
@@ -2997,7 +3389,42 @@
 -                const int b = int(points.size()) - 1, up = b - (kAround + 1);
 -                index.insert(index.end(), {up - 1, up, b, up - 1, b, b - 1});
 -            }
--        }
++void MenuCars::draw_mirror(const std::vector<render::DrawItem>& mirrored, const render::DrawOptions& o,
++                           const Mat4& view, const Mat4& proj, Vec3 eye, const SDL_FRect& page_rect) {
++        render::DrawOptions mo = o;
++        mo.mirrored = true;
++        mo.composite_alpha = 1;
++        mo.repeated = true; // (one view for every face's mirror)
++        const Mat4 flip = render::scale({1, -1, 1});
++        const Vec3 under{eye.x, -eye.y, eye.z};
++        // Its own view: a view's picture is read when the frame is submitted, so one view
++        // drawn twice a frame would show its last picture twice.
++        if (!mirror_view_) mirror_view_ = std::make_unique<render::View3D>(*app_.gpu());
++        SDL_Renderer* r = app_.renderer();
++        // At the screen's pixels (drawn straight to the window the page's units are the logical 640 x 480's, stretched; into
++        // the pages' own picture, a fading car's, they are pixels already), and at the size the face has once a growing page
++        // is in (set_page_scale).
++        float px = 1, py = 1;
++        {
++            int lw = 0, lh = 0;
++            SDL_RendererLogicalPresentation mode;
++            SDL_FRect lr;
++            if (SDL_GetRenderLogicalPresentation(r, &lw, &lh, &mode) && lw > 0 && lh > 0 && SDL_GetRenderLogicalPresentationRect(r, &lr))
++                px = std::max(lr.w / float(lw), 1.0f), py = std::max(lr.h / float(lh), 1.0f);
++        }
++        // With [video] menu_car_stage smaller (automatic: on phones and tablets) at most 640 x 480, one sample.
++        const bool smaller = settings::smaller_menu_car_stage(app_.video().menu_car_stage, gt3r::platform::is_mobile());
++        const int rw = std::max(1, int(page_rect.w / page_scale_ * px + 0.5f));
++        const int rh = std::max(1, int(page_rect.h / page_scale_ * py + 0.5f));
++        const int tw = smaller ? std::min(rw, 640) : rw;
++        const int th = smaller ? std::min(rh, 480) : rh;
++        mo.clear[0] = mo.clear[1] = mo.clear[2] = 0, mo.clear[3] = 1;
++        if (ensure_target(mirror_target_, tw, th, true) &&
++            mirror_view_->draw_to(mirror_target_.gpu, tw, th, view * flip, proj, under, mirrored, mo, nullptr, smaller)) {
++            SDL_SetTextureBlendMode(mirror_target_.texture, SDL_BLENDMODE_ADD);
++            SDL_SetTextureAlphaModFloat(mirror_target_.texture, o.composite_alpha * 0.3f);
++            SDL_RenderTexture(r, mirror_target_.texture, nullptr, &page_rect);
+         }
 -    SDL_Renderer* r = app_.renderer();
 -    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
 -    SDL_RenderGeometry(r, nullptr, points.data(), int(points.size()), index.data(), int(index.size()));
@@ -3071,44 +3498,8 @@
 -    for (size_t i = 0; i < built.size(); ++i)
 -        if (w.current[i]) light(i, w.spot[i].host() * won);
 -    cars(true, won);
-+void MenuCars::draw_mirror(const std::vector<render::DrawItem>& mirrored, const render::DrawOptions& o,
-+                           const Mat4& view, const Mat4& proj, Vec3 eye, const SDL_FRect& page_rect) {
-+        render::DrawOptions mo = o;
-+        mo.mirrored = true;
-+        mo.composite_alpha = 1;
-+        mo.repeated = true; // (one view for every face's mirror)
-+        const Mat4 flip = render::scale({1, -1, 1});
-+        const Vec3 under{eye.x, -eye.y, eye.z};
-+        // Its own view: a view's picture is read when the frame is submitted, so one view
-+        // drawn twice a frame would show its last picture twice.
-+        if (!mirror_view_) mirror_view_ = std::make_unique<render::View3D>(*app_.gpu());
-+        SDL_Renderer* r = app_.renderer();
-+        // At the screen's pixels (drawn straight to the window the page's units are the logical 640 x 480's, stretched; into
-+        // the pages' own picture, a fading car's, they are pixels already), and at the size the face has once a growing page
-+        // is in (set_page_scale).
-+        float px = 1, py = 1;
-+        {
-+            int lw = 0, lh = 0;
-+            SDL_RendererLogicalPresentation mode;
-+            SDL_FRect lr;
-+            if (SDL_GetRenderLogicalPresentation(r, &lw, &lh, &mode) && lw > 0 && lh > 0 && SDL_GetRenderLogicalPresentationRect(r, &lr))
-+                px = std::max(lr.w / float(lw), 1.0f), py = std::max(lr.h / float(lh), 1.0f);
-+        }
-+        // With [video] menu_car_stage smaller (automatic: on phones and tablets) at most 640 x 480, one sample.
-+        const bool smaller = settings::smaller_menu_car_stage(app_.video().menu_car_stage, gt3r::platform::is_mobile());
-+        const int rw = std::max(1, int(page_rect.w / page_scale_ * px + 0.5f));
-+        const int rh = std::max(1, int(page_rect.h / page_scale_ * py + 0.5f));
-+        const int tw = smaller ? std::min(rw, 640) : rw;
-+        const int th = smaller ? std::min(rh, 480) : rh;
-+        mo.clear[0] = mo.clear[1] = mo.clear[2] = 0, mo.clear[3] = 1;
-+        if (ensure_target(mirror_target_, tw, th, true) &&
-+            mirror_view_->draw_to(mirror_target_.gpu, tw, th, view * flip, proj, under, mirrored, mo, nullptr, smaller)) {
-+            SDL_SetTextureBlendMode(mirror_target_.texture, SDL_BLENDMODE_ADD);
-+            SDL_SetTextureAlphaModFloat(mirror_target_.texture, o.composite_alpha * 0.3f);
-+            SDL_RenderTexture(r, mirror_target_.texture, nullptr, &page_rect);
-+        }
  }
-
+ 
  void MenuCars::draw(const menu::LiveWidget& face, menu::Project* project, const std::string& page, const menu::Rect& at, const SDL_FRect& dst, float opacity) {
      if (!view_) return;
 -    // The prize cars' roulette in the face's place; once only the car won is left, the face shows that car (below).
@@ -3123,7 +3514,7 @@
      const bool streamed = stream_view(face, s);
      if (s.advanced) {
          load_stage(), step_stage();
-@@ -937,28 +847,11 @@
+@@ -947,28 +857,11 @@
      f.car = key;
      f.seen = true;
      menu::CarMotion& m = model->m;
@@ -3149,14 +3540,13 @@
      f.stepped = frame_;
 -    if (handed_over) menu::end_prize_roulette(live), roulette.reset();
 -    else if (roulette) roulette->pose = m;
-
+ 
      // The camera's picture covers the whole page.
      const menu::Rect page_part{0, 0, 640, 480};
-@@ -994,24 +887,6 @@
-         if (om->fov) sv.view_angle = om->at(*om->fov, t) / kDeg;
+@@ -1005,24 +898,6 @@
          sv.far = std::max(sv.far, 100.0f);
          proj = menu_face3d::projection_of(sv, at, page_part);
--    }
+     }
 -    if (roulette && roulette->blend() < 1) {
 -        // The roulette's camera, about the car where it stands here, on its way to the face's.
 -        const gt3r::game::CarGetRoulette& w = roulette->wheel;
@@ -3174,10 +3564,11 @@
 -        const menu::Rect low{at.x, at.y + kRouletteLower * (1 - k), at.w, at.h};
 -        proj = menu_face3d::projection_of(rv, low, page_part);
 -        roulette_light(proj * view, page_rect, car_at.x, car_at.z, w.side.host() * 0.5f, (1 - k) * opacity);
-     }
+-    }
      const Mat4 placed = render::translate({m.cur[0], m.cur[1], z}) * render::rotate_z(m.cur_rz * kDeg) * render::rotate_x(m.cur_rx * kDeg) *
                          render::rotate_y(yaw * kDeg);
-@@ -1137,42 +1012,7 @@
+     // The model's origin is on the body's underside: the tires stand on y = 0 with the body
+@@ -1147,42 +1022,7 @@
      if (s.mirror && !s.advanced) {
          std::vector<render::DrawItem> mirrored = sets;
          c->visual->add_items(mirrored, state, eye);
@@ -3221,7 +3612,7 @@
      }
      items_.insert(items_.end(), sets.begin(), sets.end());
      // (On a jack the shadow stays on the floor: it lies on the plane through the tires' lowest points, which the wheels
-@@ -1326,12 +1166,7 @@
+@@ -1336,12 +1176,7 @@
          SDL_SubmitGPUCommandBuffer(stage_cmd);
          if (backdrop_pending) composite_backdrops(page_rect, opacity);
      }
@@ -3261,7 +3652,7 @@
          x_ = dx < 1 ? tx_ : x_ + (tx_ - x_) * k;
          y_ = dy < 1 ? ty_ : y_ + (ty_ - y_) * k;
 @@ -48,7 +48,7 @@
-
+ 
      // The picture with its tip (the middle of its top edge) on the pointer, turned clockwise by
      // its angle about the tip (0x230558).
 -    void draw(menu::Runtime& rt, PageDrawer& drawer, float x, float scale) const {
@@ -3276,13 +3667,13 @@
 -        drawer.draw_one(*rt.common_project(), root->name, pointer, x, 0, scale, m);
 +        drawer.draw_one(*rt.common_project(), root->name, pointer, x, y, scale, m);
      }
-
+ 
  private:
 --- a/menu_pointer.h
 +++ b/menu_pointer.h
 @@ -67,11 +67,11 @@
  };
-
+ 
  inline void menu_pointer_actions(const std::vector<gt3r::PointerInput::Action>& actions, menu::Runtime& rt, const std::vector<menu::DrawnBox>& boxes,
 -                                 menu::PointerDrag& drag, float x, float scale, MenuCarZoom* zoom = nullptr) {
 +                                 menu::PointerDrag& drag, float x, float scale, MenuCarZoom* zoom = nullptr, float y = 0) {
@@ -3303,13 +3694,13 @@
 +inline void menu_pointer_frame(App& app, menu::Runtime& rt, const std::vector<menu::DrawnBox>& boxes, menu::PointerDrag& drag, float x, float scale, float y = 0) {
 +    menu_pointer_actions(app.pointer(), rt, boxes, drag, x, scale, nullptr, y);
  }
-
+ 
  } // namespace gt4r
 --- a/menu_loading.h
 +++ b/menu_loading.h
 @@ -1,13 +1,9 @@
  #pragma once
-
+ 
 -// The loading page between two menu projects (the program's LoadingPS2 in its "black" mode,
 -// docs/formats/menu.md "The loading page"): black fades in over the last page in 1 s; then the
 -// GT stripes or the GT logo (advertise/gtloading.img, one of the two at random) and the spinning
@@ -3342,7 +3733,7 @@
 +        angle_ = 20.0f * float(int(t_ * 20 + 0.0001f) % 18); // 1047A0
          if (loading::Timing::gone(t_, ending_)) active_ = false, LOG_INFO("Loading page (%s): %.2f s", timing_.quick ? "quick" : "original", double(t_));
      }
-
+ 
 @@ -124,13 +120,10 @@
              SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
              SDL_SetTextureColorMod(t, c.r, c.g, c.b);
@@ -3358,7 +3749,7 @@
 +        quad(stripes_pick_ ? stripes_ : logo_, 232, 160, 408, 248, 0, {255, 255, 255, 255});
          quad(tacho_, 288, 309, 352, 373, angle_, {130, 130, 150, 255});
      }
-
+ 
 @@ -149,7 +142,7 @@
          SDL_SetTextureBlendMode(tacho_, SDL_BLENDMODE_BLEND);
          SDL_SetTextureColorMod(tacho_, 130, 130, 150);
@@ -3432,10 +3823,10 @@
 +++ b/menu_movies.cpp
 @@ -1,6 +1,6 @@
  #include "gt4r/app/menu_movies.h"
-
+ 
 -#include "gt4r/formats/movie_tracks.h"
 +#include "tt/movie.h"
-
+ 
  #include "base/log.h"
  #include "video/ipu.h"
 @@ -97,8 +97,9 @@
@@ -3452,7 +3843,7 @@
                  m->failed = true;
 --- a/screen_save_editor.cpp
 +++ b/screen_save_editor.cpp
-@@ -1,26 +1,21 @@
+@@ -1,26 +1,22 @@
 -// The home screen's Save editor (docs/SAVE_EDITOR.md): a saved game chosen, then its pages (Career, Garage, Licenses, Events,
 -// Missions, Prizes, Records, Arcade), each a list as the Controls page's. The changes are made on a copy
 -// (menu/save_editor.h) and stay there until Save writes them (save/save_edit.h: a backup of the files first, the write read
@@ -3462,7 +3853,7 @@
 -// GT4R_SAVE_EDITOR="open=<path>", for scripted runs: that save opened at once (a card image, a save's folder).
 +// Keep GT4R's editor navigation, popups, tabs, list and page renderer.
 +// TT has local rider slots, a separate Arcade list and a four-class School.
-
+ 
  #include "gt4r/app/app.h"
  #include "gt4r/app/car_icon.h"
  #include "gt4r/app/editor_popups.h"
@@ -3472,14 +3863,15 @@
 -#include "gt4r/save/card_image.h"
 -#include "gt4r/save/save_edit.h"
 -#include "gt4r/save/save_library.h"
++#include "rspec/rspec_face.h"
 +#include "game/screens.h"
 +#include "tt/rider_edit.h"
 +#include "tt/rider_card.h"
 +#include "base/file.h"
 +#include "base/log.h"
-
+ 
  #include "formats/tex1.h"
-
+ 
  #include <algorithm>
 -#include <cctype>
  #include <cmath>
@@ -3487,13 +3879,13 @@
  #include <cstdio>
  #include <cstdlib>
  #include <cstring>
-@@ -38,15 +33,14 @@
+@@ -38,15 +34,14 @@
  using gt3r::PointerInput;
  using gt3r::UiRect;
  using menu::GameState;
 -using menu::SaveEditor;
 +using RiderEdit = tt::tour::RiderEdit;
-
+ 
  std::string with_commas(s64 v) {
      std::string s = std::to_string(v < 0 ? -v : v);
      for (int i = int(s.size()) - 3; i > 0; i -= 3) s.insert(size_t(i), ",");
@@ -3505,7 +3897,7 @@
  std::string times(int n, const char* one, const char* many) { return with_commas(n) + " " + (n == 1 ? one : many); }
  std::string ordinal(int place) { // 0 first
      const int n = place + 1;
-@@ -54,7 +48,7 @@
+@@ -54,7 +49,7 @@
  }
  // M'SS.mmm as the game writes it.
  std::string time_text(u32 ms) {
@@ -3514,8 +3906,8 @@
      char b[32];
      std::snprintf(b, sizeof b, "%u'%02u.%03u", ms / 60'000, ms / 1'000 % 60, ms % 1'000);
      return b;
-@@ -95,28 +89,18 @@
-
+@@ -95,28 +90,18 @@
+ 
  class SaveEditorScreen : public Screen {
  public:
 -    SaveEditorScreen(App& app, std::string card) : app_(app), prologue_(app.disc() && app.disc()->info().game == Game::Prologue) {
@@ -3530,12 +3922,10 @@
 -        if (!card.empty()) open_card(card);
 -        if (const char* env = std::getenv("GT4R_SAVE_EDITOR"))
 -            if (const std::string e = env; e.rfind("open=", 0) == 0) open_path(e.substr(5));
--    }
--
--    // A memory card image or a save's game data file.
 +        if (direct_) open_card(file);
-+    }
-+
+     }
+ 
+-    // A memory card image or a save's game data file.
      bool takes_dropped_file(const std::string& path) const override {
 -        std::string name = std::filesystem::path(path).filename().string();
 -        for (char& c : name) c = char(std::tolower(static_cast<unsigned char>(c)));
@@ -3543,52 +3933,150 @@
 -        return ends(".ps2") || ends(".mcd") || ends("gamedata");
 +        return tt::tour::Saves::rider_path(path) || tt::tour::ps2::save_path(path);
      }
-
+ 
      bool landscape_ui() const override { return true; }
 -    void on_event(App& app, const SDL_Event& e) override {
 +    void on_event(App& app, const SDL_Event& e) override try {
          if (e.type == SDL_EVENT_DROP_FILE && e.drop.data) {
              if (takes_dropped_file(e.drop.data)) dropped_ = e.drop.data;
              return;
-@@ -134,11 +118,12 @@
+@@ -127,6 +112,7 @@
+             // Typed into the field in front; its frames are not also the pad's keys.
+             if (pad_.active) pad_.key(e.key), typed_wait_ = 12;
+             else if (text_.active) text_.key(e.key), typed_wait_ = 12;
++            else if (NativePage::on()) return;
+             else if (picker_.active) picker_.key(e.key), typed_wait_ = 12;
+             else if (editing() && !confirm_.active && !fields_.choosing() && !files_.waiting()) {
+                 const bool was_focused = sections_.focused;
+@@ -134,10 +120,14 @@
                  if (was_focused && !sections_.focused) fields_.reveal();
              }
          }
--    }
--
--    void update(App& app, double) override {
--        take_picked();
--        if (files_.waiting()) return;
 +    } catch (const std::exception& error) {
 +        fail(error.what());
-+    }
-+
-+    void update(App& app, double) override try {
-+        if (take_picked() || files_.waiting()) return;
+     }
+ 
+-    void update(App& app, double) override {
+-        take_picked();
++    void update(App& app, double dt) override try {
++        NativePage::ready(app);
++        if (take_picked()) return;
++        if (NativePage::on() && native(app, dt)) return;
+         if (files_.waiting()) return;
          const MenuInput& m = app.menu();
          // Keys typed into a field are not also the pad's.
-         if (typed_wait_ > 0) --typed_wait_;
-@@ -177,6 +162,8 @@
+@@ -177,16 +167,19 @@
              }
          }
          fields_.update(app);
 +    } catch (const std::exception& error) {
 +        fail(error.what());
      }
-
+ 
      void render(App& app, Ui& ui) override {
-@@ -186,7 +173,7 @@
+-        (void)app;
+         hits_.clear();
+-        if (!editing()) render_list(ui);
++        const bool pages = NativePage::ready(app);
++        if (pages) native_.render(app, ui);
++        else if (!editing()) render_list(ui);
          else render_pages(ui);
-         if (picker_.active) {
+-        if (picker_.active) {
++        if (!pages && picker_.active) {
              picker_.render(ui, hits_);
 -            if (const std::string& label = picker_.items[size_t(picker_.sel)].picture; !label.empty()) pictures_.draw(app_, label, picker_.picture.x, picker_.picture.y);
 +            if (const std::string& label = picker_.items[size_t(picker_.sel)].picture; !label.empty()) pictures_.draw_in(app_, "piece/bike_mini/"+label+".img", {picker_.picture.x,picker_.picture.y,picker_.picture.w,picker_.picture.h});
          }
          if (pad_.active) pad_.render(ui, hits_);
          if (text_.active) text_.render(ui, hits_);
-@@ -195,9 +182,9 @@
-
+@@ -194,10 +187,94 @@
+     }
+ 
  private:
++    // ---- On the game's own page (rspec/rspec_face.h): the same rows; a list to choose from is a page of its own. A number, a
++    // name and a question are the app's, over it. True: this frame is done (false: one of those has the keys). ----
++    NativePage native_;
++    PageRows shown_;
++    std::string picked_from_;
++
++    bool native(App& app, double dt) {
++        const bool over = pad_.active || text_.active || confirm_.active;
++        const bool keys = !over && !typed_wait_ && !files_.waiting();
++        NativePage::Look l;
++        l.title = "Save Editor", l.message = message_, l.bad = bad_;
++        if (files_.waiting()) l.work = "Choose a file in the system picker";
++        if (picker_.active) native_picker(app, dt, l, keys);
++        else if (!editing()) native_list(app, dt, l, keys);
++        else native_pages(app, dt, l, keys);
++        if (!over && typed_wait_ > 0) --typed_wait_;
++        return !over;
++    }
++    // The bike of a row or a page, small at the top.
++    void show_bike(NativePage::Look& l, const std::string& label) {
++        l.icon = label;
++        l.paint = [this, label](App& a, Ui&, const std::string& place, const UiRect& at) {
++            if (place == "car" && !label.empty()) pictures_.draw_in(a, "piece/bike_mini/" + label + ".img", {at.x, at.y, at.w, at.h});
++        };
++    }
++    void native_picker(App& app, double dt, NativePage::Look& l, bool keys) {
++        if (picked_from_ != picker_.title) picked_from_ = picker_.title, shown_.selected = picker_.sel;
++        shown_.rows.clear();
++        int chosen = -1;
++        for (int i = 0; i < int(picker_.items.size()); ++i) {
++            const ChoicePopup::Item& it = picker_.items[size_t(i)];
++            PageRow& r = shown_.action(it.label, it.note.empty() && it.mark ? "now" : it.note, "choose", [&chosen, i] { chosen = i; });
++            if (it.swatch) r.swatch = {it.rgb[0], it.rgb[1], it.rgb[2]};
++        }
++        l.place = "save/pick/" + picker_.title, l.window = picker_.title;
++        std::string bike = editing() ? page().car : std::string();
++        if (!picker_.items.empty())
++            if (const std::string& own = picker_.items[size_t(std::clamp(shown_.selected, 0, int(picker_.items.size()) - 1))].picture; !own.empty()) bike = own;
++        show_bike(l, bike);
++        const NativePage::Did did = native_.update(app, dt, l, shown_, keys);
++        shown_.rows.clear();
++        if (chosen < 0 && !did.back) return;
++        picked_from_.clear();
++        if (chosen >= 0) picker_.choose(chosen);
++        else picker_.cancel();
++    }
++    void native_list(App& app, double dt, NativePage::Look& l, bool keys) {
++        shown_.rows.clear();
++        int chosen = -1;
++        const int n = int(list_.size());
++        const auto open = [&chosen](int i) { return [&chosen, i] { chosen = i; }; };
++        for (int i = 0; i < n; ++i) shown_.action(list_[size_t(i)].label, list_[size_t(i)].value, "open", open(i)).bad = !list_[size_t(i)].readable;
++        shown_.action("Create a rider", "", "open", open(n));
++        shown_.action("Import rider or PS2 card", "", "choose file", open(n + 1));
++        l.place = "save/list", l.side = app.disc() ? app.disc()->info().description : std::string(), l.window = "Choose the rider to change";
++        shown_.selected = slots_.selected;
++        const bool back = native_.update(app, dt, l, shown_, keys).back;
++        slots_.selected = std::clamp(shown_.selected, 0, n + 1);
++        shown_.rows.clear();
++        if (chosen >= 0) slots_.selected = chosen, choose_listed();
++        else if (back) app.pop();
++    }
++    void native_pages(App& app, double dt, NativePage::Look& l, bool keys) {
++        rebuild();
++        const size_t depth = stack_.size();
++        const int before = tab_;
++        Page& p = page();
++        fields_.selected = p.sel;
++        const Row* now = p.sel >= 0 && p.sel < int(rows_.size()) ? &rows_[size_t(p.sel)] : nullptr;
++        l.place = "save/" + std::to_string(tab_) + "/" + std::to_string(depth) + "/" + p.title;
++        l.tabs = tabs(), l.tab = tab_;
++        l.window = title_ + (depth > 1 ? ":  " + p.title : "") + (edited_ ? "   (changed, not saved)" : "");
++        l.side = state().name + "   License " + license_name(state().license()) + "   Day " + with_commas(state().days + 1) + "   " + times(int(state().bike_count()), "bike", "bikes");
++        show_bike(l, now && !now->car.empty() ? now->car : p.car);
++        if (now) l.help = now->hint;
++        l.hints.emplace_back("{Start}", "save");
++        const NativePage::Did did = native_.update(app, dt, l, fields_, keys);
++        if (!editing() || stack_.empty()) return;
++        if (tab_ == before && stack_.size() == depth) page().sel = fields_.selected;
++        if (did.tab >= 0 && did.tab < int(tabs().size())) tab_ = did.tab, open_tab();
++        else if (did.start) save();
++        else if (did.back) back();
++    }
++
      App& app_;
 -    bool prologue_ = false;
 -    std::string product_, data_dir_;
@@ -3596,10 +4084,10 @@
 +    tt::game::Library catalog_;
 +    tt::tour::Saves library_;
 +    bool direct_=false;
-
+ 
      HitList hits_;
      gt3r::MenuSections sections_;
-@@ -205,7 +192,7 @@
+@@ -205,7 +282,7 @@
      UiRect save_button_{};
      PageRows fields_;
      int typed_wait_ = 0;
@@ -3608,7 +4096,7 @@
      ChoicePopup picker_;
      NumberPopup pad_;
      TextPopup text_;
-@@ -261,7 +248,7 @@
+@@ -261,7 +338,7 @@
      // ---- The list of saves ---------------------------------------------------------------------------------------------
      struct Listed {
          std::string label, value, card;
@@ -3617,8 +4105,8 @@
      };
      std::vector<Listed> list_;
      std::string message_; // what went wrong, or what was done
-@@ -269,14 +256,14 @@
-
+@@ -269,14 +346,14 @@
+ 
      void read_list() {
          list_.clear();
 -        const save::SaveLibrary library(data_dir_, product_);
@@ -3639,7 +4127,7 @@
                  if (g.when) {
                      const std::tm tm = *std::localtime(&g.when);
                      char b[40];
-@@ -285,6 +272,19 @@
+@@ -285,6 +362,19 @@
                  }
                  list_.push_back(std::move(l));
              }
@@ -3658,8 +4146,8 @@
 +        }
          slots_.selected = std::clamp(slots_.selected, 0, int(list_.size()) + 1);
      }
-
-@@ -294,11 +294,16 @@
+ 
+@@ -294,11 +384,16 @@
      }
      void choose_listed() {
          message_.clear(), bad_ = false;
@@ -3679,9 +4167,9 @@
 +            files_.open_file(app_,filters,2);
 +        }
      }
-
+ 
      void render_list(Ui& ui) {
-@@ -306,7 +311,7 @@
+@@ -306,7 +401,7 @@
          const auto body = gt3r::menu_message(ui, gt3r::menu_body(ui), message_, bad_);
          slots_.draw(ui, body, int(list_.size()) + 2, [&](int i, UiRect r, bool selected, bool held) {
              if (i >= int(list_.size())) {
@@ -3690,7 +4178,7 @@
                  gt3r::menu_row(ui, r, action, ">", selected, false, true, held);
                  return;
              }
-@@ -322,88 +327,80 @@
+@@ -322,89 +417,81 @@
      // A path from the system's window or a file dropped on ours.
      FileWindow files_;
      std::string dropped_;
@@ -3715,7 +4203,7 @@
 +        else open_card(path,RiderEdit::Source::Import);
 +        return true;
      }
-
+ 
      // ---- A save open ---------------------------------------------------------------------------------------------------
 -    std::optional<save::SaveDocument> document_;
 -    std::unique_ptr<SaveEditor> editor_;
@@ -3826,7 +4314,6 @@
 -        if (!w.ok) return fail(w.message + (w.backup.empty() ? std::string() : " The backup is in " + w.backup));
 -        edited_ = false;
 -        done("Saved. Backup in " + w.backup);
--    }
 +        try {
 +            const std::string backup=document_->save(copy);
 +            title_=document_->slot();
@@ -3835,12 +4322,13 @@
 +            done(backup.empty() ? "Saved "+title_ : "Saved "+title_+". Backup in "+own_games_folder(app_.disc()->info())+"backups/"+backup);
 +            if (tt::game::trace_ui())LOG_INFO("TT editor saved %s backup=%s",title_.c_str(),backup.c_str());
 +        } catch (const std::exception& error) {fail(error.what());}
-+    }
+     }
+ 
 +
-
      void back() {
          message_.clear();
-@@ -412,13 +409,14 @@
+         if (stack_.size() > 1) {
+@@ -412,13 +499,14 @@
              dirty_ = true;
              return;
          }
@@ -3859,9 +4347,9 @@
                                                                  {"Keep editing", [] {}}});
              return;
          }
-@@ -432,8 +430,7 @@
+@@ -432,8 +520,7 @@
      int tab_ = 0;
-
+ 
      std::vector<std::string> tabs() const {
 -        if (prologue_) return {"Career", "Licenses"};
 -        return {"Career", "Garage", "Licenses", "Events", "Missions", "Prizes", "Records", "Arcade"};
@@ -3869,7 +4357,7 @@
      }
      Page& page() { return stack_.back(); }
      void push(std::string title, std::function<void()> build) {
-@@ -449,12 +446,9 @@
+@@ -449,12 +536,9 @@
          message_.clear();
          const std::string name = tabs()[size_t(tab_)];
          std::function<void()> build;
@@ -3885,16 +4373,16 @@
          stack_.push_back({name, std::move(build)});
          dirty_ = true;
      }
-@@ -465,7 +459,7 @@
+@@ -465,7 +549,7 @@
      }
      void touch() { dirty_ = true; }
      // A change made by a row.
 -    void changed() { edited_ = true, dirty_ = true, message_.clear(); }
 +    void changed() { edited_ = true, exported_ = false, dirty_ = true, message_.clear(); }
-
+ 
      void rebuild() {
          if (!dirty_) return;
-@@ -551,9 +545,8 @@
+@@ -551,9 +635,8 @@
          const auto& header = ui.safe();
          save_button_ = {header.right() - 104, header.y, 104, ui.header_height()};
          UiRect back;
@@ -3906,7 +4394,7 @@
          const std::string heading = stack_.size() > 1 ? p.title : "Save editor";
          const Row* current = fields_.selected >= 0 && fields_.selected < int(rows_.size()) ? &rows_[size_t(fields_.selected)] : nullptr;
          const std::string& car = current && !current->car.empty() ? current->car : p.car;
-@@ -566,7 +559,7 @@
+@@ -566,7 +649,7 @@
          for (const auto& name : tabs_text) names.push_back(name.c_str());
          auto body = sections_.draw(ui, gt3r::menu_body(ui), names, tab_);
          if (icon) {
@@ -3915,10 +4403,10 @@
          }
          if (!message_.empty()) body = gt3r::menu_message(ui, body, message_, bad_);
          else if (!sections_.focused && current && !current->hint.empty()) body = gt3r::menu_message(ui, body, current->hint, false, 2);
-@@ -580,556 +573,7 @@
+@@ -580,556 +663,7 @@
          fields_.overlay(ui);
      }
-
+ 
 -    // ---- Career --------------------------------------------------------------------------------------------------------
 -    void build_career() {
 -        SaveEditor& e = *editor_;
@@ -4471,17 +4959,17 @@
 -    }
 +#include "game/editor_pages.inc"
  };
-
+ 
  } // namespace
 --- a/disc_letters.cpp
 +++ b/disc_letters.cpp
 @@ -3,7 +3,7 @@
  #include "gt4r/app/disc_letters.h"
-
+ 
  #include "base/log.h"
 -#include "gt4r/menu/kanji_font.h"
 +#include "tt/menu_letters.h"
-
+ 
  #include <memory>
  #include <optional>
 @@ -31,7 +31,7 @@
@@ -4497,19 +4985,19 @@
 +++ b/presence.cpp
 @@ -3,8 +3,8 @@
  #include "gt4r/app/app.h"
-
+ 
  #include "app/online_lobby.h"
 -#include "gt4r/net/lobby.h"
 -#include "gt4r/net/version_check.h"
 +#include "online/lobby.h"
 +#include "gt4r_version.h"
-
+ 
  #include "base/config.h"
  #include "base/log.h"
 @@ -35,6 +35,14 @@
-
+ 
  bool Presence::enabled(App& app) { return gt3r::to_lower(app.config().get("discord", "status").value_or("off")) == "on"; }
-
+ 
 +bool Presence::allow_joins(App& app) { return gt3r::to_lower(app.config().get("discord", "allow_joins").value_or("on")) == "on"; }
 +
 +void Presence::set_allow_joins(App& app, bool on) {
@@ -4519,10 +5007,10 @@
 +}
 +
  bool Presence::show_join_code(App& app) { return gt3r::to_lower(app.config().get("discord", "join_code").value_or("off")) == "on"; }
-
+ 
  void Presence::set_show_join_code(App& app, bool on) {
 @@ -45,7 +53,9 @@
-
+ 
  std::string Presence::app_id(App& app) {
      const std::string id = std::string(gt3r::trim(app.config().get("discord", "app_id").value_or("")));
 -    return id.empty() ? std::string(kDiscordAppId) : id;
@@ -4530,10 +5018,10 @@
 +    if (id.front() == '0' || id.size() > 20 || id.find_first_not_of("0123456789") != std::string::npos) return {};
 +    return id;
  }
-
+ 
  void Presence::set_enabled(App& app, bool on) {
 @@ -56,11 +66,11 @@
-
+ 
  void Presence::startup(App& app, bool allowed) {
      allowed_ = allowed && supported();
 -    // Join links (gt4r://join/<CODE>; the engine's net/join_link.h), with or without the status: registered for this user
@@ -4587,7 +5075,7 @@
          a.public_party = true; // (the code lets anyone in: no asking)
      }
 @@ -161,7 +172,8 @@
-
+ 
  std::string Presence::status_text(App& app) const {
      if (!supported()) return "not on this computer";
 -    if (app_id(app).empty()) return "not available in this version";
@@ -4600,7 +5088,7 @@
 +++ b/presence.h
 @@ -1,25 +1,26 @@
  #pragma once
-
+ 
 -// Discord status: "Playing GT4 Revisited" on the player's Discord profile with what they are doing ("Arcade race · Tsukuba
 -// Circuit", "Honda Civic Type R · Lap 2/3 · 1st of 6").
 +// Discord status: "Playing Tourist Trophy R-Spec" on the player's Discord profile with what they are doing ("Arcade race · Tsukuba
@@ -4625,22 +5113,22 @@
 -// [discord] join_code = on (Show the join code): in an online battle through a relay server, the second line also shows the
 +// [discord] join_code = on (Show the join code): in an open relay lobby with room, the second line also shows the
  // session code ("Hosting · Code ABCD-2345"), so friends can join with it. Off by default.
-
+ 
 +#include <SDL3/SDL_platform_defines.h>
  #include "gt4r/net/presence_text.h"
  #include "platform/discord_presence.h"
-
+ 
 @@ -31,8 +32,8 @@
  class App;
  class Screen;
-
+ 
 -// GT4 Revisited's Discord application: its name is the "Playing ..." line, and its "logo" art asset the picture.
 -inline constexpr const char* kDiscordAppId = "1577735861234049085";
 +// Tourist Trophy R-Spec's Discord application: its name is the "Playing ..." line, and its "logo" art asset the picture.
 +inline constexpr const char* kDiscordAppId = TTR_DISCORD_APP_ID;
-
+ 
  using net::PresenceText;
-
+ 
 @@ -47,6 +48,8 @@
      static bool supported() { return gt3r::platform::DiscordPresence::supported(); }
      static bool enabled(App& app); // [discord] status (default off)
@@ -4659,7 +5147,7 @@
 +    unsigned android_link_frames_ = 0; // frames since the activity was last asked for a link
 +#endif
  };
-
+ 
  Presence& discord_status(); // the process-wide one
 --- a/benchmark.cpp
 +++ b/benchmark.cpp
@@ -4672,7 +5160,7 @@
  #include "vfs/mod_manifest.h"
  #include "vfs/vfs.h"
 @@ -310,13 +311,13 @@
-
+ 
      Value replay = Value::empty_object();
      replay.set("course", str(replay_.course));
 -    replay.set("car", str(replay_.car));
@@ -4685,7 +5173,7 @@
 -    replay.set("end_state_check", str("world_record_positions"));
 +    replay.set("end_state_check", str("tt_reference_playback"));
      root.set("replay", std::move(replay));
-
+ 
      Value cfg = Value::empty_object();
 @@ -335,13 +336,16 @@
      const gt3r::BuildInfo& bi = gt3r::build_info();

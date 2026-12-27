@@ -81,3 +81,6 @@ compile_commands.json
 *.apk
 /android/app/build-quest/
 /android/app/.cxx-quest/
+# our own menu scripts, compiled (tools/build-menu-projects.sh)
+!/src/rspec/projects/*/*.adc
+!/src/rspec/projects/*/*.mproject

@@ -1,0 +1,2299 @@
+Project {
+	name string {"RspecProject"}
+	has_script digit {1}
+	children [1] {
+		RootWindow {
+			name string {"RspecRoot"}
+			has_script digit {1}
+			wide_page digit {240}
+			wide_side digit {0}
+			navigate_wraparound digit {0}
+			children [12] {
+				ImageFace {
+					name string {"bg"}
+					color [1] {
+						RGBA {240 240 240 255}
+					}
+					image_path string {"image/option-tt/opt_bg_4.png"}
+					wide_x digit {-1}
+					wide_w digit {2}
+					geometry rectangle {0 0 640 480}
+				}
+				ColorFace {
+					name string {"shade0"}
+					color [4] {
+						RGBA {0 0 0 0}
+						RGBA {0 0 0 0}
+						RGBA {0 0 0 38}
+						RGBA {0 0 0 38}
+					}
+					wide_x digit {-1}
+					wide_w digit {2}
+					geometry rectangle {0 400 640 42}
+				}
+				ColorFace {
+					name string {"shade1"}
+					color [1] {
+						RGBA {212 212 212 25}
+					}
+					wide_x digit {-1}
+					wide_w digit {2}
+					geometry rectangle {0 0 640 50}
+				}
+				ColorFace {
+					name string {"shade2"}
+					color [4] {
+						RGBA {0 0 0 50}
+						RGBA {0 0 0 50}
+						RGBA {0 0 0 0}
+						RGBA {0 0 0 0}
+					}
+					wide_x digit {-1}
+					wide_w digit {2}
+					geometry rectangle {0 0 640 70}
+				}
+				ColorFace {
+					name string {"shade3"}
+					color [4] {
+						RGBA {0 0 0 108}
+						RGBA {0 0 0 0}
+						RGBA {212 212 212 76}
+						RGBA {255 255 255 76}
+					}
+					wide_x digit {-1}
+					wide_w digit {2}
+					geometry rectangle {0 0 640 480}
+				}
+				Composite {
+					name string {"Menu"}
+					visible digit {0}
+					geometry rectangle {0 0 640 480}
+					children [8] {
+						TextFace {
+							name string {"Title"}
+							font string {"hb_24"}
+							align digit {1}
+							text_color RGBA {235 235 235 255}
+							scale_x digit {1.1}
+							scale_y digit {1.1}
+							shadow digit {1.5}
+							shadow_color RGBA {0 0 0 152}
+							geometry rectangle {30 16 580 50}
+						}
+						TextFace {
+							name string {"Version"}
+							font string {"hm_16"}
+							align digit {3}
+							text_color RGBA {235 235 235 255}
+							scale_x digit {0.9}
+							scale_y digit {0.9}
+							shadow digit {1}
+							shadow_color RGBA {0 0 0 152}
+							wide_x digit {-0.9}
+							geometry rectangle {26 10 230 18}
+						}
+						TextFace {
+							name string {"Disc"}
+							font string {"hm_16"}
+							align digit {5}
+							text_color RGBA {235 235 235 255}
+							scale_x digit {0.9}
+							scale_y digit {0.9}
+							shadow digit {1}
+							shadow_color RGBA {0 0 0 152}
+							wide_x digit {0.9}
+							geometry rectangle {384 10 230 18}
+						}
+						ImageFace {
+							name string {"logo"}
+							color [1] {
+								RGBA {77 77 77 76}
+							}
+							image_path string {"image/option-tt/TTlogo.png"}
+							geometry rectangle {456 372 96 25.6}
+						}
+						Composite {
+							name string {"Group0"}
+							geometry rectangle {26 62 540 119}
+							children [8] {
+								ColorFace {
+									name string {"band0"}
+									color [4] {
+										RGBA {235 235 235 101}
+										RGBA {212 212 212 25}
+										RGBA {212 212 212 0}
+										RGBA {212 212 212 76}
+									}
+									geometry rectangle {0 2 520 21}
+								}
+								ColorFace {
+									name string {"band1"}
+									color [4] {
+										RGBA {47 36 20 203}
+										RGBA {47 36 20 12}
+										RGBA {47 36 20 0}
+										RGBA {47 36 20 152}
+									}
+									geometry rectangle {0 2 520 21}
+								}
+								TextFace {
+									name string {"label"}
+									font string {"hm_16"}
+									align digit {3}
+									text_color RGBA {235 235 235 255}
+									skew vector {-10 0}
+									geometry rectangle {4 1 500 24}
+								}
+								Composite {
+									name string {"T00"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {0 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T01"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {104 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T02"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {208 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T03"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {312 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T04"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {416 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+							}
+						}
+						Composite {
+							name string {"Group1"}
+							geometry rectangle {26 181 540 119}
+							children [8] {
+								ColorFace {
+									name string {"band0"}
+									color [4] {
+										RGBA {235 235 235 101}
+										RGBA {212 212 212 25}
+										RGBA {212 212 212 0}
+										RGBA {212 212 212 76}
+									}
+									geometry rectangle {0 2 520 21}
+								}
+								ColorFace {
+									name string {"band1"}
+									color [4] {
+										RGBA {47 36 20 203}
+										RGBA {47 36 20 12}
+										RGBA {47 36 20 0}
+										RGBA {47 36 20 152}
+									}
+									geometry rectangle {0 2 520 21}
+								}
+								TextFace {
+									name string {"label"}
+									font string {"hm_16"}
+									align digit {3}
+									text_color RGBA {235 235 235 255}
+									skew vector {-10 0}
+									geometry rectangle {4 1 500 24}
+								}
+								Composite {
+									name string {"T10"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {0 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T11"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {104 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T12"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {208 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T13"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {312 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T14"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {416 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+							}
+						}
+						Composite {
+							name string {"Group2"}
+							geometry rectangle {26 300 540 119}
+							children [8] {
+								ColorFace {
+									name string {"band0"}
+									color [4] {
+										RGBA {235 235 235 101}
+										RGBA {212 212 212 25}
+										RGBA {212 212 212 0}
+										RGBA {212 212 212 76}
+									}
+									geometry rectangle {0 2 520 21}
+								}
+								ColorFace {
+									name string {"band1"}
+									color [4] {
+										RGBA {47 36 20 203}
+										RGBA {47 36 20 12}
+										RGBA {47 36 20 0}
+										RGBA {47 36 20 152}
+									}
+									geometry rectangle {0 2 520 21}
+								}
+								TextFace {
+									name string {"label"}
+									font string {"hm_16"}
+									align digit {3}
+									text_color RGBA {235 235 235 255}
+									skew vector {-10 0}
+									geometry rectangle {4 1 500 24}
+								}
+								Composite {
+									name string {"T20"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {0 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T21"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {104 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T22"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {208 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T23"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {312 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+								Composite {
+									name string {"T24"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {416 26 102 91}
+									children [4] {
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 235}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {-3 -3 104 96}
+										}
+										ImageFace {
+											name string {"plate"}
+											image_path string {"image/option-tt/opt_window2L.png"}
+											geometry rectangle {0 0 99 91}
+										}
+										ImageFace {
+											name string {"icon"}
+											image_path string {"image/option-tt/Misc.png"}
+											geometry rectangle {0 9 99 45}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hc_20"}
+											align digit {7}
+											text_color RGBA {0 0 0 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											multiline digit {1}
+											geometry rectangle {2 54 93 34}
+										}
+									}
+								}
+							}
+						}
+						Composite {
+							name string {"Exit"}
+							can_focus digit {1}
+							wide_x digit {0.9}
+							geometry rectangle {567 390 58 40}
+							children [2] {
+								ImageFace {
+									name string {"bga"}
+									image_path string {"image/labo/exit.png"}
+									geometry rectangle {0 0 58 40}
+								}
+								ImageFace {
+									name string {"bgo"}
+									image_path string {"image/labo/exit_over.png"}
+									visible_condition digit {2}
+									visible_compare digit {2}
+									geometry rectangle {0 0 58 40}
+								}
+							}
+						}
+					}
+				}
+				Composite {
+					name string {"Rows"}
+					visible digit {0}
+					geometry rectangle {0 0 640 480}
+					children [5] {
+						TextFace {
+							name string {"Title"}
+							font string {"hb_24"}
+							align digit {1}
+							text_color RGBA {235 235 235 255}
+							scale_x digit {1}
+							scale_y digit {1}
+							shadow digit {1.5}
+							shadow_color RGBA {0 0 0 152}
+							geometry rectangle {30 8 580 40}
+						}
+						TextFace {
+							name string {"Side"}
+							font string {"hm_16"}
+							align digit {5}
+							text_color RGBA {235 235 235 255}
+							scale_x digit {0.8}
+							scale_y digit {0.8}
+							shadow digit {1}
+							shadow_color RGBA {0 0 0 152}
+							wide_x digit {0.6}
+							geometry rectangle {384 32 236 16}
+						}
+						RaceCourseMapFace {
+							name string {"car"}
+							visible digit {0}
+							wide_x digit {0.6}
+							geometry rectangle {560 0 60 34}
+						}
+						Composite {
+							name string {"Tabs"}
+							wide_x digit {-0.6}
+							wide_w digit {1.2}
+							geometry rectangle {22 50 596 22}
+							children [10] {
+								Composite {
+									name string {"Tab0"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {0 0 78 22}
+									children [4] {
+										ColorFace {
+											name string {"bg"}
+											color [4] {
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 110}
+												RGBA {47 36 20 110}
+											}
+										}
+										ColorFace {
+											name string {"on"}
+											color [4] {
+												RGBA {235 235 235 240}
+												RGBA {235 235 235 240}
+												RGBA {180 180 186 240}
+												RGBA {180 180 186 240}
+											}
+											visible digit {0}
+										}
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {0 18 78 4}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {235 235 235 255}
+											scale_x digit {0.9}
+											scale_y digit {0.9}
+											geometry rectangle {4 0 70 22}
+										}
+									}
+								}
+								Composite {
+									name string {"Tab1"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {80 0 78 22}
+									children [4] {
+										ColorFace {
+											name string {"bg"}
+											color [4] {
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 110}
+												RGBA {47 36 20 110}
+											}
+										}
+										ColorFace {
+											name string {"on"}
+											color [4] {
+												RGBA {235 235 235 240}
+												RGBA {235 235 235 240}
+												RGBA {180 180 186 240}
+												RGBA {180 180 186 240}
+											}
+											visible digit {0}
+										}
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {0 18 78 4}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {235 235 235 255}
+											scale_x digit {0.9}
+											scale_y digit {0.9}
+											geometry rectangle {4 0 70 22}
+										}
+									}
+								}
+								Composite {
+									name string {"Tab2"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {160 0 78 22}
+									children [4] {
+										ColorFace {
+											name string {"bg"}
+											color [4] {
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 110}
+												RGBA {47 36 20 110}
+											}
+										}
+										ColorFace {
+											name string {"on"}
+											color [4] {
+												RGBA {235 235 235 240}
+												RGBA {235 235 235 240}
+												RGBA {180 180 186 240}
+												RGBA {180 180 186 240}
+											}
+											visible digit {0}
+										}
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {0 18 78 4}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {235 235 235 255}
+											scale_x digit {0.9}
+											scale_y digit {0.9}
+											geometry rectangle {4 0 70 22}
+										}
+									}
+								}
+								Composite {
+									name string {"Tab3"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {240 0 78 22}
+									children [4] {
+										ColorFace {
+											name string {"bg"}
+											color [4] {
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 110}
+												RGBA {47 36 20 110}
+											}
+										}
+										ColorFace {
+											name string {"on"}
+											color [4] {
+												RGBA {235 235 235 240}
+												RGBA {235 235 235 240}
+												RGBA {180 180 186 240}
+												RGBA {180 180 186 240}
+											}
+											visible digit {0}
+										}
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {0 18 78 4}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {235 235 235 255}
+											scale_x digit {0.9}
+											scale_y digit {0.9}
+											geometry rectangle {4 0 70 22}
+										}
+									}
+								}
+								Composite {
+									name string {"Tab4"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {320 0 78 22}
+									children [4] {
+										ColorFace {
+											name string {"bg"}
+											color [4] {
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 110}
+												RGBA {47 36 20 110}
+											}
+										}
+										ColorFace {
+											name string {"on"}
+											color [4] {
+												RGBA {235 235 235 240}
+												RGBA {235 235 235 240}
+												RGBA {180 180 186 240}
+												RGBA {180 180 186 240}
+											}
+											visible digit {0}
+										}
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {0 18 78 4}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {235 235 235 255}
+											scale_x digit {0.9}
+											scale_y digit {0.9}
+											geometry rectangle {4 0 70 22}
+										}
+									}
+								}
+								Composite {
+									name string {"Tab5"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {400 0 78 22}
+									children [4] {
+										ColorFace {
+											name string {"bg"}
+											color [4] {
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 110}
+												RGBA {47 36 20 110}
+											}
+										}
+										ColorFace {
+											name string {"on"}
+											color [4] {
+												RGBA {235 235 235 240}
+												RGBA {235 235 235 240}
+												RGBA {180 180 186 240}
+												RGBA {180 180 186 240}
+											}
+											visible digit {0}
+										}
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {0 18 78 4}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {235 235 235 255}
+											scale_x digit {0.9}
+											scale_y digit {0.9}
+											geometry rectangle {4 0 70 22}
+										}
+									}
+								}
+								Composite {
+									name string {"Tab6"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {480 0 78 22}
+									children [4] {
+										ColorFace {
+											name string {"bg"}
+											color [4] {
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 110}
+												RGBA {47 36 20 110}
+											}
+										}
+										ColorFace {
+											name string {"on"}
+											color [4] {
+												RGBA {235 235 235 240}
+												RGBA {235 235 235 240}
+												RGBA {180 180 186 240}
+												RGBA {180 180 186 240}
+											}
+											visible digit {0}
+										}
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {0 18 78 4}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {235 235 235 255}
+											scale_x digit {0.9}
+											scale_y digit {0.9}
+											geometry rectangle {4 0 70 22}
+										}
+									}
+								}
+								Composite {
+									name string {"Tab7"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {560 0 78 22}
+									children [4] {
+										ColorFace {
+											name string {"bg"}
+											color [4] {
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 110}
+												RGBA {47 36 20 110}
+											}
+										}
+										ColorFace {
+											name string {"on"}
+											color [4] {
+												RGBA {235 235 235 240}
+												RGBA {235 235 235 240}
+												RGBA {180 180 186 240}
+												RGBA {180 180 186 240}
+											}
+											visible digit {0}
+										}
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {0 18 78 4}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {235 235 235 255}
+											scale_x digit {0.9}
+											scale_y digit {0.9}
+											geometry rectangle {4 0 70 22}
+										}
+									}
+								}
+								Composite {
+									name string {"Tab8"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {640 0 78 22}
+									children [4] {
+										ColorFace {
+											name string {"bg"}
+											color [4] {
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 110}
+												RGBA {47 36 20 110}
+											}
+										}
+										ColorFace {
+											name string {"on"}
+											color [4] {
+												RGBA {235 235 235 240}
+												RGBA {235 235 235 240}
+												RGBA {180 180 186 240}
+												RGBA {180 180 186 240}
+											}
+											visible digit {0}
+										}
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {0 18 78 4}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {235 235 235 255}
+											scale_x digit {0.9}
+											scale_y digit {0.9}
+											geometry rectangle {4 0 70 22}
+										}
+									}
+								}
+								Composite {
+									name string {"Tab9"}
+									can_focus digit {1}
+									visible digit {0}
+									geometry rectangle {720 0 78 22}
+									children [4] {
+										ColorFace {
+											name string {"bg"}
+											color [4] {
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 190}
+												RGBA {47 36 20 110}
+												RGBA {47 36 20 110}
+											}
+										}
+										ColorFace {
+											name string {"on"}
+											color [4] {
+												RGBA {235 235 235 240}
+												RGBA {235 235 235 240}
+												RGBA {180 180 186 240}
+												RGBA {180 180 186 240}
+											}
+											visible digit {0}
+										}
+										ColorFace {
+											name string {"bgf"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {0 18 78 4}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {235 235 235 255}
+											scale_x digit {0.9}
+											scale_y digit {0.9}
+											geometry rectangle {4 0 70 22}
+										}
+									}
+								}
+							}
+						}
+						Composite {
+							name string {"Pane"}
+							wide_x digit {-0.6}
+							wide_w digit {1.2}
+							geometry rectangle {22 76 596 354}
+							children [11] {
+								FrameImageFace {
+									name string {"shadow"}
+									color [1] {
+										RGBA {0 0 0 127}
+									}
+									image_path string {"image/DesignWork/4R_A.png"}
+									t_image_path string {"image/DesignWork/4R_A.png"}
+									b_image_path string {"image/DesignWork/4R_A.png"}
+									l_image_path string {"image/DesignWork/4R_A.png"}
+									r_image_path string {"image/DesignWork/4R_A.png"}
+									tl_image_path string {"image/DesignWork/4R_L1.png"}
+									tr_image_path string {"image/DesignWork/4R_R1.png"}
+									bl_image_path string {"image/DesignWork/4R_L2.png"}
+									br_image_path string {"image/DesignWork/4R_R2.png"}
+									frame_width digit {4}
+									frame_height digit {4}
+									wide_w digit {1.2}
+									geometry rectangle {2.25 2.43 596 354}
+								}
+								FrameImageFace {
+									name string {"titlebg"}
+									color [1] {
+										RGBA {41 34 29 255}
+									}
+									image_path string {"image/DesignWork/4R_A.png"}
+									t_image_path string {"image/DesignWork/4R_A.png"}
+									b_image_path string {"image/DesignWork/4R_A.png"}
+									l_image_path string {"image/DesignWork/4R_A.png"}
+									r_image_path string {"image/DesignWork/4R_A.png"}
+									tl_image_path string {"image/DesignWork/4R_L1.png"}
+									tr_image_path string {"image/DesignWork/4R_R1.png"}
+									bl_image_path string {"image/DesignWork/4R_A.png"}
+									br_image_path string {"image/DesignWork/4R_A.png"}
+									frame_width digit {4}
+									frame_height digit {4}
+									wide_w digit {1.2}
+									geometry rectangle {0 0 596 20}
+								}
+								TextFace {
+									name string {"title"}
+									font string {"hm_16"}
+									align digit {4}
+									text_color RGBA {165 165 167 255}
+									scale_x digit {0.875}
+									scale_y digit {0.875}
+									wide_w digit {1.2}
+									geometry rectangle {0 1 596 20}
+								}
+								ColorFace {
+									name string {"under"}
+									color [1] {
+										RGBA {150 150 156 215}
+									}
+									wide_w digit {1.2}
+									geometry rectangle {0 20 596 300}
+								}
+								TextFace {
+									name string {"empty"}
+									font string {"hc_20"}
+									align digit {4}
+									text_color RGBA {92 92 98 255}
+									scale_x digit {0.9}
+									scale_y digit {0.9}
+									wide_w digit {1.2}
+									geometry rectangle {20 40 556 28}
+								}
+								ScrollBox {
+									name string {"Scroll"}
+									has_script digit {1}
+									wide_w digit {1.2}
+									geometry rectangle {0 20 596 300}
+									children [3] {
+										ListBox {
+											name string {"List"}
+											has_script digit {1}
+											can_focus digit {1}
+											clip digit {1}
+											direction digit {1}
+											cursor_align digit {3}
+											interpolate_ratio digit {0.35}
+											wide_w digit {1.2}
+											geometry rectangle {0 0 584 300}
+										}
+										ColorFace {
+											name string {"base"}
+											color [4] {
+												RGBA {77 77 77 203}
+												RGBA {100 100 100 152}
+												RGBA {100 100 100 178}
+												RGBA {77 77 77 203}
+											}
+											wide_x digit {1.2}
+											geometry rectangle {589 1 6 298}
+										}
+										ColorFace {
+											name string {"pinch"}
+											color [4] {
+												RGBA {212 212 212 255}
+												RGBA {170 170 172 255}
+												RGBA {170 170 172 255}
+												RGBA {212 212 212 255}
+											}
+											wide_x digit {1.2}
+											geometry rectangle {589 1 6 298}
+										}
+									}
+								}
+								RaceCourseMapFace {
+									name string {"graph"}
+									visible digit {0}
+									wide_w digit {1.2}
+									geometry rectangle {0 110 596 210}
+								}
+								Composite {
+									name string {"Aside"}
+									visible digit {0}
+									wide_x digit {1.2}
+									geometry rectangle {352 20 232 300}
+									children [19] {
+										ColorFace {
+											name string {"bg"}
+											color [4] {
+												RGBA {58 58 64 255}
+												RGBA {58 58 64 255}
+												RGBA {30 30 34 255}
+												RGBA {30 30 34 255}
+											}
+										}
+										RaceCourseMapFace {
+											name string {"aside"}
+											geometry rectangle {4 4 224 140}
+										}
+										TextFace {
+											name string {"name"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {235 235 235 255}
+											scale_x digit {0.95}
+											scale_y digit {0.95}
+											geometry rectangle {6 146 220 20}
+										}
+										TextFace {
+											name string {"line0"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {165 165 167 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											geometry rectangle {6 166 220 16}
+										}
+										TextFace {
+											name string {"line1"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {165 165 167 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											geometry rectangle {6 181 220 16}
+										}
+										TextFace {
+											name string {"line2"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {165 165 167 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											geometry rectangle {6 196 220 16}
+										}
+										TextFace {
+											name string {"line3"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {165 165 167 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											geometry rectangle {6 211 220 16}
+										}
+										TextFace {
+											name string {"bar0"}
+											font string {"hm_16"}
+											align digit {3}
+											text_color RGBA {165 165 167 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											text string {"Speed"}
+											geometry rectangle {8 229 84 16}
+										}
+										TextFace {
+											name string {"bar1"}
+											font string {"hm_16"}
+											align digit {3}
+											text_color RGBA {165 165 167 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											text string {"Acceleration"}
+											geometry rectangle {8 246 84 16}
+										}
+										TextFace {
+											name string {"bar2"}
+											font string {"hm_16"}
+											align digit {3}
+											text_color RGBA {165 165 167 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											text string {"Handling"}
+											geometry rectangle {8 263 84 16}
+										}
+										TextFace {
+											name string {"bar3"}
+											font string {"hm_16"}
+											align digit {3}
+											text_color RGBA {165 165 167 255}
+											scale_x digit {0.8}
+											scale_y digit {0.8}
+											text string {"Braking"}
+											geometry rectangle {8 280 84 16}
+										}
+										ColorFace {
+											name string {"base0"}
+											color [1] {
+												RGBA {20 20 22 255}
+											}
+											geometry rectangle {94 234 130 7}
+										}
+										ColorFace {
+											name string {"base1"}
+											color [1] {
+												RGBA {20 20 22 255}
+											}
+											geometry rectangle {94 251 130 7}
+										}
+										ColorFace {
+											name string {"base2"}
+											color [1] {
+												RGBA {20 20 22 255}
+											}
+											geometry rectangle {94 268 130 7}
+										}
+										ColorFace {
+											name string {"base3"}
+											color [1] {
+												RGBA {20 20 22 255}
+											}
+											geometry rectangle {94 285 130 7}
+										}
+										ColorFace {
+											name string {"part0"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											geometry rectangle {94 234 130 7}
+										}
+										ColorFace {
+											name string {"part1"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											geometry rectangle {94 251 130 7}
+										}
+										ColorFace {
+											name string {"part2"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											geometry rectangle {94 268 130 7}
+										}
+										ColorFace {
+											name string {"part3"}
+											color [1] {
+												RGBA {184 132 46 255}
+											}
+											geometry rectangle {94 285 130 7}
+										}
+									}
+								}
+								FrameImageFace {
+									name string {"foot"}
+									color [1] {
+										RGBA {171 171 178 235}
+									}
+									image_path string {"image/DesignWork/4R_A.png"}
+									t_image_path string {"image/DesignWork/4R_A.png"}
+									b_image_path string {"image/DesignWork/4R_A.png"}
+									l_image_path string {"image/DesignWork/4R_A.png"}
+									r_image_path string {"image/DesignWork/4R_A.png"}
+									tl_image_path string {"image/DesignWork/4R_A.png"}
+									tr_image_path string {"image/DesignWork/4R_A.png"}
+									bl_image_path string {"image/DesignWork/4R_L2.png"}
+									br_image_path string {"image/DesignWork/4R_R2.png"}
+									frame_width digit {4}
+									frame_height digit {4}
+									wide_w digit {1.2}
+									geometry rectangle {0 320 596 34}
+								}
+								Composite {
+									name string {"Hints"}
+									wide_w digit {1.2}
+									geometry rectangle {0 321 476 32}
+									children [6] {
+										Composite {
+											name string {"Hint0"}
+											visible digit {0}
+											geometry rectangle {8 0 90 32}
+											children [2] {
+												RaceCourseMapFace {
+													name string {"hint0"}
+													geometry rectangle {0 0 20 32}
+												}
+												TextFace {
+													name string {"label"}
+													font string {"hm_16"}
+													align digit {3}
+													text_color RGBA {0 0 0 255}
+													scale_x digit {0.9}
+													scale_y digit {0.9}
+													geometry rectangle {22 0 68 32}
+												}
+											}
+										}
+										Composite {
+											name string {"Hint1"}
+											visible digit {0}
+											geometry rectangle {98 0 90 32}
+											children [2] {
+												RaceCourseMapFace {
+													name string {"hint1"}
+													geometry rectangle {0 0 20 32}
+												}
+												TextFace {
+													name string {"label"}
+													font string {"hm_16"}
+													align digit {3}
+													text_color RGBA {0 0 0 255}
+													scale_x digit {0.9}
+													scale_y digit {0.9}
+													geometry rectangle {22 0 68 32}
+												}
+											}
+										}
+										Composite {
+											name string {"Hint2"}
+											visible digit {0}
+											geometry rectangle {188 0 90 32}
+											children [2] {
+												RaceCourseMapFace {
+													name string {"hint2"}
+													geometry rectangle {0 0 20 32}
+												}
+												TextFace {
+													name string {"label"}
+													font string {"hm_16"}
+													align digit {3}
+													text_color RGBA {0 0 0 255}
+													scale_x digit {0.9}
+													scale_y digit {0.9}
+													geometry rectangle {22 0 68 32}
+												}
+											}
+										}
+										Composite {
+											name string {"Hint3"}
+											visible digit {0}
+											geometry rectangle {278 0 90 32}
+											children [2] {
+												RaceCourseMapFace {
+													name string {"hint3"}
+													geometry rectangle {0 0 20 32}
+												}
+												TextFace {
+													name string {"label"}
+													font string {"hm_16"}
+													align digit {3}
+													text_color RGBA {0 0 0 255}
+													scale_x digit {0.9}
+													scale_y digit {0.9}
+													geometry rectangle {22 0 68 32}
+												}
+											}
+										}
+										Composite {
+											name string {"Hint4"}
+											visible digit {0}
+											geometry rectangle {368 0 90 32}
+											children [2] {
+												RaceCourseMapFace {
+													name string {"hint4"}
+													geometry rectangle {0 0 20 32}
+												}
+												TextFace {
+													name string {"label"}
+													font string {"hm_16"}
+													align digit {3}
+													text_color RGBA {0 0 0 255}
+													scale_x digit {0.9}
+													scale_y digit {0.9}
+													geometry rectangle {22 0 68 32}
+												}
+											}
+										}
+										Composite {
+											name string {"Hint5"}
+											visible digit {0}
+											geometry rectangle {458 0 90 32}
+											children [2] {
+												RaceCourseMapFace {
+													name string {"hint5"}
+													geometry rectangle {0 0 20 32}
+												}
+												TextFace {
+													name string {"label"}
+													font string {"hm_16"}
+													align digit {3}
+													text_color RGBA {0 0 0 255}
+													scale_x digit {0.9}
+													scale_y digit {0.9}
+													geometry rectangle {22 0 68 32}
+												}
+											}
+										}
+									}
+								}
+								Composite {
+									name string {"Back"}
+									has_script digit {1}
+									can_focus digit {1}
+									wide_x digit {1.2}
+									geometry rectangle {484 321 106 32}
+									children [3] {
+										FrameImageFace {
+											name string {"bg"}
+											t_image_path string {"image/DesignWork/bt_3.png"}
+											b_image_path string {"image/DesignWork/bt_4.png"}
+											tl_image_path string {"image/DesignWork/bt_1.png"}
+											tr_image_path string {"image/DesignWork/bt_5.png"}
+											bl_image_path string {"image/DesignWork/bt_2.png"}
+											br_image_path string {"image/DesignWork/bt_6.png"}
+											frame_width digit {16}
+											frame_height digit {16}
+											geometry rectangle {0 0 106 32}
+										}
+										FrameImageFace {
+											name string {"bgf"}
+											t_image_path string {"image/DesignWork/bt_o3.png"}
+											b_image_path string {"image/DesignWork/bt_o4.png"}
+											tl_image_path string {"image/DesignWork/bt_o1.png"}
+											tr_image_path string {"image/DesignWork/bt_o5.png"}
+											bl_image_path string {"image/DesignWork/bt_o2.png"}
+											br_image_path string {"image/DesignWork/bt_o6.png"}
+											frame_width digit {16}
+											frame_height digit {16}
+											visible_condition digit {2}
+											visible_compare digit {2}
+											geometry rectangle {0 0 106 32}
+										}
+										TextFace {
+											name string {"label"}
+											font string {"hm_16"}
+											align digit {4}
+											text_color RGBA {0 0 0 255}
+											text string {"Back"}
+											geometry rectangle {0 1 106 32}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				Composite {
+					name string {"Drop"}
+					has_script digit {1}
+					visible digit {0}
+					geometry rectangle {0 0 640 480}
+					children [2] {
+						Composite {
+							name string {"Beside"}
+							has_script digit {1}
+							can_focus digit {1}
+							wide_x digit {-1}
+							wide_w digit {2}
+							geometry rectangle {0 0 640 480}
+							children [1] {
+								ColorFace {
+									name string {"face"}
+									color [1] {
+										RGBA {0 0 0 0}
+									}
+									wide_x digit {-1}
+									wide_w digit {2}
+									geometry rectangle {0 0 640 480}
+								}
+							}
+						}
+						Composite {
+							name string {"Box"}
+							geometry rectangle {330 100 268 240}
+							children [3] {
+								ColorFace {
+									name string {"shadow"}
+									color [1] {
+										RGBA {0 0 0 120}
+									}
+									geometry rectangle {2 2 268 240}
+								}
+								ColorFace {
+									name string {"bg"}
+									color [1] {
+										RGBA {196 196 196 248}
+									}
+									geometry rectangle {0 0 268 240}
+								}
+								ScrollBox {
+									name string {"Scroll"}
+									has_script digit {1}
+									geometry rectangle {0 0 268 240}
+									children [3] {
+										ListBox {
+											name string {"List"}
+											has_script digit {1}
+											can_focus digit {1}
+											clip digit {1}
+											direction digit {1}
+											cursor_align digit {3}
+											interpolate_ratio digit {0.35}
+											geometry rectangle {0 0 260 240}
+										}
+										ColorFace {
+											name string {"base"}
+											color [4] {
+												RGBA {77 77 77 203}
+												RGBA {100 100 100 152}
+												RGBA {100 100 100 178}
+												RGBA {77 77 77 203}
+											}
+											geometry rectangle {261 1 6 238}
+										}
+										ColorFace {
+											name string {"pinch"}
+											color [4] {
+												RGBA {212 212 212 255}
+												RGBA {170 170 172 255}
+												RGBA {170 170 172 255}
+												RGBA {212 212 212 255}
+											}
+											geometry rectangle {261 1 6 238}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				Composite {
+					name string {"Typing"}
+					visible digit {0}
+					geometry rectangle {0 0 640 480}
+					children [2] {
+						ColorFace {
+							name string {"shade"}
+							color [1] {
+								RGBA {0 0 0 130}
+							}
+							wide_x digit {-1}
+							wide_w digit {2}
+							geometry rectangle {0 0 640 480}
+						}
+						Composite {
+							name string {"Box"}
+							geometry rectangle {100 170 440 98}
+							children [7] {
+								ColorFace {
+									name string {"shadow"}
+									color [1] {
+										RGBA {0 0 0 120}
+									}
+									geometry rectangle {4 4 440 98}
+								}
+								ColorFace {
+									name string {"bg"}
+									color [1] {
+										RGBA {171 171 178 255}
+									}
+									geometry rectangle {0 0 440 98}
+								}
+								ColorFace {
+									name string {"bar"}
+									color [1] {
+										RGBA {41 34 29 255}
+									}
+									geometry rectangle {0 0 440 20}
+								}
+								TextFace {
+									name string {"title"}
+									font string {"hm_16"}
+									align digit {4}
+									text_color RGBA {165 165 167 255}
+									scale_x digit {0.875}
+									scale_y digit {0.875}
+									geometry rectangle {0 1 440 20}
+								}
+								ColorFace {
+									name string {"field"}
+									color [1] {
+										RGBA {240 239 236 255}
+									}
+									geometry rectangle {14 32 412 34}
+								}
+								TextFace {
+									name string {"text"}
+									font string {"hc_20"}
+									align digit {3}
+									text_color RGBA {0 0 0 255}
+									geometry rectangle {22 34 396 30}
+								}
+								TextFace {
+									name string {"hint"}
+									font string {"hm_16"}
+									align digit {4}
+									text_color RGBA {92 92 98 255}
+									scale_x digit {0.85}
+									scale_y digit {0.85}
+									text string {"Enter: done   Esc: leave it as it is"}
+									geometry rectangle {10 72 420 20}
+								}
+							}
+						}
+					}
+				}
+				Composite {
+					name string {"Work"}
+					visible digit {0}
+					geometry rectangle {0 0 640 480}
+					children [2] {
+						ColorFace {
+							name string {"shade"}
+							color [1] {
+								RGBA {0 0 0 130}
+							}
+							wide_x digit {-1}
+							wide_w digit {2}
+							geometry rectangle {0 0 640 480}
+						}
+						Composite {
+							name string {"Box"}
+							geometry rectangle {160 180 320 96}
+							children [8] {
+								ColorFace {
+									name string {"shadow"}
+									color [1] {
+										RGBA {0 0 0 120}
+									}
+									geometry rectangle {4 4 320 96}
+								}
+								ColorFace {
+									name string {"bg"}
+									color [1] {
+										RGBA {171 171 178 255}
+									}
+									geometry rectangle {0 0 320 96}
+								}
+								ColorFace {
+									name string {"bar"}
+									color [1] {
+										RGBA {41 34 29 255}
+									}
+									geometry rectangle {0 0 320 20}
+								}
+								TextFace {
+									name string {"title"}
+									font string {"hm_16"}
+									align digit {4}
+									text_color RGBA {165 165 167 255}
+									scale_x digit {0.875}
+									scale_y digit {0.875}
+									text string {"Please wait"}
+									geometry rectangle {0 1 320 20}
+								}
+								TextFace {
+									name string {"text"}
+									font string {"hc_20"}
+									align digit {4}
+									text_color RGBA {0 0 0 255}
+									scale_x digit {0.9}
+									scale_y digit {0.9}
+									geometry rectangle {10 28 300 24}
+								}
+								ColorFace {
+									name string {"base"}
+									color [1] {
+										RGBA {60 60 64 255}
+									}
+									geometry rectangle {20 58 280 8}
+								}
+								ColorFace {
+									name string {"part"}
+									color [1] {
+										RGBA {184 132 46 255}
+									}
+									geometry rectangle {20 58 0 8}
+								}
+								TextFace {
+									name string {"hint"}
+									font string {"hm_16"}
+									align digit {4}
+									text_color RGBA {92 92 98 255}
+									scale_x digit {0.85}
+									scale_y digit {0.85}
+									geometry rectangle {10 72 300 20}
+								}
+							}
+						}
+					}
+				}
+				Composite {
+					name string {"ToolTip"}
+					geometry rectangle {0 438 640 42}
+					children [3] {
+						ColorFace {
+							name string {"bg"}
+							color [1] {
+								RGBA {0 0 0 255}
+							}
+							wide_x digit {-1}
+							wide_w digit {2}
+							geometry rectangle {0 0 640 42}
+						}
+						ToolTipFace {
+							name string {"tip"}
+							lock digit {1}
+							text_color RGBA {165 165 167 255}
+							scale_x digit {1.15}
+							scale_y digit {1.15}
+							geometry rectangle {0 8 640 34}
+						}
+						Composite {
+							name string {"Message"}
+							visible digit {0}
+							geometry rectangle {0 0 640 42}
+							children [3] {
+								ColorFace {
+									name string {"bg"}
+									color [4] {
+										RGBA {24 60 30 255}
+										RGBA {24 60 30 255}
+										RGBA {10 26 13 255}
+										RGBA {10 26 13 255}
+									}
+									wide_x digit {-1}
+									wide_w digit {2}
+									geometry rectangle {0 0 640 42}
+								}
+								ColorFace {
+									name string {"bad"}
+									color [4] {
+										RGBA {120 26 18 255}
+										RGBA {120 26 18 255}
+										RGBA {60 12 8 255}
+										RGBA {60 12 8 255}
+									}
+									wide_x digit {-1}
+									wide_w digit {2}
+									geometry rectangle {0 0 640 42}
+								}
+								TextFace {
+									name string {"text"}
+									font string {"hm_16"}
+									align digit {4}
+									text_color RGBA {235 235 235 255}
+									geometry rectangle {12 6 616 28}
+								}
+							}
+						}
+					}
+				}
+				Composite {
+					name string {"hidden"}
+					visible digit {0}
+					geometry rectangle {0 0 640 480}
+					children [2] {
+						Composite {
+							name string {"Row"}
+							clip digit {1}
+							wide_w digit {1.2}
+							geometry rectangle {0 0 584 30}
+							children [19] {
+								ColorFace {
+									name string {"bg0"}
+									color [1] {
+										RGBA {154 154 161 215}
+									}
+								}
+								ColorFace {
+									name string {"bg1"}
+									color [1] {
+										RGBA {144 144 150 215}
+									}
+									visible digit {0}
+								}
+								ColorFace {
+									name string {"head"}
+									color [4] {
+										RGBA {47 36 20 215}
+										RGBA {47 36 20 60}
+										RGBA {47 36 20 40}
+										RGBA {47 36 20 180}
+									}
+									visible digit {0}
+									wide_w digit {1.2}
+									geometry rectangle {0 5 584 23}
+								}
+								ColorFace {
+									name string {"bgf"}
+									color [4] {
+										RGBA {184 132 46 120}
+										RGBA {184 132 46 60}
+										RGBA {184 132 46 60}
+										RGBA {184 132 46 120}
+									}
+									visible_condition digit {4}
+									visible_compare digit {4}
+								}
+								ColorFace {
+									name string {"bga"}
+									color [1] {
+										RGBA {184 132 46 36}
+									}
+									visible_condition digit {1}
+									visible_compare digit {1}
+								}
+								TextFace {
+									name string {"title"}
+									font string {"hm_16"}
+									align digit {3}
+									text_color RGBA {235 235 235 255}
+									skew vector {-10 0}
+									visible digit {0}
+									geometry rectangle {8 4 500 24}
+								}
+								TextFace {
+									name string {"label"}
+									font string {"hc_20"}
+									align digit {3}
+									text_color RGBA {0 0 0 255}
+									scale_x digit {0.86}
+									scale_y digit {0.86}
+									geometry rectangle {10 0 284 30}
+								}
+								TextFace {
+									name string {"tag"}
+									font string {"hm_16"}
+									align digit {3}
+									text_color RGBA {108 44 12 255}
+									scale_x digit {0.78}
+									scale_y digit {0.78}
+									visible digit {0}
+									geometry rectangle {10 13 284 15}
+								}
+								TextFace {
+									name string {"info"}
+									font string {"hm_16"}
+									align digit {5}
+									text_color RGBA {0 0 0 255}
+									wide_x digit {0.6}
+									wide_w digit {0.6}
+									geometry rectangle {304 0 262 30}
+								}
+								FrameImageFace {
+									name string {"button"}
+									image_path string {"image/arcade/common/popup_item_button.png"}
+									t_image_path string {"image/DesignWork/txtarea_3.png"}
+									b_image_path string {"image/DesignWork/txtarea_4.png"}
+									tl_image_path string {"image/DesignWork/txtarea_1.png"}
+									tr_image_path string {"image/DesignWork/popup_pulldown1.png"}
+									bl_image_path string {"image/DesignWork/txtarea_2.png"}
+									br_image_path string {"image/DesignWork/popup_pulldown2.png"}
+									frame_width digit {21}
+									frame_height digit {12}
+									wide_x digit {0.6}
+									wide_w digit {0.6}
+									geometry rectangle {304 3 268 24}
+								}
+								FrameImageFace {
+									name string {"buttono"}
+									image_path string {"image/arcade/common/popup_item_button_o.png"}
+									t_image_path string {"image/DesignWork/txtarea_3.png"}
+									b_image_path string {"image/DesignWork/txtarea_4.png"}
+									tl_image_path string {"image/DesignWork/txtarea_1.png"}
+									tr_image_path string {"image/DesignWork/popup_pulldown_o1.png"}
+									bl_image_path string {"image/DesignWork/txtarea_2.png"}
+									br_image_path string {"image/DesignWork/popup_pulldown_o2.png"}
+									frame_width digit {21}
+									frame_height digit {12}
+									visible_condition digit {4}
+									visible_compare digit {4}
+									wide_x digit {0.6}
+									wide_w digit {0.6}
+									geometry rectangle {304 3 268 24}
+								}
+								FrameImageFace {
+									name string {"buttoni"}
+									color [1] {
+										RGBA {170 170 172 255}
+									}
+									image_path string {"image/arcade/common/popup_item_button.png"}
+									t_image_path string {"image/DesignWork/txtarea_3.png"}
+									b_image_path string {"image/DesignWork/txtarea_4.png"}
+									tl_image_path string {"image/DesignWork/txtarea_1.png"}
+									tr_image_path string {"image/DesignWork/popup_pulldown1.png"}
+									bl_image_path string {"image/DesignWork/txtarea_2.png"}
+									br_image_path string {"image/DesignWork/popup_pulldown2.png"}
+									frame_width digit {21}
+									frame_height digit {12}
+									visible digit {0}
+									wide_x digit {0.6}
+									wide_w digit {0.6}
+									geometry rectangle {304 3 268 24}
+								}
+								TextFace {
+									name string {"value"}
+									font string {"hm_16"}
+									align digit {3}
+									text_color RGBA {0 0 0 255}
+									wide_x digit {0.6}
+									wide_w digit {0.6}
+									geometry rectangle {314 3 228 24}
+								}
+								TextFace {
+									name string {"amount"}
+									font string {"hm_16"}
+									align digit {5}
+									text_color RGBA {0 0 0 255}
+									wide_x digit {0.6}
+									wide_w digit {0.6}
+									geometry rectangle {304 0 96 30}
+								}
+								ImageFace {
+									name string {"base"}
+									image_path string {"image/common/slider/base.png"}
+									wide_x digit {1.2}
+									geometry rectangle {410 3 160 24}
+								}
+								ImageFace {
+									name string {"pinch"}
+									image_path string {"image/common/slider/pinch.png"}
+									wide_x digit {1.2}
+									geometry rectangle {410 1 16 27}
+								}
+								RaceCourseMapFace {
+									name string {"track"}
+									row_index digit {-1}
+									wide_x digit {1.2}
+									geometry rectangle {418 0 144 30}
+								}
+								RaceCourseMapFace {
+									name string {"swatch"}
+									row_index digit {-1}
+									visible digit {0}
+									wide_x digit {0.6}
+									geometry rectangle {270 7 26 16}
+								}
+								TextFace {
+									name string {"more"}
+									font string {"hm_16"}
+									align digit {4}
+									text_color RGBA {0 0 0 255}
+									text string {">"}
+									wide_x digit {1.2}
+									geometry rectangle {570 0 12 30}
+								}
+							}
+						}
+						Composite {
+							name string {"ChoiceRow"}
+							clip digit {1}
+							wide_w digit {0.6}
+							geometry rectangle {0 0 268 24}
+							children [3] {
+								ColorFace {
+									name string {"bgf"}
+									color [1] {
+										RGBA {184 132 46 222}
+									}
+									visible_condition digit {4}
+									visible_compare digit {4}
+								}
+								ImageFace {
+									name string {"dot"}
+									color [1] {
+										RGBA {71 71 80 255}
+									}
+									image_path string {"image/system/dot.png"}
+									geometry rectangle {4 10 4 4}
+								}
+								TextFace {
+									name string {"label"}
+									font string {"hm_16"}
+									align digit {3}
+									text_color RGBA {0 0 0 255}
+									geometry rectangle {12 1 244 24}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

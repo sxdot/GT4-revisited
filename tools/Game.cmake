@@ -198,7 +198,7 @@ if(GT3R_XR)
 endif()
 set(GT4R_VERSION "0.1.1")
 configure_file("${CMAKE_SOURCE_DIR}/cmake/gt4r_version.h.in" "${tt_overlay}/gt4r_version.h" @ONLY)
-file(GLOB tt_native CONFIGURE_DEPENDS "${tt_root}/src/game/*.cpp")
+file(GLOB tt_native CONFIGURE_DEPENDS "${tt_root}/src/game/*.cpp" "${tt_root}/src/rspec/*.cpp")
 add_library(tt_online STATIC "${tt_root}/src/online/lobby.cpp" "${tt_root}/src/online/race.cpp")
 target_include_directories(tt_online PRIVATE "${tt_overlay}")
 target_link_libraries(tt_online PUBLIC tt_physics)
@@ -302,6 +302,18 @@ add_custom_command(OUTPUT "${tt_icon_src}"
     DEPENDS "${tt_icon}" "${GT3R_DIR}/cmake/EmbedFiles.cmake"
     COMMENT "Embedding the Tourist Trophy R-Spec icon" VERBATIM)
 target_sources(ttr PRIVATE "${tt_icon_src}")
+# The R-Spec Menu's and the lobby's own menu projects (docs/RSPEC_MENU.md).
+set(tt_projects "${tt_root}/src/rspec/projects")
+set(tt_project_files "${tt_projects}/lobby/lobby.mproject" "${tt_projects}/lobby/lobby.adc"
+    "${tt_projects}/rspec/rspec.mproject" "${tt_projects}/rspec/rspec.adc")
+set(tt_project_src "${tt_overlay}/menu_projects_data.cpp")
+string(REPLACE ";" "|" tt_project_list "${tt_project_files}")
+add_custom_command(OUTPUT "${tt_project_src}"
+    COMMAND "${CMAKE_COMMAND}" "-DOUT=${tt_project_src}" -DNAMESPACE=gt4r::menu_projects
+        "-DNAMES=kLobbyLayout|kLobbyScript|kRspecLayout|kRspecScript" "-DFILES=${tt_project_list}" -P "${GT3R_DIR}/cmake/EmbedFiles.cmake"
+    DEPENDS ${tt_project_files} "${GT3R_DIR}/cmake/EmbedFiles.cmake"
+    COMMENT "Embedding the R-Spec menu projects" VERBATIM)
+target_sources(ttr PRIVATE "${tt_project_src}")
 if(WIN32)
     target_sources(ttr PRIVATE "${tt_root}/packaging/ttr.rc")
 elseif(IOS)

@@ -1,0 +1,925 @@
+// The R-Spec Menu and its pages as pages of the game's own menus (docs/RSPEC_MENU.md): the menu's tiles, and one page of
+// rows that shows any of the app's lists. Written for Tourist Trophy R-Spec; runs in its menu runtime beside the disc's projects.
+//
+// It keeps nothing of what it shows: that is main::lobby's (src/rspec/lobby_page.h), and what the player does is told to it (act).
+// The pictures are the player's own disc's: the Options' and its other projects'.
+//
+// The layout is written by tools/rspec-layout.py; compile the script with tools/build-menu-projects.sh after a change.
+
+// The directions and the two answers, as a key event has them, and Square (src/rspec/rspec_face.cpp).
+#define KEY_LEFT (65361)
+#define KEY_RIGHT (65363)
+#define KEY_ACCEPT (65293)
+#define KEY_CANCEL (65307)
+#define KEY_SQUARE (65535)
+
+// The window's rows (tools/rspec-layout.py)
+#define ROWS_SHOWN (10)
+#define ROW_HEIGHT (30)
+#define PAGE_STEP (9)
+#define TABS (10)
+#define HINTS (6)
+#define GROUPS (3)
+#define TILES (5)
+
+// A row's kind
+#define ROW_INFO (0)
+#define ROW_ACTION (1)
+#define ROW_CHOICE (2)
+#define ROW_SLIDER (3)
+#define ROW_HEADING (4)
+
+module RspecProject
+{
+    function onLoad(context)
+    {
+        main::sound.load();
+        var found = context.loadGpb("/projects/option", "OptionRoot");
+        found = context.loadGpb("/projects/option", "MiscRoot") && found;
+        if (!found)
+        {
+            main::lobby.fail("the disc has no Options pictures");
+            return;
+        }
+        // (the tiles' other pictures: a tile without one keeps its place)
+        context.loadGpb("/projects/gtmode", "HomeRoot");
+        context.createRenderContext(1);
+        var render_context = context.getRenderContext(0);
+        render_context.transition = main::menu::MColorTransition();
+        render_context.startPage(RspecRoot);
+    }
+
+    function onUnload(context)
+    {
+        main::sound.unload();
+    }
+
+    // Another page, or the end: after the event being handled, as the game's pages change.
+    function changePage(context, again)
+    {
+        if (again)
+        {
+            context.transition.panOutIn(context);
+            context.startPage(RspecRoot);
+        }
+        else
+        {
+            context.transition.panOut(context);
+            context.transition.syncOut(context);
+            context.finish();
+        }
+        context.flushKeyEvent();
+    }
+}
+
+module RspecProject::RspecRoot
+{
+    static page = "";         // menu, rows
+    static place = "";        // which of the app's pages it is: another one is a page change
+    static serial = -1;       // main::lobby's as last shown, and its lists'
+    static page_serial = -1;
+    static focus_serial = -1;
+    static rows_serial = -1;
+    static tabs_serial = -1;
+    static hints_serial = -1;
+    static tile_serials = [-1, -1, -1];
+    static leaving = false;
+    static watcher = nil;
+    static aside = false;     // a car's window over the rows' right side
+    static side = 0;          // how far the page reaches past its 640 on each side, as it was laid out
+    static menu_at = "T00";   // the menu's tile, for coming back to it
+    static seen = nil;        // the focus the line of help was last written for
+    static drop_row = -1;     // the row whose choices are open
+    static before_drop = nil;
+
+    function setLabel(face, text)
+    {
+        face.text = text;
+        face.adjustScale();
+    }
+
+    function setTip(text)
+    {
+        ToolTip::tip.value = text;
+    }
+
+    function ink(r, g, b)
+    {
+        // (a whole number divides whole)
+        var full = 255.0;
+        return main::menu::MColorObject((0.0 + r) / full, (0.0 + g) / full, (0.0 + b) / full, 1.0);
+    }
+
+    function act(list, index, verb, arg)
+    {
+        main::lobby.act(list, index, verb, arg);
+    }
+
+    function leave(context, again)
+    {
+        if (leaving)
+            return;
+        leaving = true;
+        context.pushEvent(main::menu::MFunctionEvent(changePage, context, again));
+    }
+
+    // Whether a key or a press is for the page itself.
+    function shut()
+    {
+        return leaving || Work.visible || Typing.visible;
+    }
+
+    function goBack(context)
+    {
+        main::sound.play("cancel");
+        act("", 0, "back", 0);
+    }
+
+    // ---- The menu ----
+
+    function tileList(g)
+    {
+        return "tiles" + g.toString();
+    }
+
+    function tileOf(g, i)
+    {
+        return Menu["Group" + g.toString()]["T" + g.toString() + i.toString()];
+    }
+
+    function showMenu(context, fresh)
+    {
+        var lobby = main::lobby;
+        setLabel(Menu::Title, lobby.text("title"));
+        setLabel(Menu::Version, lobby.text("version"));
+        setLabel(Menu::Disc, lobby.text("disc"));
+        Menu::Exit.visible = lobby.number("exit") > 0;
+        for (var g = 0; g < GROUPS; g++)
+        {
+            var name = tileList(g);
+            if (!fresh && lobby.listSerial(name) == tile_serials[g])
+                continue;
+            tile_serials[g] = lobby.listSerial(name);
+            setLabel(Menu["Group" + g.toString()]["label"], lobby.text("group" + g.toString()));
+            for (var i = 0; i < TILES; i++)
+            {
+                var tile = tileOf(g, i);
+                var there = i < lobby.count(name);
+                tile.visible = there;
+                if (!there)
+                    continue;
+                tile["label"].text = lobby.getLabel(name, i);
+                tile["icon"].image_path = lobby.getImage(name, i);
+                // (as wide as the picture's shape asks for)
+                var wide = lobby.getState(name, i);
+                if (wide <= 0)
+                    wide = 99;
+                tile["icon"].w = wide;
+                tile["icon"].x = (99.0 - wide) / 2;
+                tile["icon"].doInitialize(context);
+            }
+        }
+        if (fresh)
+        {
+            var at = nil;
+            for (var g = 0; g < GROUPS; g++)
+                for (var i = 0; i < TILES; i++)
+                    if (tileOf(g, i).visible && (at == nil || tileOf(g, i).name == menu_at))
+                        at = tileOf(g, i);
+            if (menu_at == "Exit" && Menu::Exit.visible)
+                at = Menu::Exit;
+            RspecRoot.setFocus(at);
+        }
+        seen = nil;
+    }
+
+    // The tile with the focus: what it is told by, the line of help.
+    function followMenu()
+    {
+        var focus = RspecRoot.getFocusedWidget();
+        if (focus == nil || focus == seen)
+            return;
+        seen = focus;
+        menu_at = focus.name;
+        if (menu_at == "Exit")
+        {
+            setTip(main::lobby.text("exit_tip"));
+            return;
+        }
+        for (var g = 0; g < GROUPS; g++)
+            for (var i = 0; i < main::lobby.count(tileList(g)); i++)
+                if (tileOf(g, i).name == menu_at)
+                    setTip(main::lobby.getNote(tileList(g), i));
+    }
+
+    function pressMenu()
+    {
+        var name = RspecRoot.getFocusedWidget().name;
+        if (name == "Exit")
+        {
+            main::sound.play("cancel");
+            act("", 0, "exit", 0);
+            return;
+        }
+        for (var g = 0; g < GROUPS; g++)
+            for (var i = 0; i < main::lobby.count(tileList(g)); i++)
+                if (tileOf(g, i).name == name)
+                {
+                    main::sound.play("ok");
+                    act(tileList(g), i, "press", 0);
+                    return;
+                }
+    }
+
+    // ---- The rows ----
+
+    function fillRow(context, row, i)
+    {
+        var lobby = main::lobby;
+        var kind = lobby.getState("rows", i);
+        var on = lobby.isEnabled("rows", i);
+        var bad = lobby.warns("rows", i);
+        var head = kind == ROW_HEADING;
+        var choice = kind == ROW_CHOICE;
+        var slider = kind == ROW_SLIDER;
+        var value = lobby.getValue("rows", i);
+        var tag = lobby.getDetail("rows", i);
+        var alone = value == "" && !choice && !slider;
+        var dark = on ? ink(0, 0, 0) : ink(88, 88, 94);
+        var said = bad ? ink(150, 20, 8) : dark;
+        row["bg0"].visible = !head && i % 2 == 0;
+        row["bg1"].visible = !head && i % 2 == 1;
+        row["head"].visible = head && lobby.getLabel("rows", i) != "";
+        row["title"].visible = head;
+        row["label"].visible = !head;
+        if (head)
+            setLabel(row["title"], lobby.getLabel("rows", i));
+        else
+        {
+            row["label"].w = (alone ? 550.0 : 286.0) + (alone ? 1.2 : 0.6) * side;
+            row["label"].y = tag == "" ? 0 : -6;
+            row["label"].color = alone && bad ? said : dark;
+            setLabel(row["label"], lobby.getLabel("rows", i));
+        }
+        row["tag"].visible = tag != "";
+        row["tag"].text = tag;
+        row["tag"].abbreviate();
+        row["button"].visible = choice && on;
+        row["buttono"].visible = choice && on;
+        row["buttoni"].visible = choice && !on;
+        row["value"].visible = choice;
+        row["amount"].visible = slider;
+        row["info"].visible = !head && !choice && !slider;
+        row["base"].visible = slider;
+        row["pinch"].visible = slider;
+        row["track"].visible = slider && on;
+        row["track"].row_index = i;
+        row["more"].visible = kind == ROW_ACTION && on;
+        row["swatch"].visible = lobby.getExtra("rows", i) == "swatch";
+        row["swatch"].row_index = i;
+        if (aside && !choice && !slider && !head)
+        {
+            // (the car's window lies over the rows' right side)
+            var room = 340.0 + 1.2 * side;
+            var said_w = 0.0;
+            row["info"].text = value;
+            if (value != "")
+            {
+                var size = row["info"].getTextSize();
+                said_w = size[0] + 8.0;
+                if (said_w > 150.0)
+                    said_w = 150.0;
+            }
+            row["info"].x = room - said_w;
+            row["info"].w = said_w;
+            row["more"].visible = false;
+            row["swatch"].x = room - said_w - 32.0;
+            row["label"].w = room - said_w - (row["swatch"].visible ? 48.0 : 14.0);
+            setLabel(row["label"], lobby.getLabel("rows", i));
+        }
+        if (choice)
+        {
+            row["value"].color = said;
+            setLabel(row["value"], value);
+        }
+        else if (slider)
+        {
+            row["amount"].color = said;
+            setLabel(row["amount"], value);
+            row["pinch"].x = row["base"].x + 144.0 * lobby.getPart("rows", i) / 1000.0;
+            row["pinch"].opacity = on ? 1.0 : 0.4;
+        }
+        else if (!head)
+        {
+            row["info"].color = said;
+            row["info"].text = value;
+            row["info"].abbreviate();
+        }
+    }
+
+    function onRowsShown(context, indexes)
+    {
+        var list = Rows::Pane::Scroll::List;
+        for (var k = 0; k < indexes.size; k++)
+        {
+            var i = indexes[k];
+            if (list.getItemVisible(i) && list.getItemWidget(i) == nil)
+                fillRow(context, list.getItemWidget(i, context), i);
+        }
+    }
+
+    function onRow(context, index, before)
+    {
+        if (leaving || page != "rows")
+            return;
+        act("rows", index, "focus", 0);
+        seen = nil;
+    }
+
+    function showTabs(context)
+    {
+        var lobby = main::lobby;
+        var count = lobby.count("tabs");
+        var bar = Rows::Tabs;
+        bar.visible = count > 0;
+        if (count == 0)
+            return;
+        // (each as wide as its name needs, the room left over shared)
+        var room = 596.0 + 1.2 * side; // (a whole number first makes it all whole)
+        var need = 0.0;
+        var widths = [];
+        for (var i = 0; i < count; i++)
+        {
+            var label = bar["Tab" + i.toString()]["label"];
+            label.text = lobby.getLabel("tabs", i);
+            label.scale_x = 0.9;
+            var size = label.getTextSize();
+            widths.push(size[0] + 14.0);
+            need += size[0] + 16.0;
+        }
+        var share = need > room ? room / need : 1.0;
+        var spare = need < room ? (room - need) / count : 0.0;
+        if (spare > 30.0)
+            spare = 30.0;
+        var x = 0.0;
+        for (var i = 0; i < TABS; i++)
+        {
+            var tab = bar["Tab" + i.toString()];
+            tab.visible = i < count;
+            if (i >= count)
+                continue;
+            var w = widths[i] * share + spare;
+            var now = i == lobby.number("tab");
+            tab.x = x;
+            tab.w = w;
+            tab["bg"].w = w;
+            tab["on"].w = w;
+            tab["bgf"].w = w;
+            tab["label"].x = 2;
+            tab["label"].w = w - 4;
+            tab["on"].visible = now;
+            tab["label"].color = now ? ink(0, 0, 0) : ink(225, 225, 225);
+            setLabel(tab["label"], lobby.getLabel("tabs", i));
+            x += w + 2.0;
+        }
+    }
+
+    // What the buttons do, each its sign (the app draws it) and a word.
+    function showHints()
+    {
+        var lobby = main::lobby;
+        var x = 8.0;
+        var room = 476.0 + 1.2 * side;
+        for (var i = 0; i < HINTS; i++)
+        {
+            var part = Rows::Pane::Hints["Hint" + i.toString()];
+            var there = i < lobby.count("hints");
+            part.visible = there;
+            if (!there)
+                continue;
+            var sign = lobby.getState("hints", i) + 0.0;
+            var label = part["label"];
+            label.text = lobby.getLabel("hints", i);
+            var size = label.getTextSize();
+            part.x = x;
+            part.w = sign + 6.0 + size[0];
+            part["hint" + i.toString()].w = part.w; // (the app draws the sign at its left, and takes presses on all of it)
+            label.x = sign + 4.0;
+            label.w = size[0] + 4.0;
+            x += sign + size[0] + 20.0;
+            part.visible = x < room + 14.0;
+        }
+    }
+
+    // A car, or a picture, beside the rows.
+    function showAside()
+    {
+        var lobby = main::lobby;
+        var part = Rows::Pane::Aside;
+        part.visible = lobby.number("aside") > 0;
+        if (!part.visible)
+            return;
+        var bars = lobby.number("bars") > 0;
+        setLabel(part["name"], lobby.text("aside_name"));
+        for (var i = 0; i < 4; i++)
+            setLabel(part["line" + i.toString()], lobby.text("aside_line" + i.toString()));
+        for (var i = 0; i < 4; i++)
+        {
+            var n = i.toString();
+            var value = lobby.number("bar" + n);
+            part["bar" + n].visible = bars;
+            part["base" + n].visible = bars;
+            part["part" + n].visible = bars && value > 0;
+            part["part" + n].w = 130.0 * value / 100.0;
+        }
+    }
+
+    function showRows(context, fresh)
+    {
+        var lobby = main::lobby;
+        var list = Rows::Pane::Scroll::List;
+        var count = lobby.count("rows");
+        var turned = RspecRoot.wide_side != side; // (the window has another shape)
+        side = RspecRoot.wide_side;
+        var another = fresh || turned || lobby.number("page_serial") != page_serial;
+        var moved = another || lobby.number("focus_serial") != focus_serial;
+        var changed = another || lobby.listSerial("rows") != rows_serial;
+        var at = moved && !turned || fresh ? lobby.number("focus") : list.focus_index;
+        aside = lobby.number("aside") == 1;
+        page_serial = lobby.number("page_serial");
+        focus_serial = lobby.number("focus_serial");
+        rows_serial = lobby.listSerial("rows");
+        setLabel(Rows::Title, lobby.text("title"));
+        setLabel(Rows::Side, lobby.text("side"));
+        setLabel(Rows::Pane::title, lobby.text("window"));
+        setLabel(Rows::Pane::empty, lobby.text("empty"));
+        setLabel(Rows::Pane::Back::label, lobby.text("back"));
+        Rows::Pane::empty.visible = count == 0;
+        Rows::car.visible = lobby.word("car") != "";
+        Rows::Side.w = lobby.word("car") != "" ? 172 : 236;
+        Rows::Pane::graph.visible = lobby.number("graph") > 0;
+        showAside();
+        if (another || lobby.listSerial("tabs") != tabs_serial)
+        {
+            tabs_serial = lobby.listSerial("tabs");
+            showTabs(context);
+        }
+        if (another || lobby.listSerial("hints") != hints_serial)
+        {
+            hints_serial = lobby.listSerial("hints");
+            showHints();
+        }
+        if (changed && drop_row >= 0)
+            closeDrop();
+        if (another)
+        {
+            list.focus_callback = nil;
+            list.visible_callback = nil;
+            list.setItemCount(0);
+            list.setItemTemplate(context, hidden::Row);
+        }
+        if (list.getItemCount() != count)
+            list.setItemCount(count);
+        if (changed)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                list.setItemInsensitive(i, lobby.getState("rows", i) == ROW_HEADING);
+                var row = list.getItemWidget(i);
+                if (row != nil)
+                    fillRow(context, row, i);
+            }
+        }
+        if (moved)
+            list.focus_index = at;
+        if (another)
+        {
+            list.visible_callback = onRowsShown;
+            list.focus_callback = onRow;
+            // (the tabs keep the focus while they are gone through)
+            var focus = RspecRoot.getFocusedWidget();
+            var tabbing = !fresh && focus != nil && isTab(focus);
+            if (tabbing)
+                RspecRoot.setFocus(Rows::Tabs["Tab" + lobby.number("tab").toString()]);
+            else if (count > 0 && lobby.number("focus") >= 0)
+                RspecRoot.setFocus(list);
+            else
+                RspecRoot.setFocus(Rows::Pane::Back);
+        }
+        Rows::Pane::Scroll::base.visible = count > ROWS_SHOWN;
+        Rows::Pane::Scroll::pinch.visible = count > ROWS_SHOWN;
+        seen = nil;
+    }
+
+    function followRows()
+    {
+        var focus = RspecRoot.getFocusedWidget();
+        if (focus == nil || focus == seen || Drop.visible)
+            return;
+        seen = focus;
+        var list = Rows::Pane::Scroll::List;
+        if (focus == list && list.focus_index >= 0 && list.focus_index < main::lobby.count("rows"))
+            setTip(main::lobby.getNote("rows", list.focus_index));
+        else if (isTab(focus))
+            setTip(main::lobby.getNote("tabs", tabIndex(focus)));
+        else
+            setTip("");
+    }
+
+    function tabIndex(widget)
+    {
+        for (var i = 0; i < main::lobby.count("tabs"); i++)
+            if (widget == Rows::Tabs["Tab" + i.toString()])
+                return i;
+        return -1;
+    }
+
+    function isTab(widget)
+    {
+        return tabIndex(widget) >= 0;
+    }
+
+    function turnTab(by)
+    {
+        var count = main::lobby.count("tabs");
+        if (count < 2)
+            return false;
+        main::sound.play("select");
+        act("tabs", (main::lobby.number("tab") + by + count) % count, "press", 0);
+        return true;
+    }
+
+    // Cross on a row.
+    function pressRow(context, index)
+    {
+        var lobby = main::lobby;
+        if (index < 0 || index >= lobby.count("rows"))
+            return;
+        var kind = lobby.getState("rows", index);
+        var opens = lobby.opens("rows", index);
+        if ((kind == ROW_INFO || kind == ROW_SLIDER) && !opens)
+            return;
+        if (!lobby.isEnabled("rows", index))
+        {
+            main::sound.play("cancel");
+            return;
+        }
+        if (!opens && lobby.choiceCount("rows", index) > 1)
+        {
+            openDrop(context, index);
+            return;
+        }
+        main::sound.play("ok");
+        act("rows", index, "press", 0);
+    }
+
+    // ---- A row's choices, opened over its button ----
+
+    function openDrop(context, index)
+    {
+        var lobby = main::lobby;
+        var names = Drop::Box::Scroll::List;
+        var list = Rows::Pane::Scroll::List;
+        var count = lobby.choiceCount("rows", index);
+        var now = lobby.getChoice("rows", index);
+        var lines = count < 14 ? count : 14;
+        var height = lines * 24;
+        var width = 268.0 + 0.6 * side;
+        // (where the row stands: the list keeps its focus in the middle while it can)
+        var over = lobby.count("rows") * ROW_HEIGHT - ROWS_SHOWN * ROW_HEIGHT;
+        var from = over > 0 ? index * ROW_HEIGHT + ROW_HEIGHT / 2 - ROWS_SHOWN * ROW_HEIGHT / 2 : 0;
+        if (from > over)
+            from = over > 0 ? over : 0;
+        if (from < 0)
+            from = 0;
+        var y = 76 + 20 + index * ROW_HEIGHT - from + 3 - (now > 0 && count <= 14 ? now : 0) * 24;
+        if (y + height > 430)
+            y = 430 - height;
+        if (y < 8)
+            y = 8;
+        drop_row = index;
+        before_drop = RspecRoot.getFocusedWidget();
+        // (a box resizes what is in it: from the outside in)
+        Drop::Box.x = 326;
+        Drop::Box.y = y;
+        Drop::Box.w = width;
+        Drop::Box.h = height;
+        Drop::Box::shadow.w = width;
+        Drop::Box::shadow.h = height;
+        Drop::Box::bg.w = width;
+        Drop::Box::bg.h = height;
+        Drop::Box::Scroll.w = width;
+        Drop::Box::Scroll.h = height;
+        names.w = count > lines ? width - 8 : width;
+        names.h = height;
+        Drop::Box::Scroll::base.x = width - 7;
+        Drop::Box::Scroll::base.h = height - 2;
+        Drop::Box::Scroll::pinch.x = width - 7;
+        Drop::Box::Scroll::base.visible = count > lines;
+        Drop::Box::Scroll::pinch.visible = count > lines;
+        names.setItemCount(0);
+        names.setItemTemplate(context, hidden::ChoiceRow);
+        names.setItemCount(count);
+        for (var i = 0; i < count; i++)
+        {
+            var row = names.getItemWidget(i, context);
+            row["bgf"].w = width;
+            row["label"].w = width - 26;
+            setLabel(row["label"], lobby.choiceName("rows", index, i));
+            row["dot"].visible = i == now;
+        }
+        names.focus_index = now < 0 ? 0 : now;
+        setTip(lobby.getNote("rows", index));
+        Drop.visible = true;
+        RspecRoot.setFocus(names);
+        main::sound.play("ok");
+    }
+
+    function closeDrop()
+    {
+        if (!Drop.visible)
+            return;
+        Drop.visible = false;
+        drop_row = -1;
+        if (before_drop != nil)
+            RspecRoot.setFocus(before_drop);
+        before_drop = nil;
+        seen = nil;
+    }
+
+    // ---- Over both pages ----
+
+    function showOver()
+    {
+        var lobby = main::lobby;
+        Typing.visible = lobby.word("typing") != "";
+        setLabel(Typing::Box::title, lobby.text("typing"));
+        setLabel(Typing::Box::text, lobby.text("typed"));
+        Work.visible = lobby.word("work") != "";
+        setLabel(Work::Box::title, lobby.text("work_title"));
+        setLabel(Work::Box::text, lobby.text("work"));
+        setLabel(Work::Box::hint, lobby.text("work_hint"));
+        Work::Box::part.w = 280.0 * lobby.number("work_part") / 1000.0;
+        Work::Box::base.visible = lobby.number("work_part") > 0;
+        Work::Box::part.visible = lobby.number("work_part") > 0;
+        ToolTip::Message.visible = lobby.word("message") != "";
+        ToolTip::Message::bad.visible = lobby.number("message_bad") > 0;
+        setLabel(ToolTip::Message::text, lobby.text("message"));
+        if (Drop.visible && (Typing.visible || Work.visible))
+            closeDrop();
+    }
+
+    // The page as main::lobby stands now.
+    function reflect(context, fresh)
+    {
+        serial = main::lobby.serial;
+        if (page == "menu")
+            showMenu(context, fresh);
+        else
+            showRows(context, fresh);
+        showOver();
+    }
+
+    function onTick(context)
+    {
+        if (leaving)
+            return;
+        if (main::lobby.serial != serial || (page == "rows" && RspecRoot.wide_side != side))
+        {
+            if (main::lobby.word("page") != page || main::lobby.word("place") != place)
+            {
+                // (a page opened from elsewhere than this menu's: at once, what was here last is not shown)
+                if (main::lobby.number("cut") > 0)
+                {
+                    leaving = true;
+                    context.startPage(RspecRoot);
+                    return;
+                }
+                leave(context, main::lobby.word("page") != "exit");
+                return;
+            }
+            reflect(context, false);
+        }
+        if (page == "menu")
+            followMenu();
+        else
+            followRows();
+    }
+
+    function onInitialize(context)
+    {
+        leaving = false;
+        before_drop = nil;
+        drop_row = -1;
+        page = main::lobby.word("page");
+        place = main::lobby.word("place");
+        if (page == "exit")
+        {
+            page = "";
+            leave(context, false);
+            return;
+        }
+        Menu.visible = page == "menu";
+        Rows.visible = page == "rows";
+        Drop.visible = false;
+        Drop::Box::Scroll::List.repeat = 1;
+        reflect(context, true);
+        if (page == "menu")
+            followMenu();
+        else
+            followRows();
+
+        watcher = main::menu::MScriptWatcher(context, onTick);
+        watcher.interval = 1;
+        watcher.append();
+    }
+
+    function onFinalize(context)
+    {
+        if (watcher != nil)
+            watcher.remove();
+        watcher = nil;
+    }
+
+    function onActivate(context, event)
+    {
+        if (shut() || Drop.visible)
+            return EVENTRESULT_FILTER;
+        if (page == "menu")
+        {
+            pressMenu();
+            return EVENTRESULT_FILTER;
+        }
+        var focus = RspecRoot.getFocusedWidget();
+        if (isTab(focus))
+        {
+            main::sound.play("ok");
+            act("tabs", tabIndex(focus), "press", 0);
+        }
+        return EVENTRESULT_FILTER;
+    }
+
+    function onKeyPress(context, event)
+    {
+        if (shut())
+            return Typing.visible || Work.visible ? EVENTRESULT_FILTER : EVENTRESULT_CONTINUE;
+        if (Drop.visible)
+            return EVENTRESULT_CONTINUE;
+        var key = event.keysym;
+        if (page != "rows")
+            return EVENTRESULT_CONTINUE;
+        var list = Rows::Pane::Scroll::List;
+        var tabs = main::lobby.count("tabs") > 1;
+        if ((key == KEY_LEFT || key == KEY_RIGHT) && isTab(RspecRoot.getFocusedWidget()))
+        {
+            turnTab(key == KEY_LEFT ? -1 : 1);
+            return EVENTRESULT_FILTER;
+        }
+        if (tabs && (key == PS2_PAD_CTRL_L1 || key == PS2_PAD_CTRL_R1))
+        {
+            turnTab(key == PS2_PAD_CTRL_L1 ? -1 : 1);
+            return EVENTRESULT_FILTER;
+        }
+        var up = key == PS2_PAD_CTRL_L2 || (!tabs && key == PS2_PAD_CTRL_L1);
+        var down = key == PS2_PAD_CTRL_R2 || (!tabs && key == PS2_PAD_CTRL_R1);
+        if (up || down)
+        {
+            stepRows(up ? -PAGE_STEP : PAGE_STEP);
+            return EVENTRESULT_FILTER;
+        }
+        if (key == PS2_PAD_CTRL_SELECT || key == PS2_PAD_CTRL_START)
+        {
+            act("rows", list.focus_index, key == PS2_PAD_CTRL_START ? "start" : "select", 0);
+            return EVENTRESULT_FILTER;
+        }
+        return EVENTRESULT_CONTINUE;
+    }
+
+    // Many rows on or back, off a heading.
+    function stepRows(by)
+    {
+        var list = Rows::Pane::Scroll::List;
+        var count = main::lobby.count("rows");
+        var at = list.focus_index;
+        if (count == 0 || at < 0)
+            return;
+        var to = at + by;
+        var way = by < 0 ? -1 : 1;
+        if (to < 0)
+        {
+            to = 0;
+            way = 1;
+        }
+        if (to >= count)
+        {
+            to = count - 1;
+            way = -1;
+        }
+        while (to >= 0 && to < count && main::lobby.getState("rows", to) == ROW_HEADING)
+            to += way;
+        if (to < 0 || to >= count || to == at)
+            return;
+        list.focus_index = to;
+        main::sound.play("select");
+    }
+
+    function onCancel(context)
+    {
+        if (leaving)
+            return EVENTRESULT_FILTER;
+        if (page == "menu")
+            return EVENTRESULT_FILTER; // (nothing is under it)
+        goBack(context);
+        return EVENTRESULT_FILTER;
+    }
+}
+
+module RspecProject::RspecRoot::Rows::Pane::Scroll::List
+{
+    function onActivate(context, event)
+    {
+        if (!shut() && !Drop.visible)
+            pressRow(context, Rows::Pane::Scroll::List.focus_index);
+        return EVENTRESULT_FILTER;
+    }
+
+    function onKeyPress(context, event)
+    {
+        if (shut() || Drop.visible)
+            return EVENTRESULT_CONTINUE;
+        var at = Rows::Pane::Scroll::List.focus_index;
+        var key = event.keysym;
+        if (key == KEY_SQUARE)
+        {
+            if (at >= 0 && main::lobby.isEnabled("rows", at) && main::lobby.isMarked("rows", at))
+                main::sound.play("ok");
+            act("rows", at, "other", 0);
+            return EVENTRESULT_FILTER;
+        }
+        if (key == KEY_LEFT || key == KEY_RIGHT)
+        {
+            if (at >= 0 && main::lobby.hasArrows("rows", at) && main::lobby.isEnabled("rows", at))
+            {
+                main::sound.play("select");
+                act("rows", at, "step", key == KEY_LEFT ? -1 : 1);
+            }
+            return EVENTRESULT_FILTER;
+        }
+        return EVENTRESULT_CONTINUE;
+    }
+}
+
+module RspecProject::RspecRoot::Rows::Pane::Back
+{
+    function onActivate(context, event)
+    {
+        if (!shut() && !Drop.visible)
+            goBack(context);
+        return EVENTRESULT_FILTER;
+    }
+}
+
+// (nothing of the page behind is reached: a press beside the box closes it)
+module RspecProject::RspecRoot::Drop
+{
+    function onCancel(context, event)
+    {
+        main::sound.play("cancel");
+        closeDrop();
+        return EVENTRESULT_FILTER;
+    }
+
+    function onKeyPress(context, event)
+    {
+        if (event.keysym == KEY_ACCEPT || event.keysym == KEY_CANCEL)
+            return EVENTRESULT_CONTINUE;
+        // (the pointer beside the box had taken the cursor)
+        if (RspecRoot.getFocusedWidget() == Drop::Beside)
+            RspecRoot.setFocus(Drop::Box::Scroll::List);
+        return EVENTRESULT_FILTER;
+    }
+}
+
+module RspecProject::RspecRoot::Drop::Beside
+{
+    function onActivate(context, event)
+    {
+        main::sound.play("cancel");
+        closeDrop();
+        return EVENTRESULT_FILTER;
+    }
+}
+
+module RspecProject::RspecRoot::Drop::Box::Scroll::List
+{
+    function onActivate(context, event)
+    {
+        var chosen = Drop::Box::Scroll::List.focus_index;
+        var row = drop_row;
+        main::sound.play("ok");
+        closeDrop();
+        if (row >= 0)
+            act("rows", row, "choose", chosen);
+        return EVENTRESULT_FILTER;
+    }
+}

@@ -5,6 +5,7 @@
 #include "game/showroom.h"
 #include "gt4r/app/car_picker.h"
 #include "gt4r/app/course_picker.h"
+#include "rspec/rspec_face.h"
 #include "base/log.h"
 #include <algorithm>
 #include <charconv>
@@ -46,6 +47,7 @@ class Setup final : public Screen {
     gt3r::UiRect preview;
     Showroom scene;
     std::string error;
+    NativePage native;
     std::vector<gt3r::PickerCourse> courses;
     std::vector<std::string> laps;
     const Bike& selected() const { return db->bikes[db->bike(offer.model)]; }
@@ -93,6 +95,29 @@ class Setup final : public Screen {
     const char* title() const {
         return custom?"Event creator":offer.mode==Mode::TimeTrial?"Time trial":offer.mode==Mode::Duel?"1-on-1":
                offer.split()?"Two-player battle":"Quick race";
+    }
+    // The game's own page (rspec/rspec_face.h): the bike turns beside the rows.
+    NativePage::Look look() {
+        const auto& b=selected();
+        NativePage::Look l;
+        l.place=custom?"creator":"quick";
+        l.title=title();
+        l.window=db->tracks[db->track(offer.track)].name;
+        if(!offer.timed())l.window+="   "+std::to_string(offer.laps)+(offer.laps==1?" lap":" laps");
+        l.help=custom?"A race of your own. Nothing is saved to your rider.":"Any bike on any course. Nothing is unlocked and nothing is saved to your rider.";
+        l.message=error;
+        l.bad=true;
+        l.hints.emplace_back("{Start}","ride");
+        l.aside.shown=true;
+        l.aside.name=b.short_name;
+        l.aside.lines={std::string(b.racing?"Racing":"Street")+"   "+std::to_string(b.cc)+" cc   "+b.gearbox(),
+                       b.power_label(options->state()->power_unit())+"   "+std::to_string(b.weight)+" kg"};
+        l.paint=[this](App& app,Ui& ui,const std::string& place,const gt3r::UiRect& at) {
+            if(place!="aside")return;
+            preview=at;
+            if(app.gpu())scene.draw(app,ui,selected(),offer.paint,{at.x,at.y,at.w,at.h});
+        };
+        return l;
     }
     void build(App& app) {
         rows.rows.clear();
@@ -171,6 +196,16 @@ public:
     }
     void update(App& app,double dt) override {
         scene.advance(dt);
+        if(NativePage::ready(app)) {
+            try {
+                build(app);
+                const auto did=native.update(app,dt,look(),rows);
+                if(did.back)return app.pop();
+                if(did.start)start(app);
+                build(app);
+            } catch (const std::exception& e) { error=e.what(); LOG_WARN("Race setup: %s",e.what()); }
+            return;
+        }
         if(!rows.choosing() && app.menu().pressed(PadButton::Triangle)) return app.pop();
         try {
             build(app);
@@ -183,6 +218,7 @@ public:
         if(!rows.choosing() && gt3r::menu_view_event(preview,e)) scene.event(e);
     }
     void render(App& app,Ui& ui) override {
+        if(NativePage::ready(app))return native.render(app,ui);
         const auto& b=selected();
         const auto& p=ui.palette();
         const char* page=title();
