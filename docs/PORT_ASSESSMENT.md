@@ -13,7 +13,7 @@ exactly or differ only at mapped direct transfers. Retail matches 33 by that tes
 This favors Online for implementation without establishing which source tree TT
 branched from.
 
-**Start with shared road queries and a TT-specific bike.** Native GT4 Revisited
+**Start with shared road queries and a TT-specific bike.** Native the GT4 engine
 matched TT's [road lookup](ENGINE_CHANGES.md#a-native-gt4-component-checked-against-tt)
 on 727,549 samples. A bike uses the resulting surface in its own roll, contact,
 camber and recovery paths. [The physics specification](specs/physics.md) maps
@@ -90,7 +90,7 @@ run `build/ttr --version`.
 | Progression, challenges, licenses, saves, and replays | Moderate to high | Medium. `RIDER_EQUIPMENT`/`RIDER_SET` tables are mapped and license headers match Online Test version 5. Replay record layouts and full save round-trips remain open. |
 
 These are effort judgments for the original game's behavior. No platform packaging, network
-play or added Revisited features are in the estimate. Counting readable files would overweight
+play or added R-Spec features are in the estimate. Counting readable files would overweight
 content and give a misleading percentage of the port completed.
 
 ## What changed from the asset evaluation

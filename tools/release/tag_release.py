@@ -10,10 +10,10 @@ import sys
 
 from release_gate import api, package_jobs
 
-MAC = "ttr-macos-arm64.zip"
-REQUIRED = {"ttr-windows-x64.zip", "ttr-windows-x64-vr.zip", "ttr-linux-x86_64.tar.gz",
-            "ttr-linux-x86_64.AppImage", "ttr-linux-arm64-vr.tar.gz", "ttr-linux-arm64-vr.AppImage",
-            "ttr-source.tar.gz", "ttr-android.apk", "ttr-quest.apk"}
+MAC = "tt-rspec-macos-arm64.zip"
+REQUIRED = {"tt-rspec-windows-x64.zip", "tt-rspec-windows-x64-vr.zip", "tt-rspec-linux-x86_64.tar.gz",
+            "tt-rspec-linux-x86_64.AppImage", "tt-rspec-linux-arm64-vr.tar.gz", "tt-rspec-linux-arm64-vr.AppImage",
+            "tt-rspec-source.tar.gz", "tt-rspec-android.apk", "tt-rspec-quest.apk"}
 SUMS = "SHA256SUMS"
 
 
@@ -25,11 +25,11 @@ def digest(path):
 def prepare(directory, tag, mac_ready):
     if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
         raise SystemExit("Expected a vX.Y.Z tag.")
-    prefix = f"ttr-{tag[1:]}-"
+    prefix = f"tt-rspec-{tag[1:]}-"
     for path in list(directory.iterdir()):
         if not path.name.startswith(prefix) or not path.is_file() or path.stat().st_size == 0:
             raise SystemExit(f"Unexpected or empty artifact: {path}")
-        path.rename(directory / ("ttr-" + path.name.removeprefix(prefix)))
+        path.rename(directory / ("tt-rspec-" + path.name.removeprefix(prefix)))
     files = {path.name for path in directory.iterdir()}
     required = REQUIRED | ({MAC} if mac_ready else set())
     if files != required:
@@ -60,10 +60,10 @@ def finish(directory, repo, tag, sha):
     existing = existing_assets(repo, tag)
     if existing is None:
         notes = Path("RELEASE.md")
-        if notes.read_text().splitlines()[0] != f"# TT Revisited {tag[1:]}":
+        if notes.read_text().splitlines()[0] != f"# Tourist Trophy R-Spec {tag[1:]}":
             raise SystemExit("Update RELEASE.md for this version.")
         subprocess.run(["gh", "release", "create", tag, *sorted(directory.iterdir()), "--repo", repo,
-                        "--verify-tag", "--draft", "--title", f"TT Revisited {tag}", "--notes-file", notes],
+                        "--verify-tag", "--draft", "--title", f"Tourist Trophy R-Spec {tag}", "--notes-file", notes],
                        check=True)
         return
 

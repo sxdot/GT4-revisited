@@ -1,6 +1,6 @@
 # Research workflow
 
-Follow the [GT4 Revisited approach](../engine/gt4r/docs/REVERSE_ENGINEERING.md).
+Follow the [the GT4 engine approach](../engine/gt4r/docs/REVERSE_ENGINEERING.md).
 Read the owner's disc in place. Record facts about formats, behavior, measurements and
 unresolved questions. Write native code from those descriptions.
 

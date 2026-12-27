@@ -1,4 +1,4 @@
-# TT Revisited for Android
+# Tourist Trophy R-Spec for Android
 
 Use JDK 17, the Android 35 SDK and build tools, NDK 27.0.12077973 and CMake
 3.22.1 or newer. Set ANDROID_HOME to your SDK. From the repository root,
@@ -15,7 +15,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Choose your ISO or CHD from the system picker. The playtest uses
-`org.ttrevisited.ttr.playtest` with its own saves and settings. A debug
+`org.ttrspec.ttr.playtest` with its own saves and settings. A debug
 build can be updated in place only with the same signing key.
 
 ### Frame rate
@@ -46,7 +46,7 @@ with stereo enabled to check eye alignment, rider height and the horizon.
 ## Release builds
 
 Use `:app:assembleRelease` in place of `:app:assembleDebug`. The release
-ID is `org.ttrevisited.ttr`. Set TTR_KEYSTORE to an absolute path outside
+ID is `org.ttrspec.ttr`. Set TTR_KEYSTORE to an absolute path outside
 the checkout and TTR_KEYSTORE_PASSWORD to its password. TTR_KEY_ALIAS
 defaults to `ttr` and TTR_KEY_PASSWORD defaults to the keystore password.
 Without the keystore, the release APK is unsigned.

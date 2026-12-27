@@ -4,7 +4,7 @@ This is the original research plan. See the [implementation map](ENGINE_COVERAGE
 for current coverage, the [native game notes](GAME.md) for playable modes and the
 [recording checks](specs/floats.md) for the US demonstration results.
 
-The initial sequence follows GT4 Revisited's disc browser, model and course viewer, scripted
+The initial sequence follows the GT4 engine's disc browser, model and course viewer, scripted
 pages and separation of simulation from display. Start measuring motion as soon as possible.
 A convincing still image is a poor predictor of the cost of getting the ride right.
 

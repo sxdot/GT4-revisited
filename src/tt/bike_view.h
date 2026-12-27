@@ -63,7 +63,7 @@ struct OnBoard {
     void step(unsigned player,Record state,Record follower,int mount,bool back,
               bool left=false,bool right=false,bool changed=false);
 };
-// The Revisited look-around control is independent of the original
+// The R-Spec look-around control is independent of the original
 // button filter. It never changes bike input or the replay stream.
 struct FreeLook {
     float yaw=0;

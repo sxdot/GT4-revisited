@@ -53,7 +53,7 @@ def source_bundle(name, commits):
 
 
 def mac_app(build, version):
-    app = build / "TT Revisited.app"
+    app = build / "Tourist Trophy R-Spec.app"
     binary = app / "Contents/MacOS/ttr"
     subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
     plist = app / "Contents/Info.plist"
@@ -84,10 +84,10 @@ def desktop_bundle(build, version, commits, staging, xr):
     if xr:
         target += "-vr"
     report = output(binary, "--version")
-    expected = [f"TT Revisited {version}"] + [f"{key} revision  {sha}" for key, sha in commits.items()]
+    expected = [f"Tourist Trophy R-Spec {version}"] + [f"{key} revision  {sha}" for key, sha in commits.items()]
     if report.splitlines() != expected:
         raise SystemExit(f"Rebuild before packaging. Unexpected version report:\n{report}")
-    folder = staging / f"ttr-{version}-{target}"
+    folder = staging / f"tt-rspec-{version}-{target}"
     folder.mkdir()
     if system == "Darwin":
         # Only ship the files produced by the bundle target.
@@ -141,7 +141,8 @@ def desktop_bundle(build, version, commits, staging, xr):
                     break
             else:
                 label = "TT"
-            url = f"https://github.com/matt-pulsipher/{label}-revisited/{kind}/{commits[label]}"
+            repository = "sxdot/GT4-revisited" if label == "TT" else f"matt-pulsipher/{label}-revisited"
+            url = f"https://github.com/{repository}/{kind}/{commits[label]}"
             return f"]({url}{'/' + rel if rel else ''}{sep}{anchor})"
         text = (ROOT / name).read_text(encoding="utf-8")
         (folder / name).write_text(re.sub(r"\]\(([^()\s]+)\)", link, text), encoding="utf-8")
@@ -189,7 +190,7 @@ def main():
                            check=True, env={**os.environ, "APPIMAGE_CACHE": str(build / "appimage-cache")})
             archives.append(image)
         if args.source:
-            archives.append(source_bundle(f"ttr-{version}-source", commits))
+            archives.append(source_bundle(f"tt-rspec-{version}-source", commits))
         for archive in archives:
             digest = hashlib.sha256(archive.read_bytes()).hexdigest()
             checksum = f"{digest}  {archive.name}\n"

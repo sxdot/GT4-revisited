@@ -1026,7 +1026,7 @@ class Race final:public TrackScreen {
     }
     void suspend_run() {
         const auto prompt=SuspendedRace::exists(host)?"Replace the suspended race for this disc?":
-                                                       "Resume later from the Revisited menu.";
+                                                       "Resume later from the R-Spec menu.";
         save_retry.ask("Suspend and exit?",{title,prompt},"Suspend","Cancel",[this]{
             try {
                 recording->plan.line=offer.line;

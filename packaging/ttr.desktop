@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=TT Revisited
+Name=Tourist Trophy R-Spec
 Comment=Play Tourist Trophy with your own disc image
 Exec=ttr %f
 Icon=ttr

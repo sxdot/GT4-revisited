@@ -17,7 +17,7 @@ gt4r::sim::GearChart gear_chart(const gt4r::sim::Spec& spec);
 using GearPlot=std::vector<std::array<gt3r::ee::F,2>>;
 GearPlot gear_plot(gt4r::db::SpecDb&,gt4r::sim::Equipment,bool automatic);
 gt4r::sim::EngineFigures bike_figures(const gt4r::sim::Spec& spec);
-// The garage and Revisited both honor the manufacturer's display flag.
+// The garage and R-Spec both honor the manufacturer's display flag.
 bool hides_engine_figures(gt4r::db::SpecDb&, const gt4r::sim::Equipment&);
 // 132BF0 returns two series and four numbers, or six nil values when
 // the manufacturer withholds the figures.

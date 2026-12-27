@@ -589,7 +589,7 @@ void Session::rejoin(size_t i) {
 void Session::reset(size_t i) {
     if(done || entries.at(i).finished)return;
     if(i==0 && rules.disqualify) {fail("Retired");done=true;return;}
-    // Revisited's manual reset uses the same placement as a timed return.
+    // R-Spec's manual reset uses the same placement as a timed return.
     rejoin(i);
     entries[i].manual_reset=true;
     field.bikes[i].state.half(0x69e,rules.rejoin_exclusion() && entries.size()>=2?-180:0);

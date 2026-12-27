@@ -1,4 +1,4 @@
-// Revisited's catalog reads the same motorcycle specs, finishes and power
+// R-Spec's catalog reads the same motorcycle specs, finishes and power
 // units as Quick race. Inspect loads the showroom model only on request.
 #include "game/activity.h"
 #include "game/screens.h"

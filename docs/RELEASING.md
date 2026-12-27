@@ -1,4 +1,4 @@
-# TT Revisited releases
+# Tourist Trophy R-Spec releases
 
 Manual desktop builds and mobile playtests produce workflow artifacts. Only a public
 `vX.Y.Z` tag push can create a release draft. Publication is manual.
@@ -17,9 +17,7 @@ Manual desktop builds and mobile playtests produce workflow artifacts. Only a pu
    [Android release builds](../android/README.md#release-builds). Missing signing
    credentials block the draft. Both APKs must match the production certificate
    fingerprint in `tools/release/apk.sh`. The playtest application ID is never released.
-4. Set the Actions secret `DISCORD_WEBHOOK_URL` to the GT Revisited announcements
-   channel webhook. Keep the URL out of the repository and release notes.
-5. Run both manual build workflows. Review the [release checks](GAME.md#release-checks)
+4. Run both manual build workflows. Review the [release checks](GAME.md#release-checks)
    on the target devices. Test the release logic locally with Python 3.11 or newer
    using `python3 tools/release/test_tag_release.py`.
 
@@ -45,12 +43,3 @@ release job checks the tag and existing files, adds the attested ZIP and updates
 upload failed, re-run **release** alone.
 
 ## Discord announcements
-
-Publishing a stable release triggers the [Discord workflow](../.github/workflows/discord.yml).
-It mentions `@everyone` and posts the opening paragraphs of the release notes and a link to the release.
-Drafts, prereleases and nightlies stay silent. Run **discord** manually to preview
-a published release without sending a message. To correct the original announcement,
-supply both the published tag and the Discord message link. The workflow checks the
-release URL before editing the post in place with mentions disabled.
-If delivery fails, check the channel
-before retrying the notification job to avoid duplicate posts.

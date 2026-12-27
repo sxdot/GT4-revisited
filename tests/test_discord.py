@@ -135,7 +135,7 @@ class DiscordTest(unittest.TestCase):
         activity = self.activity(stream)
         self.assertRegex(activity["details"], r"Arcade race · .*Tsukuba")
         self.assertRegex(activity["state"], r".+ · Lap 1/2 · [1-4](st|nd|rd|th) of 4")
-        self.assertTrue(activity["assets"]["large_text"].startswith("TT Revisited "))
+        self.assertTrue(activity["assets"]["large_text"].startswith("Tourist Trophy R-Spec "))
         self.assertGreater(activity["timestamps"]["start"], 0)
         self.assertNotIn("party", activity)
         self.assertNotIn("secrets", activity)

@@ -7,7 +7,7 @@ which bikes to judge and which state to read. The strongest test starts
 both games' race logic from the same choices and compares each step.
 
 Here “both” means TT's US executable in a local instruction runner and
-the native TT Revisited session. GT4 Online is the baseline for reading
+the native Tourist Trophy R-Spec session. GT4 Online is the baseline for reading
 the code. The running reference is always TT. See the
 [program map](program-map.md) for pairing limits.
 

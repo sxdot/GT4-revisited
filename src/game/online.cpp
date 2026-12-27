@@ -1,4 +1,4 @@
-// TT's side of the shared GT4 Revisited lobby. The session, discovery,
+// TT's side of the shared the GT4 engine lobby. The session, discovery,
 // keyboards, grid, start/ready checks and code sharing belong to OnlineLobby.
 #include "game/online_bikes.h"
 #include "gt4r/app/presence.h"

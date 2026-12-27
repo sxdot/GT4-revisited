@@ -47,7 +47,7 @@
 	<true/>
 	<key>GCSupportsControllerUserInteraction</key>
 	<true/>
-	<!-- The user data folder (Documents) in the Files app ("On My iPhone > TT Revisited") and in
+	<!-- The user data folder (Documents) in the Files app ("On My iPhone > Tourist Trophy R-Spec") and in
 	     Finder's file sharing: the disc image can be copied there, mods and saves in and out
 	     (the engine's platform/ios_files.h). No document types: an image opened from Files would be copied in. -->
 	<key>UIFileSharingEnabled</key>

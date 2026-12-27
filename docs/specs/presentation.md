@@ -264,7 +264,7 @@ The [desktop replay test](../../tests/test_game.py) rewinds a two-rider
 Battle from tick 1,806 and compares the resumed single-view camera seed,
 subject, mount, steering, wobble and tuck to the first pass. A separate
 split test changes the first rider's mount while keeping the second in
-chase. [Free look](input.md#revisited-controls) overlays GT4R's host
+chase. [Free look](input.md#r-spec-controls) overlays GT4R's host
 stick response on the three original views with an idle stick by default.
 
 The same 540 screen updates check mount selection, rear view, the lens,

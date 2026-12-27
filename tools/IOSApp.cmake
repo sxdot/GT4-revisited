@@ -7,7 +7,7 @@ if(NOT CMAKE_GENERATOR STREQUAL "Xcode" AND NOT TTR_IOS_TEAM STREQUAL "")
   message(FATAL_ERROR "A signed iOS build needs the Xcode generator (-G Xcode)")
 endif()
 if(TTR_IOS_TEAM STREQUAL "")
-  set(_ios_bundle_id org.ttrevisited.ttr)
+  set(_ios_bundle_id org.ttrspec.ttr)
   set_target_properties(ttr PROPERTIES XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED NO)
 elseif(TTR_IOS_BUNDLE_ID STREQUAL "")
   message(FATAL_ERROR "TTR_IOS_TEAM is set: also set TTR_IOS_BUNDLE_ID to an identifier of your own")
@@ -34,7 +34,7 @@ set_target_properties(ttr PROPERTIES
   MACOSX_BUNDLE TRUE
   MACOSX_BUNDLE_INFO_PLIST ${tt_root}/packaging/Info-iOS.plist.in
   MACOSX_BUNDLE_GUI_IDENTIFIER ${_ios_bundle_id}
-  MACOSX_BUNDLE_BUNDLE_NAME "TT Revisited"
+  MACOSX_BUNDLE_BUNDLE_NAME "Tourist Trophy R-Spec"
   MACOSX_BUNDLE_SHORT_VERSION_STRING ${GT4R_VERSION}
   MACOSX_BUNDLE_BUNDLE_VERSION ${GT4R_VERSION}
   XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER ${_ios_bundle_id}

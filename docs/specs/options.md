@@ -1,4 +1,4 @@
-# Settings in TT Revisited
+# Settings in Tourist Trophy R-Spec
 
 **Edit controller bindings and screen geometry in the shared launcher.**
 The US disc remains in charge of the riding, race, picture, audio, album
@@ -44,7 +44,7 @@ host already lays out the viewport. Picture correction stays available.
 [The controls adapter](../../src/game/ride_controls.cpp) keeps the original
 port's vibration preference. Keyboard, pad and wheel assignments have one
 owner. An old saved button swap or stick reversal cannot apply a second
-time. Classic starts with [TT's own defaults](input.md#revisited-controls).
+time. Classic starts with [TT's own defaults](input.md#r-spec-controls).
 Normal, Semi-Pro and Professional select automatic tuck and separate
 brakes per player. `30B66C` tests the professional value 1, `30B7C8` tests
 any nonzero level. Semi-Pro has value 2 even though it appears in the middle.

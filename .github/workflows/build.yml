@@ -1,7 +1,12 @@
-name: Desktop packages and tagged releases
+name: build
 
+# A manual run builds the platforms asked for (Linux by default). A version tag builds all of them and drafts the release.
 on:
   workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Comma-separated: linux, linux-arm64-vr, windows, windows-vr, macos, or all"
+        default: linux
   push:
     tags: ['v*']
 
@@ -9,6 +14,28 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        env:
+          PLATFORMS: ${{ github.event_name == 'push' && 'all' || inputs.platforms }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          rows = {
+              "macos": dict(os="macos-15", target="macos-arm64", xr="OFF"),
+              "linux": dict(os="ubuntu-24.04", target="linux-x86_64", xr="OFF"),
+              "linux-arm64-vr": dict(os="ubuntu-24.04-arm", target="linux-arm64-vr", xr="ON"),
+              "windows": dict(os="windows-2022", target="windows-x64", xr="OFF"),
+              "windows-vr": dict(os="windows-2022", target="windows-x64-vr", xr="ON"),
+          }
+          asked = [p.strip() for p in os.environ["PLATFORMS"].split(",") if p.strip()]
+          print("matrix=" + json.dumps(list(rows.values()) if "all" in asked else [rows[p] for p in asked]))
+          PY
+
   desktop:
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     name: desktop (${{ matrix.target }})
@@ -16,15 +43,11 @@ jobs:
       contents: read
       id-token: write
       attestations: write
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {os: macos-15, target: macos-arm64, xr: 'OFF'}
-          - {os: ubuntu-24.04, target: linux-x86_64, xr: 'OFF'}
-          - {os: ubuntu-24.04-arm, target: linux-arm64-vr, xr: 'ON'}
-          - {os: windows-2022, target: windows-x64, xr: 'OFF'}
-          - {os: windows-2022, target: windows-x64-vr, xr: 'ON'}
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     env:
       # Keep the engine files and the TT patches on the same line endings.
@@ -46,7 +69,13 @@ jobs:
           sudo apt-get install -y pkg-config libasound2-dev libpulse-dev libpipewire-0.3-dev \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
             libwayland-dev libdecor-0-dev libxkbcommon-dev libegl1-mesa-dev libdrm-dev libgbm-dev \
-            libudev-dev libdbus-1-dev zlib1g-dev
+            libudev-dev libdbus-1-dev zlib1g-dev ccache
+      - uses: actions/cache@v4
+        if: runner.os == 'Linux'
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ matrix.target }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.target }}-
       - uses: actions/cache@v4
         if: runner.os == 'Windows'
         id: angle
@@ -70,8 +99,12 @@ jobs:
             args+=(-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DCMAKE_OSX_ARCHITECTURES=arm64)
             target=ttr_app
           fi
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            args+=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+          fi
           ./tools/configure.sh -DGT3R_FETCH_SDL=ON -DGT3R_SDL_SHARED=OFF -DTT_MOVIE_AC3=OFF "${args[@]}"
           cmake --build build --config Release --parallel 4 --target "$target"
+          if [[ "$RUNNER_OS" == Linux ]]; then ccache -s; fi
       - name: Verify build and package
         shell: bash
         run: |
@@ -88,7 +121,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push'
         with:
-          name: ttr-${{ matrix.target }}
+          name: tt-rspec-${{ matrix.target }}
           path: |
             dist/*
             !dist/*.sha256
@@ -96,7 +129,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
-          name: ttr-${{ matrix.target }}
+          name: tt-rspec-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
 
@@ -152,7 +185,7 @@ jobs:
           subject-path: dist/*.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: ttr-${{ matrix.target }}
+          name: tt-rspec-${{ matrix.target }}
           path: dist/*.apk
           if-no-files-found: error
 
@@ -178,7 +211,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          pattern: ttr-*
+          pattern: tt-rspec-*
           merge-multiple: true
           path: assets
       - name: Validate the jobs, package versions and file list
@@ -187,7 +220,7 @@ jobs:
         run: python3 tools/release/tag_release.py prepare
       - uses: actions/attest-build-provenance@v2
         with:
-          subject-path: assets/ttr-*
+          subject-path: assets/tt-rspec-*
       - name: Create a draft or add a late Mac ZIP
         env:
           GH_TOKEN: ${{ github.token }}

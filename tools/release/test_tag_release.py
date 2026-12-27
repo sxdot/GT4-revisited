@@ -52,7 +52,7 @@ class GateTests(unittest.TestCase):
     def test_no_exemption_for_other_cancellations_or_failures(self, api):
         job = unassigned(gate.MAC_PACKAGE)
         for change in [dict(steps=[{"conclusion": "failure"}]), dict(runner_id=25),
-                       dict(runner_name="studio"), dict(labels=["self-hosted", "ttr-macos"]),
+                       dict(runner_name="studio"), dict(labels=["self-hosted", "tt-rspec-macos"]),
                        dict(conclusion=None), dict(conclusion="skipped")]:
             self.assertFalse(gate.capacity_only("repo", job | change))
         api.assert_not_called()
@@ -76,7 +76,7 @@ class ReleaseTests(unittest.TestCase):
         directory.mkdir()
         files = release.REQUIRED | ({release.MAC} if mac else set())
         for file in files - {omit}:
-            (directory / file.replace("ttr-", "ttr-0.1.0-")).write_text(file)
+            (directory / file.replace("tt-rspec-", "tt-rspec-0.1.0-")).write_text(file)
         release.prepare(directory, "v0.1.0", mac)
         return directory
 
@@ -85,7 +85,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_draft_then_append_and_retry(self):
         partial = self.packages("first", False)
-        (self.root / "RELEASE.md").write_text("# TT Revisited 0.1.0\n")
+        (self.root / "RELEASE.md").write_text("# Tourist Trophy R-Spec 0.1.0\n")
         with contextlib.chdir(self.root):
             self.finish(partial)
         create = self.run.call_args.args[0]
@@ -120,7 +120,7 @@ class ReleaseTests(unittest.TestCase):
         self.run.assert_not_called()
 
     def test_playtest_and_incorrect_versions_refused(self):
-        for name in ("ttr-0.1.0-android-playtest.apk", "ttr-0.2.0-quest.apk"):
+        for name in ("tt-rspec-0.1.0-android-playtest.apk", "tt-rspec-0.2.0-quest.apk"):
             directory = self.root / name
             directory.mkdir()
             (directory / name).write_text("wrong")
@@ -128,7 +128,7 @@ class ReleaseTests(unittest.TestCase):
                 release.prepare(directory, "v0.1.0", False)
 
     def test_missing_artifacts_changed_binaries_and_moved_tag(self):
-        for file in (release.MAC, "ttr-windows-x64.zip", "ttr-quest.apk"):
+        for file in (release.MAC, "tt-rspec-windows-x64.zip", "tt-rspec-quest.apk"):
             with self.assertRaises(SystemExit):
                 self.packages(file, True, omit=file)
         directory = self.packages("complete", True)

@@ -12,7 +12,7 @@ mapped direct jumps and calls. The corresponding retail GT4 count is
 parts and model data, translating rider input into roll and steering,
 applying camber force and recovering from a fall.
 
-A particularly useful dividing line is the road. GT4 Revisited's native
+A particularly useful dividing line is the road. The GT4 engine's native
 road query reproduces TT's answers across all 42 courses. What TT does
 **with** an answer includes its own two-wheel contact and load calculation.
 This is where a shared road implementation meets a bike-specific simulation.
@@ -39,8 +39,8 @@ was read from the original program loaded by PCSX2. The comparison
 uses the program instructions first. Live state and interpreted calls
 then test the inferred behavior.
 
-The original measurements used GT4 Revisited `498ed2ff` and its GT3
-Revisited dependency `1226b6ae`. To see the current TT pins, run
+The original measurements used the GT4 engine `498ed2ff` and its the GT3
+engine dependency `1226b6ae`. To see the current TT pins, run
 `git submodule status engine/gt4r engine/gt3r`. “Online Test / Spec II” is the development branch
 name in this project. The measured PS2 programs are listed above. A
 separate Spec II mod was not measured. The evidence establishes code
@@ -234,7 +234,7 @@ is closer in memory layout.
 
 [ttground](../tools/ground.cpp) loads each of the TT disc's 42 runway
 sections. TT `3841E0` relocates a copy in the R5900 interpreter.
-For each point it compares TT `384380` against GT4 Revisited's
+For each point it compares TT `384380` against the GT4 engine's
 [RoadGround::query](../engine/gt4r/src/gt4r/sim/ground.cpp#L183)
 on the same data. There are no substituted TT calls in this test.
 The wrapper and query addresses explain why this was a good first test.

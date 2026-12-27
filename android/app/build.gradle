@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-// TT Revisited's Android app (android/README.md): the game as libmain.so, hosted by the shared
+// Tourist Trophy R-Spec's Android app (android/README.md): the game as libmain.so, hosted by the shared
 // engine's activity code (engine/gt3r/android/app/src/main/java: the disc picker's lasting access,
 // the save folder through the Storage Access Framework, the documents provider that shows the
 // user data folder in the Files app, display cutouts), compiled from the submodule as it is.
@@ -68,7 +68,7 @@ android {
     ndkVersion '27.0.12077973'
 
     defaultConfig {
-        applicationId 'org.ttrevisited.ttr'
+        applicationId 'org.ttrspec.ttr'
         minSdk 24
         targetSdk 35
         versionCode ttVersion[0] * 10000 + ttVersion[1] * 100 + ttVersion[2]
@@ -137,7 +137,7 @@ android {
     buildTypes {
         // The engine is far too slow unoptimized on a phone, so debug APKs build the native code
         // like the desktop default: optimized with debug info. The APK itself stays debuggable.
-        // A debug build is its own app (org.ttrevisited.ttr.playtest, "TT Revisited Playtest" in the launcher,
+        // A debug build is its own app (org.ttrspec.ttr.playtest, "Tourist Trophy R-Spec Playtest" in the launcher,
         // src/debug/res): it installs beside a release copy, which keeps its own saves and settings.
         debug {
             applicationIdSuffix '.playtest'

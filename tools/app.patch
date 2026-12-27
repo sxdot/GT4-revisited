@@ -15,8 +15,8 @@
 
 -inline constexpr const char* kAppName = "GT4 Revisited";
 -inline constexpr const char* kAppId = "org.gt4revisited.gt4r";
-+inline constexpr const char* kAppName = "TT Revisited";
-+inline constexpr const char* kAppId = "org.ttrevisited.ttr";
++inline constexpr const char* kAppName = "Tourist Trophy R-Spec";
++inline constexpr const char* kAppId = "org.ttrspec.ttr";
 
  // Once, first thing at start (before the log file opens).
 -inline void name_the_engine() { gt3r::set_app_identity({kAppName, GT4R_VERSION, "gt4r"}); }
@@ -133,7 +133,7 @@
      }
  #if defined(SDL_PLATFORM_IOS)
 -    // iOS: the app's Documents, which the Files app and Finder show as GT4 Revisited (Info-iOS.plist's UIFileSharingEnabled):
-+    // iOS: the app's Documents, which the Files app and Finder show as TT Revisited (Info-iOS.plist's UIFileSharingEnabled):
++    // iOS: the app's Documents, which the Files app and Finder show as Tourist Trophy R-Spec (Info-iOS.plist's UIFileSharingEnabled):
      // the disc image and mods go in, pictures, replays and saves come out. SDL_GetPrefPath's Library folder is hidden from both.
      if (const char* docs = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS)) return docs;
  #endif
@@ -145,7 +145,7 @@
 +    } else if (!base.empty() && gt3r::host_path_exists(base + "ttr-portable.ini")) {
          dir = base;
 -    } else if (char* pref = SDL_GetPrefPath("GT4Revisited", "GT4Revisited")) {
-+    } else if (char* pref = SDL_GetPrefPath("TTRevisited", "TTRevisited")) {
++    } else if (char* pref = SDL_GetPrefPath("TouristTrophyRSpec", "TouristTrophyRSpec")) {
          dir = pref;
          SDL_free(pref);
      }
@@ -444,8 +444,8 @@
          std::strftime(stamp, sizeof stamp, "%Y-%m-%d %H.%M.%S", std::localtime(&t));
 -        std::string path = dir + "/GT4R " + stamp + ".png";
 -        for (int n = 2; gt3r::host_path_exists(path); ++n) path = dir + "/GT4R " + stamp + " (" + std::to_string(n) + ").png";
-+        std::string path = dir + "/TTR " + stamp + ".png";
-+        for (int n = 2; gt3r::host_path_exists(path); ++n) path = dir + "/TTR " + stamp + " (" + std::to_string(n) + ").png";
++        std::string path = dir + "/TT R-Spec " + stamp + ".png";
++        for (int n = 2; gt3r::host_path_exists(path); ++n) path = dir + "/TT R-Spec " + stamp + " (" + std::to_string(n) + ").png";
          save_screenshot(path);
      }
      if (gamma_frame_) gamma_pass_->end(video_.gamma); // (after the pictures: they keep the game's own colors)
@@ -515,7 +515,7 @@
          chooser_.can_quit = kCanQuit;
 -        chooser_.title = "GT4 Revisited";
 -        chooser_.game = "Gran Turismo 4";
-+        chooser_.title = "TT Revisited";
++        chooser_.title = "Tourist Trophy R-Spec";
 +        chooser_.game = "Tourist Trophy";
          chooser_.version = "v" GT4R_VERSION;
      }
@@ -581,7 +581,7 @@
      }
 -    SDL_SetWindowTitle(window_, "GT4 Revisited: performance benchmark");
 -    gpu_->keep_msaa_pipelines(true);
-+    SDL_SetWindowTitle(window_, "TT Revisited: performance benchmark");
++    SDL_SetWindowTitle(window_, "Tourist Trophy R-Spec: performance benchmark");
 +    if (device_mode_ == dt::Mode::Recommend) gpu_->keep_msaa_pipelines(true);
      // Ray tracing is tried where the passes run (Vulkan, Metal): the race's models keep their triangles for it, and the passes'
      // pipelines are built from the start (GT4R_DEVICE_TEST_RT=0 leaves it out).
@@ -886,7 +886,7 @@
          }
          const bool sub = sub_page();
 -        page_header(app, ui, sub ? page_title_ : "Settings", "GT4 Revisited " GT4R_VERSION,
-+        page_header(app, ui, sub ? page_title_ : "Settings", "TT Revisited " GT4R_VERSION,
++        page_header(app, ui, sub ? page_title_ : "Settings", "Tourist Trophy R-Spec " GT4R_VERSION,
                      sub ? kNames[page_] : "Back");
          UiRect area = gt3r::menu_body(ui);
          if (!sub) {
@@ -974,7 +974,7 @@
          while (shown.size() > 1 && (shown.back() == '/' || shown.back() == '\\')) shown.pop_back();
          if (mobile) shown = shown.substr(shown.find_last_of("/\\") + 1);
 -        PageRow& folder = rows_.action("Music folder", chosen ? shown : mobile ? "GT4 Revisited > music" : "Default", "choose folder", [this, a] { choose_music_folder(*a); });
-+        PageRow& folder = rows_.action("Music folder", chosen ? shown : mobile ? "TT Revisited > music" : "Default", "choose folder", [this, a] { choose_music_folder(*a); });
++        PageRow& folder = rows_.action("Music folder", chosen ? shown : mobile ? "Tourist Trophy R-Spec > music" : "Default", "choose folder", [this, a] { choose_music_folder(*a); });
          if (chosen) folder.other = [a] { a->set_music_folder(""); }, folder.other_hint = "restore default";
          if (!mobile || !chosen) rows_.action("Open music folder", "", mobile ? "open in Files" : "open folder", [this, a] { show(*a, a->music_folder()); });
          // Android: reading audio files not allowed (refused, or turned off in its settings).
@@ -1073,7 +1073,7 @@
          });
          in.enabled = room && !camera_file_.waiting();
 -        PageRow& out = rows_.action("Export all cameras", "Save to file", "choose location", [this, a, cams] { export_cameras(*a, cams, "GT4R cameras.ini"); });
-+        PageRow& out = rows_.action("Export all cameras", "Save to file", "choose location", [this, a, cams] { export_cameras(*a, cams, "TTR cameras.ini"); });
++        PageRow& out = rows_.action("Export all cameras", "Save to file", "choose location", [this, a, cams] { export_cameras(*a, cams, "TT R-Spec cameras.ini"); });
          out.enabled = !cams.empty() && !camera_file_.waiting();
      }
 
@@ -1123,7 +1123,7 @@
 -                a->save_config();
 -            });
 +        tt::game::online_settings(app, rows_);
-+        if (Presence::supported()) {
++        if (Presence::supported() && !Presence::app_id(app).empty()) {
 +            rows_.heading("Discord");
 +            rows_.choice("Show what you're playing", {"No", "Yes"}, Presence::enabled(app),
 +                         [a](size_t i) { discord_status().set_enabled(*a, i == 1); });
@@ -1141,12 +1141,12 @@
          rows_.heading("About");
 -        rows_.info("Version", "GT4 Revisited " GT4R_VERSION ", engine " GT3R_VERSION);
 -        rows_.info("Developers", src.made_by());
-+        rows_.info("Version", "TT Revisited " GT4R_VERSION);
++        rows_.info("Version", "Tourist Trophy R-Spec " GT4R_VERSION);
 +        for (const auto& [name, revision] : tt::game::build_revisions())
 +            rows_.info(name, revision);
-+        rows_.info("GT4 Revisited", src.made_by());
++        rows_.info("GT4 engine", src.made_by());
 +        const auto& shared = gt3r::build_info().engine;
-+        rows_.info("GT3 Revisited", shared.made_by());
++        rows_.info("GT3 engine", shared.made_by());
          auto page = [this](const char* label, const std::string& address) {
 -            rows_.action(label, address, "open page", [url = "https://" + address] { open_web_page(url); });
 +            rows_.action(label, address, "open page", [url = "https://" + address] { SDL_OpenURL(url.c_str()); });
@@ -1184,9 +1184,9 @@
 -            rows_.info("Discord", discord_status().status_text(app));
 -        }
 +        if (src.fork()) page("GT4 engine fork", src.repository);
-+        page("GT4 Revisited project", src.upstream);
++        page("GT4 engine project", src.upstream);
 +        if (shared.fork()) page("GT3 engine fork", shared.repository);
-+        page("GT3 Revisited project", shared.upstream);
++        page("GT3 engine project", shared.upstream);
      }
 
      // The save folder: another one (such as one a sync app keeps the same on the player's other devices; Android: any folder its
@@ -1195,7 +1195,7 @@
              // Phones and tablets: a chosen folder by its name (its path is long), the game's as the Files app shows it.
              if (mobile && !picked) shown = shown.substr(shown.find_last_of("/\\") + 1);
 -            if (!chosen) shown = mobile ? "GT4 Revisited" : "Default";
-+            if (!chosen) shown = mobile ? "TT Revisited" : "Default";
++            if (!chosen) shown = mobile ? "Tourist Trophy R-Spec" : "Default";
              saves_view_.shown = std::move(shown);
          }
          PageRow& saves = rows_.action("Save folder", saves_view_.shown, "choose folder", [this, a] { choose_save_folder(*a); });
@@ -1735,7 +1735,7 @@
  namespace {
 
 -constexpr SDL_DialogFileFilter kCards[] = {{"PlayStation 2 memory card", "ps2;mcd;bin"}, {"All files", "*"}};
-+constexpr SDL_DialogFileFilter kCards[] = {{"TT Revisited rider", "ttr"}, {"All files", "*"}};
++constexpr SDL_DialogFileFilter kCards[] = {{"Tourist Trophy R-Spec rider", "ttr"}, {"All files", "*"}};
 +constexpr SDL_DialogFileFilter kRiders[] = {{"TT rider or PS2 card", "ttr;ps2;mcd"}, {"All files", "*"}};
 
  std::string date_text(std::time_t t) {
@@ -1836,7 +1836,7 @@
 -            });
 -            // (Not while a game runs: it saves by itself.)
 -            if (g.readable && !hooks_.load) row("Edit", "", "open editor", [this, g, ap] { ap->push(make_save_editor(*ap, g.card)), stale_ = true; });
-+            if (g.good) row("Export rider", "TT Revisited save", "choose file", [this, g, ap] {
++            if (g.good) row("Export rider", "Tourist Trophy R-Spec save", "choose file", [this, g, ap] {
 +                from_ = g.file;
 +                ask(*ap, true, g.file);
 +            });
@@ -4543,7 +4543,7 @@
 +    if (allowed_ && !app.scripted()) {
          std::thread([] {
 -            if (!gt3r::platform::discord::register_url_scheme(gt3r::net::join_link_config().scheme, "GT4 Revisited"))
-+            if (!gt3r::platform::discord::register_url_scheme(gt3r::net::join_link_config().scheme, "TT Revisited"))
++            if (!gt3r::platform::discord::register_url_scheme(gt3r::net::join_link_config().scheme, "Tourist Trophy R-Spec"))
                  LOG_WARN("Could not register the %s:// join links", gt3r::net::join_link_config().scheme.c_str());
          }).detach();
          std::string error;
@@ -4561,7 +4561,7 @@
      a.start = since;
      a.large_image = kLogo;
 -    a.large_text = "GT4 Revisited " + net::this_version().to_string();
-+    a.large_text = "TT Revisited " GT4R_VERSION;
++    a.large_text = "Tourist Trophy R-Spec " GT4R_VERSION;
      a.party_size = t.party_size;
      a.party_max = t.party_max;
      return a;
@@ -4603,7 +4603,7 @@
 
 -// Discord status: "Playing GT4 Revisited" on the player's Discord profile with what they are doing ("Arcade race · Tsukuba
 -// Circuit", "Honda Civic Type R · Lap 2/3 · 1st of 6").
-+// Discord status: "Playing TT Revisited" on the player's Discord profile with what they are doing ("Arcade race · Tsukuba
++// Discord status: "Playing Tourist Trophy R-Spec" on the player's Discord profile with what they are doing ("Arcade race · Tsukuba
 +// Circuit", "Honda CBR1000RR · Lap 2/3 · 1st of 6").
  //
  // Off unless the player turns it on (Settings > Disc & saves > Show what you're playing: config.ini [discord] status = on). The
@@ -4636,7 +4636,7 @@
 
 -// GT4 Revisited's Discord application: its name is the "Playing ..." line, and its "logo" art asset the picture.
 -inline constexpr const char* kDiscordAppId = "1577735861234049085";
-+// TT Revisited's Discord application: its name is the "Playing ..." line, and its "logo" art asset the picture.
++// Tourist Trophy R-Spec's Discord application: its name is the "Playing ..." line, and its "logo" art asset the picture.
 +inline constexpr const char* kDiscordAppId = TTR_DISCORD_APP_ID;
 
  using net::PresenceText;

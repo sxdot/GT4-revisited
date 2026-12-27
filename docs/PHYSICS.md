@@ -17,7 +17,7 @@ The engine comparison is much closer.
 in place. The [catalog tests](../tests/test_physics.py) also cover the 135 European
 bikes and 125 Japanese bikes. The
 [build instructions](RESEARCH.md#check-motorcycle-physics) cover the whole catalog
-and individual bikes. The original checks used GT4 Revisited `498ed2ff` and GT3 Revisited
+and individual bikes. The original checks used the GT4 engine `498ed2ff` and the GT3 engine
 `1226b6ae`. The inputs are TT.VOL's stock parts, bike geometry and settings script.
 The GT4 control uses `stock_equipment`, `build_spec` and `spec_figures` with course
 kind 0 and an empty `Program`. Defaults that require program data are zero.

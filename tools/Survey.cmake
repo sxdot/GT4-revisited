@@ -1,4 +1,4 @@
-# Included by GT4 Revisited's top-level project in a separate build directory.
+# Included by the GT4 engine's top-level project in a separate build directory.
 # Pin GT3 directly so TT can consume fixes that landed after GT4's own pin.
 if(NOT DEFINED GT3R_DIR)
     get_filename_component(GT3R_DIR "${CMAKE_CURRENT_LIST_DIR}/../engine/gt3r" ABSOLUTE)
@@ -178,7 +178,7 @@ target_link_libraries(ttground PRIVATE tt_checks)
 add_executable(ttsetup "${CMAKE_CURRENT_LIST_DIR}/setup.cpp")
 target_link_libraries(ttsetup PRIVATE tt_physics tt_interpreter)
 
-# The game consumes the Revisited UI targets defined after this project hook.
+# The game consumes the R-Spec UI targets defined after this project hook.
 set(tt_game_cmake "${CMAKE_CURRENT_LIST_DIR}/Game.cmake")
 cmake_language(DEFER CALL include "${tt_game_cmake}")
 add_executable(tt_ride_test "${CMAKE_CURRENT_LIST_DIR}/../tests/test_ride.cpp")

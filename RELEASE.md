@@ -1,8 +1,8 @@
-# TT Revisited 0.1.1
+# Tourist Trophy R-Spec 0.1.1
 
 This patch fixes an Android issue that could hold the game at 30 fps with a higher target selected. You can now choose **90 fps** or **120 fps** in **Settings → Display → Frame rate target** when your display offers the matching refresh rate at its current resolution.
 
-The TTR menu shortcut on the title screen now shows your mapped Select button when a controller is active.
+The R-Spec Menu shortcut on the title screen now shows your mapped Select button when a controller is active.
 
 ## Android frame rates
 
@@ -14,4 +14,4 @@ Bring your own *Tourist Trophy* ISO or CHD. US 1.00, Europe 1.00 and Japan 1.02 
 
 The macOS download is for Apple Silicon and is ad-hoc signed. It has not been notarized.
 
-[Player guide](https://github.com/matt-pulsipher/TT-revisited/blob/v0.1.1/docs/GAME.md) · [Online battle](https://github.com/matt-pulsipher/TT-revisited/blob/v0.1.1/docs/ONLINE.md) · [Save editor](https://github.com/matt-pulsipher/TT-revisited/blob/v0.1.1/docs/SAVE_EDITOR.md)
+[Player guide](https://github.com/sxdot/GT4-revisited/blob/v0.1.1/docs/GAME.md) · [Online battle](https://github.com/sxdot/GT4-revisited/blob/v0.1.1/docs/ONLINE.md) · [Save editor](https://github.com/sxdot/GT4-revisited/blob/v0.1.1/docs/SAVE_EDITOR.md)

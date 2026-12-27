@@ -1,7 +1,7 @@
 // Checks for the get-up clip's bone matrices (3F01B8 -> 769010). The
 // synthetic checks build small motions by hand. The disc checks run only
 // when TTR_DISC names the US disc image. They compare the EE
-// arithmetic with GT4 Revisited's host-float evaluator of the same program.
+// arithmetic with the GT4 engine's host-float evaluator of the same program.
 // ttfallcheck compares live samples against the original table.
 #include "tt/rider_clip.h"
 
@@ -146,7 +146,7 @@ void sequence_time() {
     check(clip::place(m, 0, f(0.75f)).entry == 0, "the first entry before the second's start");
 }
 
-// Disc checks: the supplied clip against GT4 Revisited's evaluator.
+// Disc checks: the supplied clip against the GT4 engine's evaluator.
 void disc() {
     const char* iso = std::getenv("TTR_DISC");
     if (!iso) {

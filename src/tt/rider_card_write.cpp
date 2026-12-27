@@ -173,7 +173,7 @@ struct Writer {
     }
 
     void results() {
-        check(after.challenge.empty(),"Collect the pending Challenge prize in TT Revisited first.");
+        check(after.challenge.empty(),"Collect the pending Challenge prize in Tourist Trophy R-Spec first.");
         for(const auto& [key,r]:after.records) {
             const auto& race=book.event(key);
             check(race.unit<768,"Unexpected race record index.");

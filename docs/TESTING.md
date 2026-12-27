@@ -1,4 +1,4 @@
-# Testing TT Revisited
+# Testing Tourist Trophy R-Spec
 
 Run the commands below from the project root in a macOS or Linux shell.
 Install the [build dependencies](BUILDING.md) and Python 3 first. The examples

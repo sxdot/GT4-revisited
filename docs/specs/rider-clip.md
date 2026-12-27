@@ -107,7 +107,7 @@ Each routine in the table above, and `4A6328`, `561648` (which contains
 - **The disc clip (only with `TTR_DISC` set):** a check that it stays within the
   supported subset (codes 2, 3, 4, 5 and 0x13; 74 ops ending in code 1; 120
   single-segment channels, each with at least one piece); unit rows;
-  repeatability; and agreement within 2.1e-6 with GT4 Revisited's
+  repeatability; and agreement within 2.1e-6 with the GT4 engine's
   host-float `SkeletonMotion::nodes` over frames 0–160 at 1/60 s, on all 20
   nodes and all 16 lanes.
 
@@ -124,7 +124,7 @@ It covers the leading part of the motion reached before relocation.
   segment at `u = 0` (exactly `v_k`). This port takes the earlier segment at
   `u = 1`, which can differ in the last bit.
 - **VU0 arithmetic.** ACC products and sums use `ee::mul`/`ee::madd`, the
-  same model GT4 Revisited's VU0 posture routines use.
+  same model the GT4 engine's VU0 posture routines use.
 - **Subset.** Other opcodes (6–9, 0x0A–0x12) and blending (`between ≠ 0`)
   throw an error rather than guess. `clip_rotations` uses sequence 0, which
   is name 0, `TT_getup_test`.

@@ -14,7 +14,7 @@ covers both programs, including unpaired functions and script callbacks.
 
 See [the vehicle physics specification](specs/physics.md) for the TT
 race step, the motorcycle controller and the original instruction checks. GT4 Online Public
-Test is the closer program reference. GT4 Revisited's native road query agreed with
+Test is the closer program reference. The GT4 engine's native road query agreed with
 TT across 42 courses. Steering, lean, contact, camber and recovery require TT rules.
 
 - [Independent race sessions, License and Challenge judgment](specs/standalone.md)
@@ -165,7 +165,7 @@ build/ttground "$TTR_DISC" "$TT_IMAGE" --objects
 ```
 
 `ttground` runs TT's original road routines and compares the answers with native
-GT4 Revisited on TT's own courses. The extended road run adds every triangle
+the GT4 engine on TT's own courses. The extended road run adds every triangle
 centroid. Use `--lines` for ADLN preparation, line queries and four speed
 profiles on each of the 42 courses. The separate `--recovery` check needs a
 32 MiB raw EE RAM image from a running race.

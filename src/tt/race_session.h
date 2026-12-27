@@ -122,7 +122,7 @@ struct Entry {
     bool on_clock=false, cone_hit=false;
     std::string fault;
     float station=0,furthest=0,progress=0,previous=0;
-    bool manual_reset=false; // Revisited's host action excludes the lap from records
+    bool manual_reset=false; // R-Spec's host action excludes the lap from records
     bool finished=false, failed=false, leading=false;
     bool crashed=false, relocated=false, scored=false, improved=false;
     void next_lap(motion::Fields& state,bool free_run);

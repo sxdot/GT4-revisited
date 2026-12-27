@@ -31,7 +31,7 @@
 
         <!-- Keep one game for join links, and let Files open in its task for a result. -->
         <activity
-            android:name="org.ttrevisited.ttr.TTActivity"
+            android:name="org.ttrspec.ttr.TTActivity"
             android:label="@string/app_name"
             android:alwaysRetainTaskState="true"
             android:launchMode="singleTask"
@@ -57,7 +57,7 @@
         <!-- The device test (the engine's src/render/device_test.h): the game again, in a process of its own, so a
              driver crash or hang there takes only the test down. -->
         <activity
-            android:name="org.ttrevisited.ttr.TTDeviceTestActivity"
+            android:name="org.ttrspec.ttr.TTDeviceTestActivity"
             android:process=":devicetest"
             android:taskAffinity="${applicationId}.devicetest"
             android:excludeFromRecents="true"

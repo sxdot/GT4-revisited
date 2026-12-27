@@ -1,4 +1,4 @@
-// Supply the Revisited app's Disc interface over TT.VOL. The original program
+// Supply the R-Spec app's Disc interface over TT.VOL. The original program
 // and console memory cards play no part in the native game.
 #include "tt/assets.h"
 #include "base/file.h"
@@ -56,6 +56,6 @@ std::optional<std::pair<gt3r::Iso9660*, gt3r::Iso9660::Entry>> Disc::find_file(c
 }
 
 void Disc::prepare_program() {}
-Bytes Disc::read_program() { throw FormatError("Revisited reads TT.VOL only"); }
+Bytes Disc::read_program() { throw FormatError("R-Spec reads TT.VOL only"); }
 std::shared_ptr<const gt3r::CoreImage> Disc::program_image() { throw FormatError("No GT4 program for this disc"); }
 } // namespace gt4r

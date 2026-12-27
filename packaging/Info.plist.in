@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>TT Revisited</string>
+    <string>Tourist Trophy R-Spec</string>
     <key>CFBundleDisplayName</key>
-    <string>TT Revisited</string>
+    <string>Tourist Trophy R-Spec</string>
     <key>CFBundleExecutable</key>
     <string>ttr</string>
     <key>CFBundleIdentifier</key>
-    <string>org.ttrevisited.ttr</string>
+    <string>org.ttrspec.ttr</string>
     <key>CFBundleIconFile</key>
     <string>ttr.icns</string>
     <key>CFBundlePackageType</key>
@@ -27,12 +27,12 @@
     <key>GCSupportsControllerUserInteraction</key>
     <true/>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>TT Revisited finds and joins online battles on your local network.</string>
+    <string>Tourist Trophy R-Spec finds and joins online battles on your local network.</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
             <key>CFBundleURLName</key>
-            <string>TT Revisited join link</string>
+            <string>Tourist Trophy R-Spec join link</string>
             <key>CFBundleURLSchemes</key>
             <array>
                 <string>ttr</string>

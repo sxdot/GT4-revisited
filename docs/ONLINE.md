@@ -1,12 +1,12 @@
 # Online battle
 
-Bring two to six copies of TT Revisited, one rider per copy. Use the same
+Bring two to six copies of Tourist Trophy R-Spec, one rider per copy. Use the same
 build and **the same Tourist Trophy disc release** on each machine. TT uses
-GT4 Revisited's lobby layout and networking, with its own sessions.
+the GT4 engine's lobby layout and networking, with its own sessions.
 The public 0.1.0 build uses protocol 8. Earlier 0.1.0 playtests cannot
 join these lobbies, even though the version number matches.
 
-From the title screen, press Select or tap **TTR menu** to open the launcher.
+From the title screen, press Select or tap **R-Spec Menu** to open the launcher.
 Choose **Online battle** just below **Quick race**. You can also launch directly.
 
 ```sh
@@ -49,7 +49,7 @@ there is more than one address, choose the network to share.
 | Local network | Choose **Host a race**. | Select the host's lobby under **On this network**. |
 | Direct address | Choose **Host a race**. Share the address and port shown on screen. | Choose **Join by address** and enter `host:port`. |
 
-Session codes use the shared Revisited relay protocol. The default server is
+Session codes use the shared R-Spec relay protocol. The default server is
 `gt3r.gameversions.com`. Set **Relay server** on the connection page for a
 private server, or select **None** there or under **Settings → Disc & saves**.
 A code works on the server that issued it. The clients try a direct path
@@ -144,7 +144,7 @@ for everyone and asks for confirmation first.
 ## Discord Rich Presence
 
 Run the Discord desktop app on the same computer and open **Settings →
-Disc & saves → Discord** in the Revisited launcher. **Show what you're
+Disc & saves → Discord** in the R-Spec launcher. **Show what you're
 playing** starts off. Switch it on to share the current screen or ride,
 the bike, circuit, lap and position when available, and elapsed time.
 The status row shows the local connection. Switching it off or quitting
@@ -157,7 +157,7 @@ clears activity.
 - **Show the join code** defaults to No. It separately puts the code in
   the visible status text. Anyone who can see the code can use it.
 - A direct connection, a full lobby and a race in progress share no join
-  secret or code. Open invitations from the title or Revisited menu.
+  secret or code. Open invitations from the title or R-Spec menu.
   A pending invite waits while you ride. In a lobby, confirm before
   changing sessions.
 
@@ -182,7 +182,7 @@ prints the session code. With **None**, it prints the direct host's port.
 TT accepts `ttr://join/` links separately from Discord status. A link naming
 a different relay asks before joining. Windows and Linux register the
 scheme when you start the desktop game. On macOS, build and open
-`TT Revisited.app` as described in the [build instructions](BUILDING.md#macos).
+`Tourist Trophy R-Spec.app` as described in the [build instructions](BUILDING.md#macos).
 The bare executable also accepts a link as a command-line argument.
 
 To run the shared relay yourself, build it from the pinned engine.

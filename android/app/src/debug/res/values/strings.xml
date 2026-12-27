@@ -1,4 +1,4 @@
 <resources>
     <!-- A debug build's name in the launcher and the Files app: it sits beside the release copy -->
-    <string name="app_name">TT Revisited Playtest</string>
+    <string name="app_name">Tourist Trophy R-Spec Playtest</string>
 </resources>

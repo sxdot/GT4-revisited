@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate TT Revisited's desktop icons with Pillow and the pinned engines.
+"""Regenerate Tourist Trophy R-Spec's desktop icons with Pillow and the pinned engines.
 
 Run python3 packaging/make_icon.py after initializing both submodules.
 """
@@ -36,7 +36,7 @@ def draw():
          [(80, 200, -1)], const(36), (red, WHITE), dash_every=10, stripe=8)
     lettering(art)
 
-    # Match the Revisited frame with a silver rim.
+    # Match the R-Spec frame with a silver rim.
     mask = Image.new("L", art.size)
     bounds = (INSET * SS, INSET * SS, (S - INSET) * SS, (S - INSET) * SS)
     ImageDraw.Draw(mask).rounded_rectangle(bounds, radius=RADIUS * SS, fill=255)

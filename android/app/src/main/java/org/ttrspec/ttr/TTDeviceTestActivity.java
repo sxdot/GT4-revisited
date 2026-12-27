@@ -1,4 +1,4 @@
-package org.ttrevisited.ttr;
+package org.ttrspec.ttr;
 
 import org.gt3revisited.gt3r.DeviceTestActivity;
 

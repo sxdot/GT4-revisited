@@ -1,2 +1,2 @@
-rootProject.name = 'TTRevisited'
+rootProject.name = 'TouristTrophyRSpec'
 include ':app'

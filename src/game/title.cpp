@@ -42,7 +42,7 @@ class Title final:public RaceProjects {
         const float band=ui.picture43().x-left-4;
         // A phone can be driven by a controller. Allow space for the mapped
         // button, including names such as Share and Create.
-        const char* label=ui.touch()?"TTR menu":"{Select} TTR menu";
+        const char* label=ui.touch()?"R-Spec Menu":"{Select} R-Spec Menu";
         const float needed=Ui::measure(label,14)+14;
         const float w=std::max(needed,band>=70?std::min(105.f,band):90.f);
         // Prefer the unused bar beside the 4:3 picture. On narrower

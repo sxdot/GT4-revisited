@@ -492,7 +492,7 @@ memory and the next menu save persists the change. Declining the second
 question keeps the original grid. Retiring a championship from its quick
 page instead closes the current visit and clears the series together.
 
-An unavailable host file is a Revisited concern. [Card](../../src/tt/card.cpp)
+An unavailable host file is a R-Spec concern. [Card](../../src/tt/card.cpp)
 restores the pending visit, date, last diary entry and save flag if the
 write fails. [RaceProjects](../../src/game/route.cpp) keeps the command
 and the last trip until a successful write or a decision to defer.
@@ -802,7 +802,7 @@ category 101 bike, the Honda RC162. [Garage grouping](#garage-columns)
 places it with the racers. [Ride setup](../../src/tt/ride_log.cpp)
 keeps the player's guard for this bike. Event, Practice, Free Run and
 Photo Ride load the owned condition. A viewing session uses fresh
-entries. Revisited recordings carry `condition = garage` to distinguish
+entries. R-Spec recordings carry `condition = garage` to distinguish
 the current rule from the earlier mode-only rule.
 
 * `30B1F0 → 3034F0` copies the record into `F+5F4` and clears the

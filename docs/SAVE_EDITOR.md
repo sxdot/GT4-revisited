@@ -28,7 +28,7 @@ unsaved changes.
 Open the disc that created your save. If one card holds several releases,
 the editor selects the active disc's folder. All five European languages
 use the same save. Switching discs keeps the other careers separate.
-To bring a save straight into Revisited without editing it, choose
+To bring a save straight into R-Spec without editing it, choose
 **Riders → Import rider or PS2 card**. This creates a new native slot.
 To create an edited PS2 image, use the **Save editor** instead.
 
@@ -49,7 +49,7 @@ To create an edited PS2 image, use the **Save editor** instead.
    confirmation names the new file under `exports` in the application
    data directory. The editor chooses an unused number each time.
    Use the new image with the matching release of the original game.
-4. To play the same edits in Revisited, press **Start** or click **Save**.
+4. To play the same edits in R-Spec, press **Start** or click **Save**.
    This creates a native rider. Use **Riders → Load rider** to
    select it. Saving the PS2 copy and saving the native rider are
    independent actions.

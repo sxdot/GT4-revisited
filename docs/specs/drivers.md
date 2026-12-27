@@ -8,7 +8,7 @@ its planning phase supplies the target and suggested gear without
 overwriting the player's throttle and brake.
 
 The [native implementation](../../src/tt/bike_driver.cpp) uses
-[GT4 Revisited's course queries](../../engine/gt4r/src/gt4r/sim/ai/course_lines.cpp)
+[the GT4 engine's course queries](../../engine/gt4r/src/gt4r/sim/ai/course_lines.cpp)
 in Online mode. The [car driver](../../engine/gt4r/src/gt4r/sim/ai/drivers.cpp)
 and [car specification](../../engine/gt4r/docs/specs/ai.md) supply
 the baseline. Use [TT's pair pass](opponents.md#traffic-and-draft) at
@@ -96,7 +96,7 @@ and contain all 168 sets. The display best-line meshes are unrelated.
    fields. `2E90E0` converts wet surfaces. `34B378` writes zero at
    +32, material at +31 and flags at +33 on a hit. `436AE0` returns
    the zero byte and pit flag separately. `43728C` copies the **zero**
-   to point +13. GT4 Revisited's `LinePoint::pit` can be true in 354
+   to point +13. The GT4 engine's `LinePoint::pit` can be true in 354
    places. Keep it separate when serializing TT points.
 5. A straight uses chord length. An arc uses absolute signed radius
    times the absolute unwrapped heading change in its turn direction.

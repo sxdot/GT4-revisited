@@ -1919,7 +1919,7 @@ class GameTest(GameHarness, unittest.TestCase):
         self.run_game("bad_bike", "wait180", "TT ride tt_laguna ttsu0020 slots=4", "paint=0",
                       screen="race", trace_input=True)
 
-    # The end of the Revisited pause list is always Suspend, Exit.
+    # The end of the R-Spec pause list is always Suspend, Exit.
     # Only the rows above them depend on course and controller features.
     SUSPEND = "start,wait46,select,wait15," + "down," * 13 + "up,wait18,cross,wait25,"
     RESUME = "wait30," + "down," * 7 + "wait22,cross,wait89,"

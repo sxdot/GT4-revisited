@@ -27,7 +27,7 @@ fi
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging=$("$tools/aapt" dump badging "$apk")
 version=${GITHUB_REF_NAME#v}
-grep -Fq "package: name='org.ttrevisited.ttr'" <<< "$badging"
+grep -Fq "package: name='org.ttrspec.ttr'" <<< "$badging"
 grep -Fq "versionName='$version'" <<< "$badging"
 if grep -q '^application-debuggable' <<< "$badging"; then echo "Debug APK refused"; exit 1; fi
 if [[ "$target" == quest ]]; then
@@ -37,4 +37,4 @@ if [[ "$target" == quest ]]; then
     grep -Fxq 'lib/arm64-v8a/libopenxr_loader.so' "$RUNNER_TEMP/quest-files"
 fi
 mkdir -p ../dist
-cp "$apk" "../dist/ttr-$version-$target.apk"
+cp "$apk" "../dist/tt-rspec-$version-$target.apk"

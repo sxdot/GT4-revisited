@@ -7,7 +7,7 @@ needs a trace. The inventory contains **82 entries** including these
 16 GT4R review items and 66 other TT corrections.
 No GT3R change is established by this review.
 
-This ledger counts distinct corrected behaviors in TT Revisited, including
+This ledger counts distinct corrected behaviors in Tourist Trophy R-Spec, including
 compatibility gaps in code it inherited. A row covers one regression target,
 even when it affected hundreds of bikes, frames or test cases. Related fixes
 that share a cause stay together. This is a conservative inventory from

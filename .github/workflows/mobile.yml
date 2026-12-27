@@ -40,12 +40,12 @@ jobs:
           "$tools/apksigner" verify "$apk"
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/aapt" dump badging "$apk" > badging.txt
-          grep -F "package: name='org.ttrevisited.ttr.playtest'" badging.txt
-          cp "$apk" ../ttr-${{ matrix.target }}-playtest.apk
+          grep -F "package: name='org.ttrspec.ttr.playtest'" badging.txt
+          cp "$apk" ../tt-rspec-${{ matrix.target }}-playtest.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: ttr-${{ matrix.target }}-playtest
-          path: ttr-*-playtest.apk
+          name: tt-rspec-${{ matrix.target }}-playtest
+          path: tt-rspec-*-playtest.apk
           if-no-files-found: error
   ios:
     runs-on: macos-15

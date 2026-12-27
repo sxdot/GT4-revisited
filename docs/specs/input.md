@@ -93,7 +93,7 @@ pair to 4/3 when reversed, 3/4 otherwise. The names are at `585688`
 and `5856B0`. See the [input](../../tools/input.patch) and
 [menu](../../tools/menu.patch) adapters.
 
-### Revisited controls
+### R-Spec controls
 
 The original port format above is important to [reference comparisons](race-validation.md).
 The playable build follows [GT4R's settings policy](options.md). Hide both

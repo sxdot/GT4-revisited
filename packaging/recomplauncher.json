@@ -1,8 +1,8 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
-  "name": "TT Revisited",
-  "repo": "matt-pulsipher/TT-revisited",
+  "name": "Tourist Trophy R-Spec",
+  "repo": "sxdot/GT4-revisited",
   "inputs": [
     {
       "id": "game",
@@ -28,7 +28,7 @@
   "start": {
     "program": [
       "ttr.exe",
-      "TT Revisited.app",
+      "Tourist Trophy R-Spec.app",
       "bin/ttr"
     ],
     "args": [

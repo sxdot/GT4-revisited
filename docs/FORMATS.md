@@ -184,7 +184,7 @@ both folders):
 - **18 complete preset rider sets**: `CRANIUM`, `LHAND_BONE`, `RHAND_BONE`, `SKINNING` (19 bones).
 
 All 19 bone names match GT4's 20-node `pdiRiderman` skeleton (`PELVIS` root plus the 19 child
-bones), whose solver in GT4 Revisited already contains handlebar grip and grip-axis fields.
+bones), whose solver in the GT4 engine already contains handlebar grip and grip-axis fields.
 `character/` adds `e3ridershadow.mdl` (19-bone `SKINNING=0` rider shadow mesh), `workman01.mdl`
 (20-bone crew figure), and `driver.bin` (`RPA0`, 2,336 bytes of rider posture/proportion tables).
 

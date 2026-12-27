@@ -93,7 +93,7 @@ std::shared_ptr<const RideLog> RaceProjects::demo_recording(const std::string& s
 bool RaceProjects::saved_replay(const std::string& path,gt3r::ByteSpan disc_data) {
     try {
         // A volume path can be supplied by a mod, and must never fall
-        // through to a relative path on the host. Revisited recordings
+        // through to a relative path on the host. R-Spec recordings
         // and the disc's original files have different containers.
         Ride r;
         if(!disc_data.empty() && !RideLog::File::is_replay(disc_data)) {

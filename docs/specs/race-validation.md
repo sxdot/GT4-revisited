@@ -249,7 +249,7 @@ after that divergence leaves the player off the intended line. With that
 same arithmetic, the original and the native phase substitutions agree on
 1,762,466,800 conductor bytes over the full run. The PCSX2 control changes
 arithmetic only in the research interpreter. Leave the game coefficients
-and the Revisited solver unchanged.
+and the R-Spec solver unchanged.
 
 **Boundaries.** These 31 values are a subset of the race state. For
 example, `2FFB48` is equivalent to the Online `21D2E8` wheel flap

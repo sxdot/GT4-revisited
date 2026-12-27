@@ -1,4 +1,4 @@
-# Playing TT Revisited
+# Playing Tourist Trophy R-Spec
 
 The native target is `ttr`. Use the [build instructions](BUILDING.md) with a
 local US 1.00, Europe 1.00 or Japan 1.02 image. The executable reads the disc in place. It doesn't need
@@ -12,7 +12,7 @@ Europe prompts for a language on a normal boot. The selected language is
 saved for subsequent visits, including direct starts with `--screen title`.
 For a fresh European profile, set `TTR_LANGUAGE` to `GB`, `FR`, `DE`, `ES`
 or `IT` to choose the initial language. British English is the default.
-The disc menus and names use the selected language. Revisited's own controls
+The disc menus and names use the selected language. R-Spec's own controls
 and editor labels remain in English. PAL films play at 25 frames per second.
 The native race simulation uses 60 steps per second across releases.
 
@@ -57,11 +57,11 @@ covers ceremony choices, automatic backups and restoring another slot.
 | `--host`, `--join CODE` | Create or join an online lobby using the configured relay. With the relay set to None, `--host` starts a LAN lobby. |
 | `--screen eventcreator` | Custom race with start type and contact penalty choices |
 | `--screen theater` | Replay Theater |
-| `--screen hub` | Revisited launcher |
+| `--screen hub` | R-Spec launcher |
 | `--screen database` | Bike database |
 | `--screen controls`, `settings`, `saves` or `saveeditor` | The corresponding launcher page |
 
-Press Select or tap **TTR menu** on the title to open the launcher.
+Press Select or tap **R-Spec Menu** on the title to open the launcher.
 [Online battle](ONLINE.md) follows **Quick race**.
 Triangle or Square starts the
 title's demonstration sequence when the idle timer is enabled. Cross
@@ -69,7 +69,7 @@ or Start skips the opening. The default loading pages use TT's artwork
 and the disc project's own event text. Choose **Settings → Display →
 Loading pages → Quick** for short transitions.
 
-### Revisited menu
+### R-Spec menu
 
 **Play** returns to the game. The disc selector sits in the header. Move
 up from the first row to reach it with a controller. Tap or click a row to
@@ -103,7 +103,7 @@ L2 or F opens **Find**. Accepting the search narrows the list. Cross or
 Triangle or **Back** keeps the original choice. On touch, drag to scroll
 and tap a row to see the disc's course picture, map and distance.
 
-The Revisited pages use the available landscape area. The in-game menus use
+The R-Spec pages use the available landscape area. The in-game menus use
 TT's projects. Their 640 × 480 page fits within the host window. The dark
 margins on a wide display are outside that page.
 
@@ -191,7 +191,7 @@ lock-to-lock width for sensitivity. Pausing releases the cursor.
 **Rumble strength** adjusts each player's motors independently. The
 **Triggers** controls adjust brake resistance and throttle feedback
 on supported controllers. **Rumble** is independent of the button layout. Classic uses TT's motor
-levels. Automatic and Modern add the shared Revisited tire and impact
+levels. Automatic and Modern add the shared R-Spec tire and impact
 effects. Off also disables trigger effects for that player. For a wheel,
 set rotation, Force feedback and Centering spring in Controls. TT saves
 the original car steering options, but its bikes use the lean controls.
@@ -353,7 +353,7 @@ Older files with no region field belong to the US release.
 and results. It keeps the [garage position, date and ride history](specs/awards.md#ride-history-and-garage-order)
 for each paint. [Arcade unlocks and prize counts](specs/awards.md#arcade-availability)
 are saved separately. Older files recover the selected bike, but cannot recover
-past dates, ride order or the exact count of prizes that never entered the garage. `.ttrp` is the Revisited replay container with a TT setup, recorded
+past dates, ride order or the exact count of prizes that never entered the garage. `.ttrp` is the R-Spec replay container with a TT setup, recorded
 inputs and an optional best-lap window. Use separate directories for different
 builds while the formats evolve. The [save editor](SAVE_EDITOR.md#edit-a-ps2-memory-card)
 opens the active release's PS2 save and writes edits to a new image under
@@ -402,7 +402,7 @@ works in Quick race and regular races from the event creator. It leaves
 the race unfinished and gives no result or reward. Each release has one
 slot, and the game asks before replacing it.
 
-Choose **Resume race** in the Revisited menu with the same disc release
+Choose **Resume race** in the R-Spec menu with the same disc release
 and gameplay mods. The game uses the saved grid, rules and inputs to
 rebuild the race, checks the riders and clock, then pauses at the saved
 moment. Press **Start** to ride. Restoring longer races can take time.
@@ -427,7 +427,7 @@ To move an existing native recording between installations, copy its
 `.ttrp` file into the [matching replay folder](#progress-and-recordings)
 while the game is closed. Use a different name if a file already exists.
 PS2 card copies preserve existing replay files on the image. The save
-editor only transfers the rider and garage into Revisited.
+editor only transfers the rider and garage into R-Spec.
 
 The launcher's `--record video.mp4` option captures the screen with
 FFmpeg. Add `--record-frames 300` to stop after 300 frames. Video files
@@ -498,7 +498,7 @@ laps and playlists.
 
 ## How TT differs from GT4R
 
-| Area | Reused from Revisited | TT behavior and source |
+| Area | Reused from R-Spec | TT behavior and source |
 | --- | --- | --- |
 | UI | App stack, controller and pointer handling, Adhoc VM, layout, glyph and page renderer | [Project screen](../src/game/project.cpp) opens `projects-tt`, `config-tt`, TT text, fonts, GPBs and media. [Menu overlay](../tools/menu.patch) adds TT's named actors, list and widget behavior and native interfaces. |
 | Boot and menus | Movie playback, scripted projects and shared transitions | [Title](../src/game/title.cpp) plays each disc's notices and boot flow. [Route](../src/game/route.cpp) connects project requests and the race screen. |
@@ -552,7 +552,7 @@ TTR_GAME_UI=1 python3 tests/test_game.py smoke -v
 | Player flow | What must work |
 | --- | --- |
 | First launch | Start without a screen override, name a rider, quit and return to TT World with that same save. |
-| Controls | Start a ride from the touch launcher. Route controller settings to Revisited and keep the two riders' settings separate. |
+| Controls | Start a ride from the touch launcher. Route controller settings to R-Spec and keep the two riders' settings separate. |
 | Arcade | Finish a duel, see the result and watch the replay. Start 2P Battle and check both views. |
 | Saves | Decline and accept a manual save. Edit a rider, recover the original from backup and start S-10 on the edited slot. |
 | License School | Earn N-1 gold, save the ride, reopen it in Theater and retry with the ghost. |

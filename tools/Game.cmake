@@ -205,7 +205,7 @@ target_link_libraries(tt_online PUBLIC tt_physics)
 # Use the shared menus and course picker directly. Only the bike-specific
 # lobby wording and the spacing of rider names need different UI sources.
 set(tt_ui ${GT3R_UI_SOURCES})
-set(tt_bike_ui online_lobby.cpp online_race_ui.cpp)
+set(tt_bike_ui online_lobby.cpp online_race_ui.cpp launcher.cpp)
 tt_stage_component("${GT3R_DIR}/src/app" "${tt_overlay}/app" online_ui ${tt_bike_ui})
 foreach(f IN LISTS tt_bike_ui)
     list(REMOVE_ITEM tt_ui "${GT3R_DIR}/src/app/${f}")
@@ -287,9 +287,9 @@ add_custom_target(ttr_revision
         "-DOUT=${tt_overlay}/tt_revision.h" -P "${CMAKE_CURRENT_LIST_DIR}/Revision.cmake"
     BYPRODUCTS "${tt_overlay}/tt_revision.h" VERBATIM)
 add_dependencies(ttr ttr_revision)
-set(TTR_DISCORD_APP_ID "1585731340219711511" CACHE STRING "Public TT Revisited Discord application ID")
+set(TTR_DISCORD_APP_ID "" CACHE STRING "Public Tourist Trophy R-Spec Discord application ID (empty: no Discord status)")
 string(LENGTH "${TTR_DISCORD_APP_ID}" tt_discord_id_length)
-if(NOT TTR_DISCORD_APP_ID MATCHES "^[1-9][0-9]*$" OR tt_discord_id_length GREATER 20)
+if(NOT TTR_DISCORD_APP_ID STREQUAL "" AND NOT TTR_DISCORD_APP_ID MATCHES "^[1-9][0-9]*$" OR tt_discord_id_length GREATER 20)
     message(FATAL_ERROR "TTR_DISCORD_APP_ID must be a numeric Discord application ID")
 endif()
 target_compile_definitions(ttr PRIVATE TTR_DISCORD_APP_ID="${TTR_DISCORD_APP_ID}")
@@ -300,7 +300,7 @@ add_custom_command(OUTPUT "${tt_icon_src}"
     COMMAND "${CMAKE_COMMAND}" "-DOUT=${tt_icon_src}" -DNAMESPACE=gt4r::icon_data
         -DNAMES=kAppIconPng "-DFILES=${tt_icon}" -P "${GT3R_DIR}/cmake/EmbedFiles.cmake"
     DEPENDS "${tt_icon}" "${GT3R_DIR}/cmake/EmbedFiles.cmake"
-    COMMENT "Embedding the TT Revisited icon" VERBATIM)
+    COMMENT "Embedding the Tourist Trophy R-Spec icon" VERBATIM)
 target_sources(ttr PRIVATE "${tt_icon_src}")
 if(WIN32)
     target_sources(ttr PRIVATE "${tt_root}/packaging/ttr.rc")

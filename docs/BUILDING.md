@@ -1,6 +1,6 @@
-# Building TT Revisited
+# Building Tourist Trophy R-Spec
 
-Use a Git clone or the `ttr-source.tar.gz` asset from [Releases](https://github.com/matt-pulsipher/TT-revisited/releases).
+Use a Git clone or the `tt-rspec-source.tar.gz` asset from [Releases](https://github.com/sxdot/GT4-revisited/releases).
 The release asset includes both engine trees. In a clone, the setup script
 initializes `engine/gt4r` and `engine/gt3r` at the recorded revisions. Run it again
 after pulling an update. The first build downloads third-party dependencies.
@@ -21,7 +21,7 @@ build/ttr "/path/to/Tourist Trophy.iso"
 ```
 
 For a local macOS app that can open invitations, run
-`cmake --build build --target ttr_app -j 8`. Launch `build/TT Revisited.app`
+`cmake --build build --target ttr_app -j 8`. Launch `build/Tourist Trophy R-Spec.app`
 once from Finder. It uses the same libraries as the command-line build.
 
 Run `build/ttr` to choose an ISO or CHD, or pass its path on the command line.

@@ -67,7 +67,7 @@ public:
 };
 
 // ReplayScrubber drives the same timeline, pointer gestures and step
-// budget as the other Revisited games.
+// budget as the other R-Spec games.
 class Playback final:public ReplayShots {
     struct Snapshot {
         tt::race::Session::Snapshot session;

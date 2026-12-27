@@ -61,3 +61,34 @@
  }
 
  int online_list_first(int count, int ours, int rows) {
+--- a/launcher.cpp
++++ b/launcher.cpp
+@@ -152,7 +152,7 @@
+         }
+     }
+     if (result == kQuit) {
+-        question_.open("Quit Revisited?", {"Keep playing", "Quit"});
++        question_.open("Quit Tourist Trophy R-Spec?", {"Keep playing", "Quit"});
+         return kNone;
+     }
+     if (result != kNone) cancel();
+@@ -179,7 +179,7 @@
+         if (key == highlight) ui.selection(box, key == pressed_);
+         hits_.add(box, key);
+     };
+-    const auto title = ui.title() == MenuTitle::GT3 ? "GT3" : ui.title() == MenuTitle::TT ? "TT" : "GT4";
++    const auto title = ui.title() == MenuTitle::GT3 ? "GT3" : ui.title() == MenuTitle::TT ? "Tourist Trophy" : "GT4";
+     float x = s.x + edge, right = s.right() - std::max(2.0f, edge - 12);
+     if (developer) {
+         const UiRect back{s.x, s.y, 88, cap};
+@@ -193,8 +193,8 @@
+         const float name_w = Ui::measure(title, name, FontFace::Title);
+         ui.label({x, s.y, name_w + 2, cap}, title, name, p.ink, 0, FontFace::Title);
+         x += name_w + 5;
+-        const float suffix = Ui::measure("Revisited", name);
+-        ui.label({x, s.y, suffix + 2, cap}, "Revisited", name, p.bright);
++        const float suffix = Ui::measure("R-Spec", name);
++        ui.label({x, s.y, suffix + 2, cap}, "R-Spec", name, p.bright);
+         x += suffix + 12;
+         if (quit) {
+             right -= 62;

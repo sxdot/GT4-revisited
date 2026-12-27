@@ -11,8 +11,8 @@ and solver. The static test below measures reachable targets and binding.
 | Europe 1.00 | 135 | 18 | 2,430 | 202 |
 | Japan 1.02 | 125 | 17 | 2,125 | 182 |
 
-[ttfit](../tools/fit.cpp) reads the disc image in place. The original checks used GT4 Revisited
-`498ed2ff` and GT3 Revisited `1226b6ae`. It uses the volume, models and database only.
+[ttfit](../tools/fit.cpp) reads the disc image in place. The original checks used the GT4 engine
+`498ed2ff` and the GT3 engine `1226b6ae`. It uses the volume, models and database only.
 [Build and run](RESEARCH.md#check-bike-and-rider-fit) the full catalog or pass one bike's
 model code. A single-bike run still audits the equipment library. The detailed
 measurements below use the US disc.

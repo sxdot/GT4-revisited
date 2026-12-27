@@ -16,7 +16,7 @@ add_custom_command(OUTPUT "${tt_icns}"
     DEPENDS "${tt_icon}" VERBATIM)
 string(REGEX MATCH "^[0-9]+[.][0-9]+[.][0-9]+" tt_bundle_version "${GT4R_VERSION}")
 configure_file("${tt_root}/packaging/Info.plist.in" "${tt_overlay}/Info.plist" @ONLY)
-set(tt_bundle "${CMAKE_CURRENT_BINARY_DIR}/TT Revisited.app")
+set(tt_bundle "${CMAKE_CURRENT_BINARY_DIR}/Tourist Trophy R-Spec.app")
 add_custom_target(ttr_app
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${tt_bundle}/Contents/MacOS" "${tt_bundle}/Contents/Resources"
     COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:ttr>" "${tt_bundle}/Contents/MacOS/ttr"
