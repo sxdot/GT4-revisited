@@ -55,7 +55,7 @@ void place(menu::LiveWidget& w, float x, float width) {
 void settle_widget(menu::LiveWidget& w, bool beside, float side) {
     if (w.data.type == "ToolTipFace") {
         // The line of help is the script's alone: a focus entry empties an attached one.
-        if (w.data.number("detached") == 0) w.set_property("detached", script::Value::integer(1));
+        if (w.data.number("detached") == 0) w.set_page_tooltip(false);
     } else if (w.data.has("beside_x")) {
         if (const std::optional<menu::Rect> g = w.data.rect("geometry"); g && w.data.has("wide_x")) {
             // (its place by the layout, before anything moved it)
