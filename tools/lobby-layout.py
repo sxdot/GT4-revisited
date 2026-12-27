@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""Writes the online lobby's menu layout (src/gt4r/menu/projects/lobby/lobby.mproject; docs/specs/lobby-pages.md).
+"""Writes the online lobby's menu layout (src/rspec/projects/lobby/lobby.mproject; docs/RSPEC_MENU.md).
 
     tools/lobby-layout.py
 
-The pages are 640 x 480, and on a wider screen as wide as it is (wide(); src/gt4r/menu/wide_page.h). Every picture named here is the player's own disc's, loaded by the script; none is in this repository.
+The pages are 640 x 480, and on a wider screen as wide as it is (wide(); src/rspec/wide_page.h). Every picture named here is the player's own disc's, loaded by the script; none is in this repository.
 """
 import os
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src/gt4r/menu/projects/lobby/lobby.mproject")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src/rspec/projects/lobby/lobby.mproject")
 
 INK, DIM, PALE, WHITE = (34, 24, 21), (110, 102, 98), (165, 165, 167), (235, 235, 235)
 GOLD = (188, 146, 59)
-PREGRID, HOME, GAME = "image/online/pregrid/", "image/online/home/", "image/online/game/"
-WORK = "image/DesignWork/"
-BUTTON = "../../component/image/online/pregrid/" # (the pregrid's buttons, as its pack names them)
+WORK, OPTION = "image/DesignWork/", "image/option-tt/"
+FULL = (0, 0, 640, 480)
 
 
 def rgba(c):
@@ -55,6 +54,11 @@ def wide(w, x=0, more=0):
     return w
 
 
+def across(w):
+    """From edge to edge of a wider screen."""
+    return wide(w, -1, 2)
+
+
 def when(state):
     """A face's condition: its widget focused, or not (plain); a list's row under the cursor (row), or where the list stands (chosen)."""
     if state is None:
@@ -77,16 +81,6 @@ def image(name, rect, path=None, state=None, tint=None, disk=False, hidden=False
     if disk:
         p += ["from_disk digit {1}", "cache digit {1}"]
     return W("ImageFace", name, rect, p + when(state) + (["visible digit {0}"] if hidden else []))
-
-
-def slices(name, path, cuts):
-    """A picture over the page whose middle alone gets wider: its left part goes with the left edge, its right one with the right."""
-    a, b = cuts
-
-    def part(n, x0, x1, x, more):
-        uv = "".join("\n\tvector2 {%.9g %d}" % (u / 640, v) for u, v in ((x0, 0), (x1, 0), (x1, 1), (x0, 1)))
-        return wide(W("ImageFace", name + n, (x0, 0, x1 - x0, 480), ['image_path string {"%s"}' % path, "texcoord [4] {%s\n}" % uv]), x, more)
-    return [part("l", 0, a, -1, 0), part("m", a, b, -1, 2), part("r", b, 640, 1, 0)]
 
 
 def text(name, rect, string="", font="hc_20", align=3, col=INK, scale=None, state=None, shadow=False, hidden=False):
@@ -147,14 +141,30 @@ def page(name, children):
     return box(name, (0, 0, 640, 480), children, script=True, hidden=True)
 
 
-def exit_button(rect=(586, 396, 44, 30)):
+def exit_button(rect=(574, 392, 58, 40)):
     x, y, w, h = rect
-    return box("Exit", rect, [color("bgf", (-3, -3, w + 6, h + 6), GOLD + (200,), state="focus"), image("icon", (0, 0, w, h), HOME + "exit.png")], focus=True)
+    return box("Exit", rect, [image("icon", (0, 0, w, h), "image/labo/exit.png"), image("iconf", (0, 0, w, h), "image/labo/exit_over.png", "focus")], focus=True)
+
+
+def backdrop():
+    """What is behind every page: the Options' picture and its shades."""
+    return [across(w) for w in (
+        image("bgp", FULL, OPTION + "opt_bg_4.png", tint=(240, 240, 240)),
+        color("shade0", (0, 400, 640, 42), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 38), (0, 0, 0, 38)),
+        color("shade1", (0, 0, 640, 50), (212, 212, 212, 25)),
+        color("shade2", (0, 0, 640, 70), (0, 0, 0, 50), (0, 0, 0, 50), (0, 0, 0, 0), (0, 0, 0, 0)),
+        color("shade3", FULL, (0, 0, 0, 108), (0, 0, 0, 0), (212, 212, 212, 76), (255, 255, 255, 76)))]
+
+
+def sheet(name, rect, hidden=False):
+    """A light sheet under rows, its dark edge above them."""
+    return across(box(name, rect, [color("face", None, (206, 206, 210, 214), (206, 206, 210, 214), (176, 176, 182, 214), (176, 176, 182, 214)),
+                                   wide(color("edge", (0, 0, rect[2], 3), (47, 36, 20, 220)), 0, 2)], hidden=hidden))
 
 
 def over_page():
     """What lies over every page: the choices of a row, a question, the text being typed; then the line of help."""
-    shade = lambda: color("shade", (0, 0, 640, 480), (0, 0, 0, 130))
+    shade = lambda: across(color("shade", FULL, (0, 0, 0, 130)))
     panel = lambda w, h: [color("shadow", (4, 4, w, h), (0, 0, 0, 120)), color("bg", (0, 0, w, h), (206, 204, 201, 255), (206, 204, 201, 255), (172, 169, 164, 255), (172, 169, 164, 255)),
                           color("bar", (0, 0, w, 26), (70, 64, 60, 255), (70, 64, 60, 255), (40, 36, 34, 255), (40, 36, 34, 255))]
     return [
@@ -168,10 +178,10 @@ def over_page():
             text("title", (10, 1, 420, 24), "", "hm_16", 3, WHITE), color("field", (14, 36, 412, 34), (240, 239, 236)),
             text("text", (22, 38, 396, 30))])], hidden=True),
         box("ToolTip", (0, 438, 640, 42), [
-            color("bg", None, (0, 0, 0)),
+            across(color("bg", (0, 0, 640, 42), (0, 0, 0))),
             W("ToolTipFace", "tip", (0, 8, 640, 34), ["text_color " + rgba(PALE), "scale_x digit {1.15}", "scale_y digit {1.15}"]),
-            box("Message", (0, 0, 640, 42), [color("bg", (0, 0, 640, 42), (24, 60, 30), (24, 60, 30), (10, 26, 13), (10, 26, 13)),
-                                              color("bad", (0, 0, 640, 42), (120, 26, 18), (120, 26, 18), (60, 12, 8), (60, 12, 8)),
+            box("Message", (0, 0, 640, 42), [across(color("bg", (0, 0, 640, 42), (24, 60, 30), (24, 60, 30), (10, 26, 13), (10, 26, 13))),
+                                              across(color("bad", (0, 0, 640, 42), (120, 26, 18), (120, 26, 18), (60, 12, 8), (60, 12, 8))),
                                               text("text", (12, 6, 616, 28), "", "hm_16", 4, WHITE)], hidden=True)]),
     ]
 
@@ -186,40 +196,37 @@ def hidden(*rows):
     return box("hidden", (0, 0, 640, 480), rows, hidden=True)
 
 
-# ---- The first page: the disc's online home.
+# ---- The first page: ways into a lobby, and the player's own things as the R-Spec Menu's tiles.
 
-def plate(name, y, icon, tint=None):
-    return box(name, (152, y, 218, 60), [
-        image("image", (-44, 14, 32, 32), HOME + "allow_right.png"),
-        image("imagef", (-44, 14, 32, 32), HOME + "allow_right.png", "focus", (220, 172, 30)),
-        image("icon", (0, 14, 32, 32), icon, tint=tint),
-        text("label", (42, 6, 176, 28), "", "hb_24", 3, (222, 222, 222), 0.72, "plain"),
-        text("labelf", (42, 6, 176, 28), "", "hb_24", 3, (240, 196, 70), 0.72, "focus"),
-        text("info", (42, 32, 172, 20), "", "hm_16", 3, (170, 170, 172), 0.8)], focus=True, align=3)
-
-
-def stand(name, rect, icon, icon_rect):
-    return box(name, rect, [
-        image("bg", (0, 22, 80, 80), HOME + "daiza.png", tint=(0, 0, 0, 114)),
-        image("bgf", (0, 22, 80, 80), HOME + "daiza.png", "focus", (220, 172, 30, 204)),
-        image("icon", icon_rect, HOME + icon),
-        text("label", (-12, 70, 112, 24), "", "hb_24", 4, (255, 255, 255), 0.72, shadow=True),
-        text("info", (-20, 92, 128, 20), "", "hm_16", 4, (210, 210, 210), 0.8, shadow=True)], focus=True)
+def plate(name, y, icon):
+    return box(name, (40, y, 384, 62), [
+        frame("bg", (0, 0, 384, 62)), frame("bgf", (0, 0, 384, 62), True, "focus"),
+        color("mark", (6, 53, 372, 3), GOLD, state="focus"),
+        image("icon", (10, 10, 92, 42), OPTION + icon),
+        text("label", (112, 7, 262, 26), scale=0.95, state="plain"), text("labelf", (112, 7, 262, 26), scale=0.95, state="focus"),
+        text("info", (112, 32, 262, 18), "", "hm_16", 3, DIM, 0.9)], focus=True)
 
 
-home = page("Home", [
-    image("bg", None, HOME + "home_bg.png"),
-    image("bg1", (438, 0, 202, 440), HOME + "right_bg1.png"),
-    image("bg2", (363, 0, 277, 440), HOME + "right_bg2.png"),
-    text("Title", (32, 12, 380, 30), "Online Battle", "hb_24", 3, (222, 222, 222)),
-    plate("Create", 78, HOME + "icon_arc.png"),
-    plate("Internet", 146, HOME + "icon_news.png"),
-    plate("Code", 214, GAME + "icon_lock.png", (222, 222, 222)),
-    plate("Local", 282, HOME + "icon_priv.png"),
-    plate("Address", 350, HOME + "icon_tune.png"),
-    stand("Player", (452, 84, 90, 112), "icon_assessment.png", (8, 8, 66, 62)),
-    stand("Server", (536, 184, 90, 112), "icon_setting.png", (8, -5, 80, 86)),
-    stand("Leave", (452, 290, 90, 112), "exit.png", (14, 28, 58, 40)),
+def stand(name, y, icon):
+    return wide(box(name, (478, y, 120, 112), [
+        color("bgf", (7, -3, 106, 97), GOLD + (235,), state="focus"),
+        image("plate", (10, 0, 100, 91), OPTION + "opt_window2L.png"), image("icon", (11, 12, 98, 45), OPTION + icon),
+        text("label", (12, 60, 96, 24), "", "hc_20", 4, (0, 0, 0), 0.85),
+        text("info", (-14, 93, 148, 18), "", "hm_16", 4, WHITE, 0.85, shadow=True)], focus=True), 0.5)
+
+
+home = page("Home", backdrop() + [
+    text("Title", (32, 14, 560, 40), "Online Battle", "hb_24", 3, WHITE, 1.1, shadow=True),
+    plate("Create", 72, "Network.png"),
+    plate("Internet", 142, "LAN.png"),
+    plate("Code", 212, "Unit.png"),
+    plate("Local", 282, "Race.png"),
+    plate("Address", 352, "Course.png"),
+    stand("Player", 72, "Language.png"),
+    stand("Server", 194, "Misc.png"),
+    wide(box("Leave", (508, 352, 60, 58), [
+        image("icon", (1, 0, 58, 40), "image/labo/exit.png"), image("iconf", (1, 0, 58, 40), "image/labo/exit_over.png", "focus"),
+        text("label", (-20, 40, 100, 18), "", "hm_16", 4, WHITE, 0.85, shadow=True), text("info", (0, 0, 1, 1), "", "hm_16", hidden=True)], focus=True), 0.5),
 ])
 
 
@@ -242,19 +249,19 @@ def list_row(name, w, value_x):
 
 
 def bar(name, y, label):
-    return [text("l" + name, (0, y, 58, 14), label, "hn_14", 3, (214, 214, 214), 0.8, shadow=True), color("s" + name, (60, y + 5, 108, 5), (0, 0, 0, 120)),
+    return [text("l" + name, (0, y, 58, 14), label, "hm_16", 3, (214, 214, 214), 0.8, shadow=True), color("s" + name, (60, y + 5, 108, 5), (0, 0, 0, 120)),
             color(name, (60, y + 5, 108, 5), GOLD)]
 
 
-listing = page("Listing", [
-    image("bg", None, GAME + "BG_lobby.png", tint=(206, 206, 206)),
-    image("bgSide", None, GAME + "BG_racelist.png", hidden=True),
-    wide(text("Title", (40, 12, 400, 32), "", "hb_24", 3, (222, 222, 222)), -1, 1),
-    wide(text("Subtitle", (40, 46, 400, 22), "", "hm_16", 3, (200, 200, 200), 0.9), -1, 1),
+listing = page("Listing", backdrop() + [
+    sheet("bg", (32, 124, 578, 292)),
+    sheet("bgSide", (16, 88, 430, 324), hidden=True),
+    wide(text("Title", (40, 12, 400, 32), "", "hb_24", 3, WHITE, shadow=True), -1, 1),
+    wide(text("Subtitle", (40, 46, 400, 22), "", "hm_16", 3, WHITE, 0.95, shadow=True), -1, 1),
     scroll("Scroll", (40, 132, 566, 280)), # (laid out by the script, for the wide screen too)
     text("Empty", (60, 200, 520, 28), "", "hc_20", 4, INK, hidden=True),
     wide(box("Pane", (460, 96, 172, 300), [
-        color("back", (0, 0, 172, 128), (0, 0, 0, 90)),
+        color("back", (-6, -6, 184, 302), (30, 28, 30, 200), (30, 28, 30, 200), (12, 11, 12, 200), (12, 11, 12, 200)),
         picture("PanePhoto", (0, 0, 172, 128)), picture("PaneCar", (0, 0, 172, 116)), picture("PaneMap", (6, 134, 76, 76)),
         picture("PaneLogo", (88, 140, 80, 60)),
         text("name", (0, 134, 172, 24), "", "hc_20", 3, (240, 240, 240), 0.8, shadow=True),
@@ -265,31 +272,37 @@ listing = page("Listing", [
 ])
 
 
-# ---- The room: the disc's pregrid.
+# ---- The room: the race's terms above, the riders, what happened, the start.
+
+BAR = [(74, 66, 60), (74, 66, 60), (38, 34, 32), (38, 34, 32)]
+
+
+def light(name, rect, *colors, hidden=False):
+    return color(name, rect, *colors, hidden=hidden)
+
 
 def command(name, rect, info_w, x=0, more=0):
-    w = rect[2]
+    w, h = rect[2:]
     return wide(box(name, rect, [
-        wide(text("label", (27, 0, w - 28, 26), "", col=(0, 0, 0)), 0, more),
-        wide(text("info", (4, 28, info_w, 28), "", col=(255, 255, 255), scale=0.85), 0, more),
-        image("base", (0, 0, 24, 24), BUTTON + "bar_button_base.png"),
-        image("shut", (0, 0, 24, 24), BUTTON + "bar_button_shut.png", hidden=True),
-        image("off", (0, 0, 24, 24), BUTTON + "bar_button_off.png", "plain"),
-        image("on", (0, 0, 24, 24), BUTTON + "bar_button_on.png", "focus")], focus=True), x, more)
+        wide(color("bgf", (0, 0, w, h), GOLD + (120,), GOLD + (70,), GOLD + (70,), GOLD + (120,), state="focus"), 0, more),
+        color("base", (3, 5, 5, 16), (20, 18, 18)), color("shut", (3, 5, 5, 16), (96, 90, 86), hidden=True),
+        color("off", (3, 5, 5, 16), GOLD, state="plain"), color("on", (3, 5, 5, 16), (255, 214, 110), state="focus"),
+        wide(text("label", (14, 0, w - 16, 26), "", col=(255, 255, 255), scale=0.82, shadow=True), 0, more),
+        wide(text("info", (14, 27, info_w - 10, 26), "", col=(255, 255, 255), scale=0.8), 0, more)], focus=True), x, more)
 
 
 player_row = wide(box("Player", (0, 0, 446, 28), [
     color("bg0", None, (131, 124, 118), (90, 82, 77), (90, 82, 77), (131, 124, 118)),
     color("bg1", None, (114, 105, 100), (80, 72, 68), (80, 72, 68), (114, 105, 100)),
     color("bgf", None, (220, 172, 30, 150), (220, 172, 30, 60), (220, 172, 30, 60), (220, 172, 30, 150), state="row"),
-    image("base", (18, 1, 28, 28), PREGRID + "grid_button_base.png"),
-    image("red", (18, 1, 28, 28), PREGRID + "grid_button_red.png", hidden=True),
-    image("green", (18, 1, 28, 28), PREGRID + "grid_button_green.png", hidden=True),
-    image("gray", (18, 1, 28, 28), PREGRID + "grid_button_gray.png", hidden=True),
+    light("base", (18, 3, 28, 22), (20, 18, 18)),
+    light("red", (20, 5, 24, 18), (226, 60, 34), (226, 60, 34), (128, 22, 12), (128, 22, 12), hidden=True),
+    light("green", (20, 5, 24, 18), (88, 206, 74), (88, 206, 74), (26, 106, 30), (26, 106, 30), hidden=True),
+    light("gray", (20, 5, 24, 18), (150, 146, 144), (150, 146, 144), (84, 80, 78), (84, 80, 78), hidden=True),
     text("pos", (18, 1, 28, 26), "", "hm_16", 4, WHITE),
     wide(text("name", (54, 4, 112, 24), "", col=WHITE, scale=0.85, shadow=True), 0, 1),
-    wide(text("state", (164, 1, 54, 14), "", "hn_14", 5, WHITE, 0.75), 1),
-    wide(text("link", (164, 13, 54, 14), "", "hn_14", 5, (200, 200, 200), 0.75), 1),
+    wide(text("state", (164, 1, 54, 14), "", "hm_16", 5, WHITE, 0.75), 1),
+    wide(text("link", (164, 13, 54, 14), "", "hm_16", 5, (200, 200, 200), 0.75), 1),
     wide(color("line", (219, 2, 1, 26), (255, 255, 255, 40)), 1),
     wide(color("chipshade", (225, 3, 10, 22), (20, 20, 20, 101)), 1),
     wide(color("chip", (225, 3, 10, 22), (255, 255, 255)), 1),
@@ -300,50 +313,42 @@ chat_row = wide(box("Line", (0, 0, 396, 16), [
     color("bgf", None, GOLD + (90,), state="row"),
     text("name", (2, 0, 90, 16), "", "hm_16", 3, (112, 60, 10), 0.85), wide(text("text", (96, 0, 298, 16), "", "hm_16", 3, (0, 0, 0), 0.85), 0, 2)], clip=True), 0, 2)
 
-room = page("Room", slices("bg0", GAME + "BG_pregrid.png", (60, 400)) + [ # (the messages' frame is in the picture)
-    color("bg1", (0, 70, 640, 200), (52, 46, 44)),
-    wide(color("shade", (452, 104, 188, 54), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 255), (0, 0, 0, 255)), 1),
-    image("bar0", (0, 44, 640, 26), PREGRID + "bar_base.png"),
-    color("shad0", (0, 70, 640, 10), (0, 0, 0, 126), (0, 0, 0, 126), (0, 0, 0, 0), (0, 0, 0, 0)),
-    wide(image("bar1", (453, 158, 187, 26), PREGRID + "bar_base.png"), 1),
-    wide(color("shad1", (453, 184, 187, 10), (0, 0, 0, 126), (0, 0, 0, 126), (0, 0, 0, 0), (0, 0, 0, 0)), 1),
-    wide(image("bar2", (453, 213, 187, 26), PREGRID + "bar_base.png"), 1),
-    wide(color("shad2", (453, 239, 187, 10), (0, 0, 0, 126), (0, 0, 0, 126), (0, 0, 0, 0), (0, 0, 0, 0)), 1),
-    color("shad3", (0, 270, 640, 10), (0, 0, 0, 126), (0, 0, 0, 126), (0, 0, 0, 0), (0, 0, 0, 0)),
-] + [wide(color("line%d" % i, (x, 44, 1, 56), (255, 255, 255, 40)), i / 2) for i, x in enumerate((219, 322, 452))] + [
+room = page("Room", backdrop() + [
+    across(color("bg1", (0, 70, 640, 200), (52, 46, 44))),
+    across(color("bar0", (0, 44, 640, 26), *BAR)),
+    wide(color("bar1", (453, 158, 187, 26), *BAR), 1, 1), wide(color("bar2", (453, 213, 187, 26), *BAR), 1, 1),
+    across(color("shad0", (0, 70, 640, 10), (0, 0, 0, 126), (0, 0, 0, 126), (0, 0, 0, 0), (0, 0, 0, 0))),
+    across(color("shad3", (0, 270, 640, 10), (0, 0, 0, 126), (0, 0, 0, 126), (0, 0, 0, 0), (0, 0, 0, 0))),
+] + [wide(color("line%d" % i, (x, 44, 1, 56), (255, 255, 255, 40)), k) for i, (x, k) in enumerate(((219, 0), (322, 0.5), (452, 1)))] + [
     wide(picture("RoomCar", (460, 72, 172, 86)), 1),
-    wide(text("Title", (22, 4, 300, 24), "", "hb_24", 3, (222, 222, 222), 0.85), -1, 1),
-    wide(text("Status", (22, 25, 300, 16), "", "hm_16", 3, PALE, 0.8), -1, 1),
-    wide(box("Code", (456, 5, 176, 36), [
-        color("bgf", None, GOLD + (120,), state="focus"), text("label", (4, 0, 80, 14), "", "hn_14", 3, PALE, 0.8),
-        text("code", (4, 11, 168, 26), "", "hb_24", 3, (240, 196, 70), 0.9)], focus=True), 1),
+    wide(text("Title", (22, 2, 420, 24), "", "hb_24", 3, WHITE, 0.85, shadow=True), -1, 1),
+    wide(text("Status", (22, 25, 420, 16), "", "hm_16", 3, WHITE, 0.85, shadow=True), -1, 1),
+    wide(box("Code", (452, 3, 180, 38), [
+        color("bg", None, (30, 28, 30, 170)), color("bgf", None, GOLD + (150,), state="focus"), text("label", (6, 1, 168, 13), "", "hm_16", 3, (214, 214, 214), 0.75),
+        text("code", (6, 12, 168, 25), "", "hb_24", 3, (240, 196, 70), 0.85)], focus=True), 1),
     command("Course", (20, 44, 196, 56), 190, -1, 1), command("Laps", (225, 44, 95, 56), 90, 0, 0.5), command("Settings", (328, 44, 119, 56), 114, 0.5, 0.5),
     command("Car", (458, 44, 172, 28), 0, 1), command("Color", (457, 159, 172, 54), 164, 1), command("CarSettings", (458, 214, 172, 54), 164, 1),
     scroll("Players", (0, 101, 454, 168), x=-1, more=2),
-    wide(color("logbg", (22, 281, 418, 130), (172, 169, 164), (130, 127, 124), (130, 127, 124), (172, 169, 164)), -1, 2),
-    wide(text("Silent", (40, 290, 380, 20), "No messages yet", "hm_16", 3, (70, 66, 62), 0.85), -1),
+    wide(color("logbg", (22, 281, 418, 130), (206, 206, 210, 214), (176, 176, 182, 214), (176, 176, 182, 214), (206, 206, 210, 214)), -1, 2),
+    wide(text("Silent", (40, 290, 380, 20), "Nothing has happened yet", "hm_16", 3, (70, 66, 62), 0.85), -1),
     scroll("Log", (34, 283, 404, 128), x=-1, more=2),
-    wide(text("Note", (30, 412, 404, 20), "", "hm_16", 3, WHITE, 0.85), -1, 2),
-    wide(box("Ready", (506, 286, 80, 80), [
-        image("base", None, BUTTON + "redy_button_base.png"), image("red", None, BUTTON + "ready_button_red.png"),
-        image("green", None, BUTTON + "ready_button_green.png", hidden=True),
-        color("bgf", (8, 76, 64, 3), GOLD, state="focus"),
-        text("label", (4, 24, 72, 32), "", "hm_16", 4, WHITE)], focus=True), 1),
-    wide(box("Start", (506, 296, 80, 80), [
-        image("base", None, BUTTON + "start_button_base.png"), image("on", None, BUTTON + "start_button.png", hidden=True),
-        image("shut", None, BUTTON + "start_button_shut.png"), color("bgf", (8, 76, 64, 3), GOLD, state="focus"),
-        text("label", (6, 26, 68, 28), "Start", "hm_16", 4, WHITE)], focus=True), 1),
-    wide(box("Quick", (456, 372, 178, 28), [
-        color("bgf", None, GOLD + (110,), state="focus"), image("icon", (0, 0, 28, 28), BUTTON + "chat_button_list.png"),
-        text("label", (32, 0, 140, 28), "Quick Text", col=(200, 201, 201))], focus=True), 1),
-    wide(box("Chat", (456, 402, 120, 28), [
-        color("bgf", None, GOLD + (110,), state="focus"), image("icon", (0, 0, 28, 28), BUTTON + "chat_button_talk.png"),
-        text("label", (32, 0, 86, 28), "Text Chat", col=(200, 201, 201))], focus=True), 1),
-    wide(exit_button((590, 402, 42, 28)), 1),
+    wide(text("Note", (30, 412, 420, 22), "", "hm_16", 3, WHITE, 0.95, shadow=True), -1, 2),
+    wide(box("Ready", (466, 292, 158, 64), [
+        frame("base", (0, 0, 158, 64)), color("red", (8, 8, 142, 48), (206, 62, 38, 190), (206, 62, 38, 190), (140, 28, 16, 190), (140, 28, 16, 190)),
+        color("green", (8, 8, 142, 48), (92, 200, 80, 200), (92, 200, 80, 200), (34, 120, 40, 200), (34, 120, 40, 200), hidden=True),
+        frame("basef", (0, 0, 158, 64), True, "focus"), color("bgf", (8, 55, 142, 4), GOLD, state="focus"),
+        text("label", (4, 14, 150, 34), "", "hc_20", 4, INK)], focus=True), 1),
+    wide(box("Start", (466, 292, 158, 64), [
+        frame("base", (0, 0, 158, 64)), color("on", (8, 8, 142, 48), (92, 200, 80, 200), (92, 200, 80, 200), (34, 120, 40, 200), (34, 120, 40, 200), hidden=True),
+        color("shut", (8, 8, 142, 48), (120, 116, 114, 120)), frame("basef", (0, 0, 158, 64), True, "focus"), color("bgf", (8, 55, 142, 4), GOLD, state="focus"),
+        text("label", (4, 14, 150, 34), "Start", "hc_20", 4, INK)], focus=True), 1),
+    # (the script's own, which these lobbies have no use for: they have no chat)
+    box("Quick", (456, 372, 178, 28), [text("label", (0, 0, 10, 10))], hidden=True), box("Chat", (456, 402, 120, 28), [text("label", (0, 0, 10, 10))], hidden=True),
+    wide(exit_button((566, 372, 58, 40)), 1),
 ])
 
 
-# ---- Everyone's car, six a page.
+# ---- Everyone's car, six a page (the script's; the riders' bikes are a list here).
 
 def card(i):
     x, y = 20 + (i % 3) * 202, 62 + (i // 3) * 172
@@ -357,9 +362,7 @@ def card(i):
         wide(text("detail", (8, 144, 182, 16), "", "hm_16", 3, (205, 205, 205), 0.85), 0, third)], hidden=True), (i % 3) * third - 1, third)
 
 
-cards = page("Cards", [
-    image("bg0", None, GAME + "BG_pregrid.png"),
-    color("bg1", (0, 54, 640, 384), (52, 46, 44)),
+cards = page("Cards", backdrop() + [
     wide(text("Title", (22, 8, 300, 28), "", "hb_24", 3, (222, 222, 222)), -1, 1),
     wide(text("Subtitle", (330, 14, 290, 20), "", "hm_16", 5, PALE, 0.9), 1)] + [card(i) for i in range(6)] + [
     wide(button("Back", (20, 402, 110, 32), "Back"), -1), wide(button("Previous", (150, 402, 110, 32), "Previous"), -1),

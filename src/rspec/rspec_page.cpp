@@ -40,6 +40,11 @@ FileReader reader(FileReader disc) {
                 if (const std::optional<std::string> t = host::read_text(std::string(folder) + "/" + std::string(name.substr(9)))) return Bytes(t->begin(), t->end());
             return Bytes(f.data, f.data + f.size);
         }
+        // The lobby's script asks for four packs of pictures by names this disc has none of: the Options' hold what its layout names.
+        if (disc && name.starts_with("projects/online/") && name.ends_with(".gpb")) {
+            const std::size_t file = name.rfind('/') + 1;
+            return disc("projects/option" + std::string(name.substr(15, file - 15)) + (name.substr(file) == "HomeRoot.gpb" ? "OptionRoot.gpb" : "MiscRoot.gpb"));
+        }
         return disc ? disc(path) : std::nullopt;
     };
 }

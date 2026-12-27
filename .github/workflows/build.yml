@@ -103,7 +103,10 @@ jobs:
             args+=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
           fi
           ./tools/configure.sh -DGT3R_FETCH_SDL=ON -DGT3R_SDL_SHARED=OFF -DTT_MOVIE_AC3=OFF "${args[@]}"
-          cmake --build build --config Release --parallel 4 --target "$target"
+          # (a broken Linux build goes on, to name every error at once)
+          keep=()
+          if [[ "$RUNNER_OS" == Linux ]]; then keep=(-- -k); fi
+          cmake --build build --config Release --parallel 4 --target "$target" "${keep[@]}"
           if [[ "$RUNNER_OS" == Linux ]]; then ccache -s; fi
       - name: Verify build and package
         shell: bash

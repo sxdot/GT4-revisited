@@ -1,6 +1,6 @@
 --- a/online_lobby.cpp
 +++ b/online_lobby.cpp
-@@ -210,7 +210,7 @@
+@@ -207,7 +207,7 @@
      if (!ns.is_host() && in_lobby() && my_ready()) {
          std::string why = remote_problem();
          if (why.empty())
@@ -9,7 +9,7 @@
          if (!why.empty()) {
              set_my_ready(false);
              status(why, true);
-@@ -1162,7 +1162,7 @@
+@@ -1160,7 +1160,7 @@
                  if (ms == ghost_ms_) current = int(options.size());
                  options.push_back(ghost_text(ms));
              }
@@ -18,7 +18,7 @@
          }
          return;
      }
-@@ -1211,7 +1211,7 @@
+@@ -1209,7 +1209,7 @@
              const bool ready = my_ready();
              std::string why = ready_problem(), not_here = remote_problem();
              if (!ready && !ns.course_ready()) status(ns.course_problem(), true);
@@ -29,9 +29,8 @@
          }
 --- a/online_race_ui.cpp
 +++ b/online_race_ui.cpp
-@@ -30,17 +30,28 @@
- }
-
+@@ -31,15 +31,26 @@
+ 
  void draw_online_names(Ui& ui, const std::vector<OnlineRaceCar>& cars, std::vector<OnlineRaceLabel> labels) {
      std::stable_sort(labels.begin(), labels.end(), [](const OnlineRaceLabel& a, const OnlineRaceLabel& b) { return a.distance > b.distance; });
 +    std::vector<UiRect> placed;
@@ -59,8 +58,7 @@
 +        ui.text(box.x + 4, box.y + 1, name, Color{255, 255, 255, a});
      }
  }
-
- int online_list_first(int count, int ours, int rows) {
+ 
 --- a/launcher.cpp
 +++ b/launcher.cpp
 @@ -152,7 +152,7 @@
@@ -92,3 +90,14 @@
          x += suffix + 12;
          if (quit) {
              right -= 62;
+--- a/online_lobby.h
++++ b/online_lobby.h
+@@ -322,7 +322,7 @@
+     std::string name_, address_, server_, code_;
+     u16 port_ = net::kDefaultPort;
+ 
+-private:
++    // ---- The pages' own parts, for a side that shows them on the game's menus (TT R-Spec).
+     enum StartRow { kCreate, kJoinCode, kHostIp, kJoinIp, kName, kServer };
+     enum class Edit { Address, Name, Code, Server };
+     enum class After { Nothing, JoinCode, JoinAddress };

@@ -5195,3 +5195,15 @@
      if (gt3r::render::GpuContext* gpu = app.gpu()) {
          sys.set("render_scale", num(gpu->render_scale()));
          sys.set("msaa", num(gpu->msaa()));
+--- a/course_picker.h
++++ b/course_picker.h
+@@ -15,6 +15,9 @@
+     void open(const std::vector<gt3r::PickerCourse>& courses, int current, std::string origin = "Online battle");
+     // The lobby uses the same cropped disc still and cache as the picker.
+     bool draw_preview(const std::string& course, const SDL_FRect& dst);
++    // Its map and its logo, for a page that shows them beside the still.
++    bool draw_map(const std::string& course, const SDL_FRect& dst) { return load_pictures(), course_map(course, dst, 1); }
++    bool draw_logo(const std::string& course, const SDL_FRect& dst) { return load_pictures(), course_logo(course, dst, 1); }
+     Result update() { return page_.update(); }
+     int course() const { return page_.course(); }
+     void render(Ui& ui) { page_.render(ui); }

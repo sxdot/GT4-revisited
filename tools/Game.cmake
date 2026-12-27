@@ -136,7 +136,7 @@ list(APPEND tt_core "${tt_lines}/entrant.cpp" "${tt_lines}/course_lines.cpp" "${
 target_include_directories(gt4r_engine BEFORE PUBLIC "${tt_include}")
 set_property(TARGET gt4r_engine PROPERTY SOURCES "${tt_core}")
 set(tt_patched app.h app.cpp presence.h presence.cpp benchmark.cpp menu_movies.cpp app_identity.h app_settings.cpp screen_hub.cpp screen_settings.cpp
-    screen_setup.cpp screen_controls.cpp device_test.cpp screen_saves.cpp screen_save_editor.cpp camera_editor.cpp disc_letters.cpp
+    screen_setup.cpp screen_controls.cpp device_test.cpp screen_saves.cpp screen_save_editor.cpp camera_editor.cpp course_picker.h disc_letters.cpp
     gpu_context.cpp view3d.cpp menu_cars.h menu_cars.cpp menu_cursor.h menu_pointer.h menu_loading.h menu_advertise.h menu_page_drawer.h menu_slides.h vfs.cpp race_hud.cpp race_hud.h race_photo.cpp replay_script.cpp)
 set(tt_glows lamp_glows.cpp lamp_glows.h)
 foreach(f IN LISTS tt_patched tt_glows)
@@ -203,9 +203,10 @@ add_library(tt_online STATIC "${tt_root}/src/online/lobby.cpp" "${tt_root}/src/o
 target_include_directories(tt_online PRIVATE "${tt_overlay}")
 target_link_libraries(tt_online PUBLIC tt_physics)
 # Use the shared menus and course picker directly. Only the bike-specific
-# lobby wording and the spacing of rider names need different UI sources.
+# lobby wording, the spacing of rider names and the lobby's page parts, open
+# to our own pages, need different UI sources.
 set(tt_ui ${GT3R_UI_SOURCES})
-set(tt_bike_ui online_lobby.cpp online_race_ui.cpp launcher.cpp)
+set(tt_bike_ui online_lobby.cpp online_lobby.h online_race_ui.cpp launcher.cpp)
 tt_stage_component("${GT3R_DIR}/src/app" "${tt_overlay}/app" online_ui ${tt_bike_ui})
 foreach(f IN LISTS tt_bike_ui)
     list(REMOVE_ITEM tt_ui "${GT3R_DIR}/src/app/${f}")

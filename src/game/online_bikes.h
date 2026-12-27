@@ -30,6 +30,15 @@ public:
     Choice restore(Choice b, bool cpu = false) const;
     void remember(gt3r::IniDocument&, const Choice&) const;
 
+    // The same bikes for the pages of the game's own menus, which show and choose them their own way.
+    void begin(const Choice& current, bool cpu) { current_ = current, cpu_ = cpu; }
+    const std::vector<gt3r::PickerCar>& entries(bool cpu) const { return cpu ? stock_ : bikes_; }
+    Choice make(int i, int paint = 0) const { return choice(bikes_.at(size_t(i)), paint); }
+    std::string problem(int i) const { return lobby_.rules().problem(lobby_.build(make(i))); }
+    std::vector<std::string> facts(int i);
+    bool allowed_only() const { return page_.allowed_only(); }
+    void set_allowed_only(bool on) { page_.set_allowed_only(on); }
+
 private:
     App& app_;
     const Catalog& db_;

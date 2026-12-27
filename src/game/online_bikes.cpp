@@ -131,6 +131,12 @@ std::vector<std::pair<std::string, std::string>> OnlineBikes::specs(const gt3r::
             {"Power", options::power(power, unit_, " ")}, {"Weight", std::to_string(b.weight) + " kg"}};
 }
 
+std::vector<std::string> OnlineBikes::facts(int i) {
+    std::vector<std::string> lines;
+    for (const auto& [name, value] : specs(bikes_.at(size_t(i)))) lines.push_back(name + "   " + value);
+    return lines;
+}
+
 OnlineBikes::Choice OnlineBikes::choice(const gt3r::PickerCar& c, int paint) const {
     Choice b = current_;
     if (b.model != c.model || b.garage != (c.garage >= 0) || (b.garage && b.paint != c.paint)) {
