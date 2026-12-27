@@ -90,7 +90,7 @@ Project {
 							shadow digit {1}
 							shadow_color RGBA {0 0 0 152}
 							wide_x digit {-0.9}
-							geometry rectangle {26 10 230 18}
+							geometry rectangle {26 10 196 18}
 						}
 						TextFace {
 							name string {"Disc"}
@@ -174,8 +174,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -211,8 +211,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -248,8 +248,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -285,8 +285,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -322,8 +322,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -393,8 +393,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -430,8 +430,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -467,8 +467,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -504,8 +504,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -541,8 +541,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -612,8 +612,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -649,8 +649,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -686,8 +686,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -723,8 +723,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -760,8 +760,8 @@ Project {
 											font string {"hc_20"}
 											align digit {7}
 											text_color RGBA {0 0 0 255}
-											scale_x digit {0.8}
-											scale_y digit {0.8}
+											scale_x digit {0.76}
+											scale_y digit {0.76}
 											multiline digit {1}
 											geometry rectangle {2 54 93 34}
 										}
@@ -2017,7 +2017,6 @@ Project {
 						}
 						ToolTipFace {
 							name string {"tip"}
-							lock digit {1}
 							text_color RGBA {165 165 167 255}
 							scale_x digit {1.15}
 							scale_y digit {1.15}
@@ -2168,6 +2167,10 @@ Project {
 									frame_height digit {12}
 									wide_x digit {0.6}
 									wide_w digit {0.6}
+									beside_x digit {176}
+									beside_w digit {164}
+									beside_moves digit {1.2}
+									beside_grows digit {0}
 									geometry rectangle {304 3 268 24}
 								}
 								FrameImageFace {
@@ -2185,6 +2188,10 @@ Project {
 									visible_compare digit {4}
 									wide_x digit {0.6}
 									wide_w digit {0.6}
+									beside_x digit {176}
+									beside_w digit {164}
+									beside_moves digit {1.2}
+									beside_grows digit {0}
 									geometry rectangle {304 3 268 24}
 								}
 								FrameImageFace {
@@ -2204,6 +2211,10 @@ Project {
 									visible digit {0}
 									wide_x digit {0.6}
 									wide_w digit {0.6}
+									beside_x digit {176}
+									beside_w digit {164}
+									beside_moves digit {1.2}
+									beside_grows digit {0}
 									geometry rectangle {304 3 268 24}
 								}
 								TextFace {
@@ -2213,6 +2224,10 @@ Project {
 									text_color RGBA {0 0 0 255}
 									wide_x digit {0.6}
 									wide_w digit {0.6}
+									beside_x digit {186}
+									beside_w digit {124}
+									beside_moves digit {1.2}
+									beside_grows digit {0}
 									geometry rectangle {314 3 228 24}
 								}
 								TextFace {

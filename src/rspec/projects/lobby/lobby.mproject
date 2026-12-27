@@ -85,7 +85,14 @@ Project {
 							has_script digit {1}
 							can_focus digit {1}
 							geometry rectangle {40 72 384 62}
-							children [7] {
+							children [8] {
+								ColorFace {
+									name string {"fill"}
+									color [1] {
+										RGBA {196 196 203 232}
+									}
+									geometry rectangle {5 6 374 50}
+								}
 								FrameImageFace {
 									name string {"bg"}
 									t_image_path string {"image/DesignWork/bt_3.png"}
@@ -123,6 +130,9 @@ Project {
 								}
 								ImageFace {
 									name string {"icon"}
+									color [1] {
+										RGBA {96 96 106 255}
+									}
 									image_path string {"image/option-tt/Network.png"}
 									geometry rectangle {10 10 92 42}
 								}
@@ -163,7 +173,14 @@ Project {
 							has_script digit {1}
 							can_focus digit {1}
 							geometry rectangle {40 142 384 62}
-							children [7] {
+							children [8] {
+								ColorFace {
+									name string {"fill"}
+									color [1] {
+										RGBA {196 196 203 232}
+									}
+									geometry rectangle {5 6 374 50}
+								}
 								FrameImageFace {
 									name string {"bg"}
 									t_image_path string {"image/DesignWork/bt_3.png"}
@@ -201,6 +218,9 @@ Project {
 								}
 								ImageFace {
 									name string {"icon"}
+									color [1] {
+										RGBA {96 96 106 255}
+									}
 									image_path string {"image/option-tt/LAN.png"}
 									geometry rectangle {10 10 92 42}
 								}
@@ -241,7 +261,14 @@ Project {
 							has_script digit {1}
 							can_focus digit {1}
 							geometry rectangle {40 212 384 62}
-							children [7] {
+							children [8] {
+								ColorFace {
+									name string {"fill"}
+									color [1] {
+										RGBA {196 196 203 232}
+									}
+									geometry rectangle {5 6 374 50}
+								}
 								FrameImageFace {
 									name string {"bg"}
 									t_image_path string {"image/DesignWork/bt_3.png"}
@@ -279,6 +306,9 @@ Project {
 								}
 								ImageFace {
 									name string {"icon"}
+									color [1] {
+										RGBA {96 96 106 255}
+									}
 									image_path string {"image/option-tt/Unit.png"}
 									geometry rectangle {10 10 92 42}
 								}
@@ -319,7 +349,14 @@ Project {
 							has_script digit {1}
 							can_focus digit {1}
 							geometry rectangle {40 282 384 62}
-							children [7] {
+							children [8] {
+								ColorFace {
+									name string {"fill"}
+									color [1] {
+										RGBA {196 196 203 232}
+									}
+									geometry rectangle {5 6 374 50}
+								}
 								FrameImageFace {
 									name string {"bg"}
 									t_image_path string {"image/DesignWork/bt_3.png"}
@@ -357,6 +394,9 @@ Project {
 								}
 								ImageFace {
 									name string {"icon"}
+									color [1] {
+										RGBA {96 96 106 255}
+									}
 									image_path string {"image/option-tt/Race.png"}
 									geometry rectangle {10 10 92 42}
 								}
@@ -397,7 +437,14 @@ Project {
 							has_script digit {1}
 							can_focus digit {1}
 							geometry rectangle {40 352 384 62}
-							children [7] {
+							children [8] {
+								ColorFace {
+									name string {"fill"}
+									color [1] {
+										RGBA {196 196 203 232}
+									}
+									geometry rectangle {5 6 374 50}
+								}
 								FrameImageFace {
 									name string {"bg"}
 									t_image_path string {"image/DesignWork/bt_3.png"}
@@ -435,6 +482,9 @@ Project {
 								}
 								ImageFace {
 									name string {"icon"}
+									color [1] {
+										RGBA {96 96 106 255}
+									}
 									image_path string {"image/option-tt/Course.png"}
 									geometry rectangle {10 10 92 42}
 								}
@@ -2634,7 +2684,14 @@ Project {
 							can_focus digit {1}
 							wide_x digit {-1}
 							geometry rectangle {20 402 110 32}
-							children [5] {
+							children [6] {
+								ColorFace {
+									name string {"fill"}
+									color [1] {
+										RGBA {196 196 203 232}
+									}
+									geometry rectangle {4 6 102 20}
+								}
 								FrameImageFace {
 									name string {"bg"}
 									t_image_path string {"image/DesignWork/bt_3.png"}
@@ -2695,7 +2752,14 @@ Project {
 							can_focus digit {1}
 							wide_x digit {-1}
 							geometry rectangle {150 402 110 32}
-							children [5] {
+							children [6] {
+								ColorFace {
+									name string {"fill"}
+									color [1] {
+										RGBA {196 196 203 232}
+									}
+									geometry rectangle {4 6 102 20}
+								}
 								FrameImageFace {
 									name string {"bg"}
 									t_image_path string {"image/DesignWork/bt_3.png"}
@@ -2756,7 +2820,14 @@ Project {
 							can_focus digit {1}
 							wide_x digit {-1}
 							geometry rectangle {270 402 110 32}
-							children [5] {
+							children [6] {
+								ColorFace {
+									name string {"fill"}
+									color [1] {
+										RGBA {196 196 203 232}
+									}
+									geometry rectangle {4 6 102 20}
+								}
 								FrameImageFace {
 									name string {"bg"}
 									t_image_path string {"image/DesignWork/bt_3.png"}
@@ -2817,7 +2888,14 @@ Project {
 							can_focus digit {1}
 							wide_x digit {-1}
 							geometry rectangle {400 402 110 32}
-							children [5] {
+							children [6] {
+								ColorFace {
+									name string {"fill"}
+									color [1] {
+										RGBA {196 196 203 232}
+									}
+									geometry rectangle {4 6 102 20}
+								}
 								FrameImageFace {
 									name string {"bg"}
 									t_image_path string {"image/DesignWork/bt_3.png"}
@@ -3042,7 +3120,14 @@ Project {
 									has_script digit {1}
 									can_focus digit {1}
 									geometry rectangle {44 122 148 34}
-									children [5] {
+									children [6] {
+										ColorFace {
+											name string {"fill"}
+											color [1] {
+												RGBA {196 196 203 232}
+											}
+											geometry rectangle {4 6 140 22}
+										}
 										FrameImageFace {
 											name string {"bg"}
 											t_image_path string {"image/DesignWork/bt_3.png"}
@@ -3102,7 +3187,14 @@ Project {
 									has_script digit {1}
 									can_focus digit {1}
 									geometry rectangle {208 122 148 34}
-									children [5] {
+									children [6] {
+										ColorFace {
+											name string {"fill"}
+											color [1] {
+												RGBA {196 196 203 232}
+											}
+											geometry rectangle {4 6 140 22}
+										}
 										FrameImageFace {
 											name string {"bg"}
 											t_image_path string {"image/DesignWork/bt_3.png"}

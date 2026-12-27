@@ -118,7 +118,7 @@ def frame(name, rect, over=False, state=None):
 
 def button(name, rect, label):
     x, y, w, h = rect
-    return box(name, rect, [frame("bg", (0, 0, w, h)), frame("bgf", (0, 0, w, h), True, "focus"), color("mark", (5, h - 7, w - 10, 3), GOLD, state="focus"), color("tint", (4, 4, w - 8, h - 8), GOLD + (110,), state="focus"),
+    return box(name, rect, [color("fill", (4, 6, w - 8, h - 12), (196, 196, 203, 232)), frame("bg", (0, 0, w, h)), frame("bgf", (0, 0, w, h), True, "focus"), color("mark", (5, h - 7, w - 10, 3), GOLD, state="focus"), color("tint", (4, 4, w - 8, h - 8), GOLD + (110,), state="focus"),
                             text("label", (0, 1, w, h), label, "hm_16", 4)], focus=True)
 
 
@@ -200,9 +200,9 @@ def hidden(*rows):
 
 def plate(name, y, icon):
     return box(name, (40, y, 384, 62), [
-        frame("bg", (0, 0, 384, 62)), frame("bgf", (0, 0, 384, 62), True, "focus"),
+        color("fill", (5, 6, 374, 50), (196, 196, 203, 232)), frame("bg", (0, 0, 384, 62)), frame("bgf", (0, 0, 384, 62), True, "focus"),
         color("mark", (6, 53, 372, 3), GOLD, state="focus"),
-        image("icon", (10, 10, 92, 42), OPTION + icon),
+        image("icon", (10, 10, 92, 42), OPTION + icon, tint=(96, 96, 106)),
         text("label", (112, 7, 262, 26), scale=0.95, state="plain"), text("labelf", (112, 7, 262, 26), scale=0.95, state="focus"),
         text("info", (112, 32, 262, 18), "", "hm_16", 3, DIM, 0.9)], focus=True)
 

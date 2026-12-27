@@ -40,6 +40,7 @@ private:
     void steps(App& app, int count, bool keys);
     void pointer(App& app);
     void check();
+    void settle();
     float side() const { return scale_ > 0 ? std::max(x_ / scale_, 0.0f) : 0.0f; }
 
     menu::LobbyPage page_; // (outlives the menus)

@@ -55,6 +55,12 @@ def wide(w, x=0, more=0):
     return w
 
 
+def beside(w, x, width, moves=1.2, grows=0.0):
+    """Where a row's widget is while a window lies over the rows' right side (PageHost), and its shares of a wider screen then."""
+    w.props += ["beside_x digit {%g}" % x, "beside_w digit {%g}" % width, "beside_moves digit {%g}" % moves, "beside_grows digit {%g}" % grows]
+    return w
+
+
 def when(state):
     """A face's condition: its widget focused, or not (plain); a list's row under the cursor (row), or where the list stands (chosen)."""
     if state is None:
@@ -184,7 +190,7 @@ def tile(g, i):
         color("bgf", (-3, -3, 104, 96), GOLD + (235,), state="focus"),
         image("plate", (0, 0, 99, 91), "image/option-tt/opt_window2L.png"),
         image("icon", (0, 9, 99, 45), "image/option-tt/Misc.png"),
-        text("label", (2, 54, 93, 34), "", "hc_20", 7, BLACK, 0.8, more=["multiline digit {1}"])], focus=True, hidden=True)
+        text("label", (2, 54, 93, 34), "", "hc_20", 7, BLACK, 0.76, more=["multiline digit {1}"])], focus=True, hidden=True)
 
 
 def group(g):
@@ -196,7 +202,7 @@ def group(g):
 
 menu = page("Menu", [
     title("Title", (30, 16, 580, 50)),
-    wide(text("Version", (26, 10, 230, 18), "", "hm_16", 3, WHITE, 0.9, shadow=(1, (0, 0, 0, 152))), -0.9),
+    wide(text("Version", (26, 10, 196, 18), "", "hm_16", 3, WHITE, 0.9, shadow=(1, (0, 0, 0, 152))), -0.9),
     wide(text("Disc", (384, 10, 230, 18), "", "hm_16", 5, WHITE, 0.9, shadow=(1, (0, 0, 0, 152))), 0.9),
     image("logo", (456, 372, 96, 25.6), "image/option-tt/TTlogo.png", tint=(77, 77, 77, 76)),
 ] + [group(g) for g in range(GROUPS)] + [
@@ -226,9 +232,9 @@ def row():
         text("label", (10, 0, cx - 20, ROW_H), "", scale=0.86),
         text("tag", (10, 13, cx - 20, 15), "", "hm_16", 3, (108, 44, 12), 0.78, hidden=True),
         wide(text("info", (cx, 0, cw - 6, ROW_H), "", "hm_16", 5), more, more),
-        wide(pulldown("button", (cx, 3, cw, 24)), more, more), wide(pulldown("buttono", (cx, 3, cw, 24), True, "row"), more, more),
-        wide(pulldown("buttoni", (cx, 3, cw, 24), tint=(170, 170, 172), hidden=True), more, more),
-        wide(text("value", (cx + 10, 3, cw - 40, 24), "", "hm_16", 3), more, more),
+        beside(wide(pulldown("button", (cx, 3, cw, 24)), more, more), 176, 164), beside(wide(pulldown("buttono", (cx, 3, cw, 24), True, "row"), more, more), 176, 164),
+        beside(wide(pulldown("buttoni", (cx, 3, cw, 24), tint=(170, 170, 172), hidden=True), more, more), 176, 164),
+        beside(wide(text("value", (cx + 10, 3, cw - 40, 24), "", "hm_16", 3), more, more), 186, 124),
         wide(text("amount", (cx, 0, cw - 172, ROW_H), "", "hm_16", 5), more, more),
         wide(image("base", (cx + cw - 162, 3, 160, 24), "image/common/slider/base.png"), 2 * more),
         wide(image("pinch", (cx + cw - 162, 1, 16, 27), "image/common/slider/pinch.png"), 2 * more),
@@ -296,7 +302,7 @@ over = [
         color("base", (20, 58, 280, 8), (60, 60, 64)), color("part", (20, 58, 0, 8), GOLD), text("hint", (10, 72, 300, 20), "", "hm_16", 4, DIM, 0.85)])], hidden=True),
     box("ToolTip", (0, 438, 640, 42), [
         across(color("bg", (0, 0, 640, 42), BLACK)),
-        W("ToolTipFace", "tip", (0, 8, 640, 34), ["lock digit {1}", "text_color " + rgba(PALE), "scale_x digit {1.15}", "scale_y digit {1.15}"]),
+        W("ToolTipFace", "tip", (0, 8, 640, 34), ["text_color " + rgba(PALE), "scale_x digit {1.15}", "scale_y digit {1.15}"]),
         box("Message", (0, 0, 640, 42), [across(color("bg", (0, 0, 640, 42), (24, 60, 30), (24, 60, 30), (10, 26, 13), (10, 26, 13))),
                                          across(color("bad", (0, 0, 640, 42), (120, 26, 18), (120, 26, 18), (60, 12, 8), (60, 12, 8))),
                                          text("text", (12, 6, 616, 28), "", "hm_16", 4, WHITE)], hidden=True)]),
